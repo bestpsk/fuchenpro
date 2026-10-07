@@ -284,7 +284,12 @@ function formatRate(rate) {
 }
 
 function handleExport() {
-  proxy.$modal.msgWarning("导出功能开发中")
+  const params = { ...queryParams }
+  if (dateRange.value && dateRange.value.length === 2) {
+    params.dateRangeStart = dateRange.value[0]
+    params.dateRangeEnd = dateRange.value[1]
+  }
+  proxy.download("business/attendance/stats/export", params, `考勤统计_${new Date().getTime()}.xlsx`)
 }
 
 // ============== 初始化 ==============

@@ -5,6 +5,7 @@
     width="980px"
     append-to-body
     :close-on-click-modal="false"
+    :lock-scroll="false"
     @close="handleClose"
   >
     <div v-loading="loading">
@@ -42,7 +43,7 @@
         </el-form>
         <div v-if="splitMode === 1" class="history-tip">
           <el-icon><InfoFilled /></el-icon>
-          按历史同期完成数据自动分配比例，可在切换为"手动比例"后调整。
+          暂未接入历史同期数据，当前按均分处理，可在切换为"手动比例"后调整。
         </div>
       </div>
 
@@ -69,6 +70,7 @@
               check-strictly
               filterable
               clearable
+              default-expand-all
               size="small"
               style="width: 100%"
               @change="(val) => handleRowOwnerChange(row, val)"

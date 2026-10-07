@@ -54,7 +54,7 @@
          <el-table-column label="序号" align="center" prop="aboutId" min-width="100" />
          <el-table-column label="封面" align="center" min-width="80">
             <template #default="scope">
-               <el-image v-if="scope.row.coverUrl" :src="baseUrl + scope.row.coverUrl" fit="cover" style="width: 50px; height: 50px; border-radius: 6px" :preview-src-list="[baseUrl + scope.row.coverUrl]" />
+               <el-image v-if="scope.row.coverUrl" :src="getImageUrl(scope.row.coverUrl)" fit="cover" style="width: 50px; height: 50px; border-radius: 6px" :preview-src-list="[getImageUrl(scope.row.coverUrl)]" />
                <span v-else>-</span>
             </template>
          </el-table-column>
@@ -145,6 +145,13 @@ import ImageUpload from "@/components/ImageUpload"
 
 const { proxy } = getCurrentInstance()
 const baseUrl = import.meta.env.VITE_APP_BASE_API
+
+// 封面图地址：完整URL（如COS地址）直接使用，相对路径拼接baseUrl
+function getImageUrl(url) {
+  if (!url) return ''
+  if (url.startsWith('http')) return url
+  return baseUrl + url
+}
 
 const aboutList = ref([])
 const open = ref(false)
@@ -237,8 +244,7 @@ function handleUpdate(row) {
       coverUrl: data.coverUrl || '',
       aboutContent: data.aboutContent,
       status: data.status,
-      sort: data.sort,
-      remark: data.remark
+      sort: data.sort
     }
     open.value = true
     title.value = "修改企业小报"

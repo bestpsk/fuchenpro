@@ -81,6 +81,7 @@
           <text>添加</text>
         </view>
       </view>
+      <view class="section-tip">配赠明细中绑定的货品，备货时数量不能超过明细剩余数量；未绑定的其他货品备货时可任意选择，总金额不超过配货金额即可</view>
 
       <view v-if="form.items.length > 0" class="items-list">
         <view v-for="(item, index) in form.items" :key="index" class="item-card">
@@ -605,6 +606,7 @@ page { background-color: #F5F7FA; }
 .form-section { margin: 24rpx; background: #fff; border-radius: 20rpx; padding: 32rpx; box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05); }
 .section-title { font-size: 30rpx; font-weight: 600; color: #1D2129; margin-bottom: 24rpx; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24rpx; }
+.section-tip { font-size: 22rpx; color: #86909C; line-height: 1.5; margin: -8rpx 0 20rpx; }
 
 .add-item-btn { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; background: #E8F0FE; border-radius: 24rpx;
   text { font-size: 24rpx; color: #3D6DF7; font-weight: 500; }

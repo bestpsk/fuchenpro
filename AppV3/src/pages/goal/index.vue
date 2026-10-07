@@ -104,7 +104,8 @@ const periodOptions = [
   { value: '', label: '全部' },
   { value: '3', label: '月度' },
   { value: '2', label: '季度' },
-  { value: '1', label: '年度' }
+  { value: '1', label: '年度' },
+  { value: '4', label: '自定义' }
 ]
 
 const METRIC_MAP = {

@@ -14,9 +14,9 @@ export function getCustomer(customerId) {
   return request({ url: '/business/customer/' + customerId, method: 'get' })
 }
 
-/** 多条件搜索客户，支持关键词/企业/门店/成交状态/满意度筛选 */
-export function searchCustomer(keyword, enterpriseId, storeId, hasDeal, satisfaction) {
-  return request({ url: '/business/customer/search', method: 'get', params: { keyword, enterpriseId, storeId, hasDeal, satisfaction } })
+/** 多条件搜索客户，支持关键词/企业/门店/成交状态/满意度/标签筛选 */
+export function searchCustomer(keyword, enterpriseId, storeId, hasDeal, satisfaction, tag) {
+  return request({ url: '/business/customer/search', method: 'get', params: { keyword, enterpriseId, storeId, hasDeal, satisfaction, tag } })
 }
 
 /** 新增客户信息 */

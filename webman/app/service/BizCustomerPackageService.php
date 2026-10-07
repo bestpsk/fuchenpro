@@ -44,9 +44,8 @@ class BizCustomerPackageService
         } else {
             $query->whereIn('status', ['1', '2']);
         }
-        if (!empty($params['login_user']) && !$params['login_user']->isAdmin()) {
-            DataScopeService::applyUserScope($query, $params['login_user'], 'create_by', 'username');
-        }
+        // 客户套餐为公共数据，按租户企业维度过滤而非创建人，与 selectPackageList 口径保持一致
+        DataScopeService::applyUserScope($query, $params['login_user'] ?? null, 'enterprise_id', 'enterprise');
         return $query->with('items')->orderBy('package_id', 'desc')->get();
     }
 }

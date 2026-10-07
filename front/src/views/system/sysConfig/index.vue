@@ -1,25 +1,9 @@
 <template>
    <div class="app-container">
       <el-tabs v-model="activeTab" type="border-card">
-         <!-- 参数配置 Tab -->
+         <!-- 参数配置 Tab（安全相关项已移至安全配置Tab） -->
          <el-tab-pane label="参数配置" name="system">
             <el-form label-width="140px" v-loading="loading">
-               <!-- 登录过期配置 -->
-               <el-divider content-position="left">登录过期配置</el-divider>
-               <el-form-item label="Token有效期">
-                  <el-input-number
-                     v-model="systemForm.expireTime"
-                     :min="1"
-                     :max="1440"
-                     :step="1"
-                     controls-position="right"
-                  />
-                  <span style="margin-left: 10px">分钟</span>
-                  <div style="color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px;">
-                     修改后将影响Web端和APP端的新登录用户
-                  </div>
-               </el-form-item>
-
                <!-- 对象存储配置 -->
                <el-divider content-position="left">对象存储配置</el-divider>
                <el-form-item label="启用腾讯云COS">
@@ -48,61 +32,6 @@
                   <el-input v-model="systemForm.cosDomain" placeholder="请输入COS自定义域名" style="max-width: 400px" />
                </el-form-item>
 
-               <!-- 安全策略配置 -->
-               <el-divider content-position="left">安全策略配置</el-divider>
-               <el-form-item label="启用验证码">
-                  <el-switch v-model="systemForm.captchaEnabled" />
-                  <div class="form-tip">开启后登录页将显示验证码</div>
-               </el-form-item>
-               <el-form-item label="是否允许注册">
-                  <el-switch v-model="systemForm.registerUser" />
-                  <div class="form-tip">关闭后 APP 登录页将隐藏"立即注册"入口</div>
-               </el-form-item>
-               <el-form-item label="验证码有效期">
-                  <el-input-number v-model="systemForm.captchaExpire" :min="1" :max="60" controls-position="right" />
-                  <span class="unit">分钟</span>
-               </el-form-item>
-               <el-form-item label="密码最大错误次数">
-                  <el-input-number v-model="systemForm.maxRetryCount" :min="1" :max="10" controls-position="right" />
-                  <span class="unit">次</span>
-               </el-form-item>
-               <el-form-item label="密码锁定时间">
-                  <el-input-number v-model="systemForm.lockTime" :min="1" :max="1440" controls-position="right" />
-                  <span class="unit">分钟</span>
-               </el-form-item>
-               <el-form-item label="密码字符范围">
-                  <el-select v-model="systemForm.chrtype" placeholder="请选择密码字符范围" style="max-width: 400px">
-                     <el-option label="不限" :value="0" />
-                     <el-option label="数字（0-9）" :value="1" />
-                     <el-option label="英文字母（a-z, A-Z）" :value="2" />
-                     <el-option label="字母和数字" :value="3" />
-                     <el-option label="字母数字和特殊字符" :value="4" />
-                  </el-select>
-               </el-form-item>
-               <el-form-item label="初始密码修改策略">
-                  <el-switch v-model="systemForm.initPasswordModify" :active-value="1" :inactive-value="0" />
-                  <div class="form-tip">新用户首次登录或重置密码后是否提醒修改密码</div>
-               </el-form-item>
-               <el-form-item label="密码更新周期">
-                  <el-input-number v-model="systemForm.passwordValidateDays" :min="0" :max="365" controls-position="right" />
-                  <span class="unit">天（0表示不限制）</span>
-                  <div class="form-tip">超过此天数未修改密码将提醒用户更新</div>
-               </el-form-item>
-               <el-form-item label="用户初始密码">
-                  <el-input v-model="systemForm.initPassword" placeholder="请输入初始密码" style="max-width: 400px" />
-                  <div class="form-tip">新建用户和重置密码时的默认密码</div>
-               </el-form-item>
-               <el-form-item label="登录IP黑名单">
-                  <el-input
-                     v-model="systemForm.blackIPList"
-                     type="textarea"
-                     :rows="3"
-                     placeholder="多个IP以分号(;)分隔，如：192.168.1.1;10.0.0.1"
-                     style="max-width: 500px"
-                  />
-                  <div class="form-tip">黑名单中的IP将无法登录系统，多个IP以分号(;)分隔</div>
-               </el-form-item>
-
                <!-- 高德地图配置 -->
                <el-divider content-position="left">高德地图配置</el-divider>
                <el-form-item label="Web服务Key">
@@ -120,6 +49,107 @@
 
                <el-form-item>
                   <el-button type="primary" @click="saveSystemConfig" v-hasPermi="['system:config:edit']">保 存</el-button>
+               </el-form-item>
+            </el-form>
+         </el-tab-pane>
+
+         <!-- 安全配置 Tab（一键下线 + 登录安全/密码策略，操作需 system:config:edit 权限） -->
+         <el-tab-pane label="安全配置" name="security">
+            <!-- 系统运行状态卡片（一键下线功能） -->
+            <el-card shadow="hover" class="mb20" v-hasPermi="['system:config:edit']">
+               <template #header>
+                  <div class="card-header">系统运行状态</div>
+               </template>
+               <el-row :gutter="20" align="middle">
+                  <el-col :span="8">
+                     <span class="status-label">当前状态：</span>
+                     <el-tag :type="systemOnline === true ? 'success' : 'danger'">
+                        {{ systemOnline === true ? '运行中' : systemOnline === false ? '已下线' : '检测中' }}
+                     </el-tag>
+                     <el-button link type="primary" icon="Refresh" @click="refreshOnlineStatus" style="margin-left: 12px">刷新</el-button>
+                  </el-col>
+                  <el-col :span="10">
+                     <span class="status-label">状态同步间隔（秒）：</span>
+                     <el-input-number v-model="syncInterval" :min="60" :max="86400" :step="60" style="width: 160px" />
+                     <el-button type="primary" plain @click="saveSyncInterval" style="margin-left: 12px">保 存</el-button>
+                  </el-col>
+                  <el-col :span="6" style="text-align: right">
+                     <el-button type="danger" icon="SwitchButton" @click="handleOffline">一键下线</el-button>
+                  </el-col>
+               </el-row>
+            </el-card>
+
+            <el-form label-width="140px" v-loading="loading">
+               <!-- 登录安全 -->
+               <el-divider content-position="left">登录安全</el-divider>
+               <el-form-item label="启用验证码">
+                  <el-switch v-model="securityForm.captchaEnabled" />
+                  <div class="form-tip">开启后登录页将显示验证码</div>
+               </el-form-item>
+               <el-form-item label="是否允许注册">
+                  <el-switch v-model="securityForm.registerUser" />
+                  <div class="form-tip">关闭后 APP 登录页将隐藏"立即注册"入口</div>
+               </el-form-item>
+               <el-form-item label="登录IP黑名单">
+                  <el-input
+                     v-model="securityForm.blackIPList"
+                     type="textarea"
+                     :rows="3"
+                     placeholder="多个IP以分号(;)分隔，如：192.168.1.1;10.0.0.1"
+                     style="max-width: 500px"
+                  />
+                  <div class="form-tip">黑名单中的IP将无法登录系统，多个IP以分号(;)分隔</div>
+               </el-form-item>
+               <el-form-item label="Token有效期">
+                  <el-input-number v-model="securityForm.expireTime" :min="1" :max="1440" :step="1" controls-position="right" />
+                  <span class="unit">分钟</span>
+                  <div class="form-tip">修改后将影响Web端和APP端的新登录用户</div>
+               </el-form-item>
+               <el-form-item label="令牌续期阈值">
+                  <el-input-number v-model="securityForm.tokenRefreshThreshold" :min="1" :max="1440" controls-position="right" />
+                  <span class="unit">分钟</span>
+                  <div class="form-tip">令牌剩余有效期低于此值时自动续期</div>
+               </el-form-item>
+               <el-form-item label="验证码有效期">
+                  <el-input-number v-model="securityForm.captchaExpire" :min="1" :max="60" controls-position="right" />
+                  <span class="unit">分钟</span>
+               </el-form-item>
+
+               <!-- 密码策略 -->
+               <el-divider content-position="left">密码策略</el-divider>
+               <el-form-item label="密码字符范围">
+                  <el-select v-model="securityForm.chrtype" placeholder="请选择密码字符范围" style="max-width: 400px">
+                     <el-option label="不限" :value="0" />
+                     <el-option label="数字（0-9）" :value="1" />
+                     <el-option label="英文字母（a-z, A-Z）" :value="2" />
+                     <el-option label="字母和数字" :value="3" />
+                     <el-option label="字母数字和特殊字符" :value="4" />
+                  </el-select>
+               </el-form-item>
+               <el-form-item label="初始密码修改策略">
+                  <el-switch v-model="securityForm.initPasswordModify" :active-value="1" :inactive-value="0" />
+                  <div class="form-tip">新用户首次登录或重置密码后是否提醒修改密码</div>
+               </el-form-item>
+               <el-form-item label="密码更新周期">
+                  <el-input-number v-model="securityForm.passwordValidateDays" :min="0" :max="365" controls-position="right" />
+                  <span class="unit">天（0表示不限制）</span>
+                  <div class="form-tip">超过此天数未修改密码将提醒用户更新</div>
+               </el-form-item>
+               <el-form-item label="用户初始密码">
+                  <el-input v-model="securityForm.initPassword" placeholder="请输入初始密码" style="max-width: 400px" />
+                  <div class="form-tip">新建用户和重置密码时的默认密码</div>
+               </el-form-item>
+               <el-form-item label="密码最大错误次数">
+                  <el-input-number v-model="securityForm.maxRetryCount" :min="1" :max="10" controls-position="right" />
+                  <span class="unit">次</span>
+               </el-form-item>
+               <el-form-item label="密码锁定时间">
+                  <el-input-number v-model="securityForm.lockTime" :min="1" :max="1440" controls-position="right" />
+                  <span class="unit">分钟</span>
+               </el-form-item>
+
+               <el-form-item>
+                  <el-button type="primary" @click="saveSecurityConfig" v-hasPermi="['system:config:edit']">保 存</el-button>
                </el-form-item>
             </el-form>
          </el-tab-pane>
@@ -146,12 +176,30 @@
                      修改后将影响Web端和APP端
                   </div>
                </el-form-item>
+               <el-form-item label="允许欠款">
+                  <el-switch v-model="bizForm.allowOwed" />
+                  <div style="color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px;">
+                     关闭后开单时实付金额必须等于成交金额，不允许有欠款
+                  </div>
+               </el-form-item>
+               <el-form-item label="允许修改开单时间">
+                  <el-switch v-model="bizForm.allowTimeModify" />
+                  <div style="color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px;">
+                     关闭后开单时不允许修改开单时间，强制使用当前时间
+                  </div>
+               </el-form-item>
 
                <el-divider content-position="left">考勤配置</el-divider>
                <el-form-item label="允许手动输入打卡地址">
                   <el-switch v-model="bizForm.allowManualAddress" />
                   <div style="color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px;">
                      关闭后，APP端考勤打卡定位失败时无法手动输入地址
+                  </div>
+               </el-form-item>
+               <el-form-item label="默认周末双休">
+                  <el-switch v-model="bizForm.defaultWeekendRest" />
+                  <div style="color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px;">
+                     开启后，未配置休息日方案的员工APP端默认周六日休息；关闭后，仅按休息日方案及自定义休息日显示
                   </div>
                </el-form-item>
 
@@ -238,10 +286,11 @@
 
 <script setup name="SysConfig">
 /**
- * @description 系统配置页面 - 参数配置与业务配置管理
- * @description 提供登录过期时间、对象存储、销售开单等配置项的查看与修改
+ * @description 系统配置页面 - 参数配置/安全配置/业务配置/APP设置管理
+ * @description 安全配置Tab：系统运行状态（一键下线）+ 登录安全/密码策略，操作需 system:config:edit 权限
  */
 import { listConfig, getConfig, addConfig, updateConfig, refreshCache } from "@/api/system/config"
+import { pingSystem, takeOffline, updateSyncInterval } from "@/api/system/offline"
 
 const { proxy } = getCurrentInstance()
 
@@ -251,30 +300,34 @@ const loading = ref(false)
 // 配置项原始数据（包含configId等完整信息）
 const configMap = ref({})
 
-// 参数配置表单
+// 参数配置表单（安全相关项已移至 securityForm）
 const systemForm = reactive({
-   expireTime: 300,
    cosEnabled: false,
    cosSecretId: '',
    cosSecretKey: '',
    cosBucket: '',
    cosRegion: 'ap-shanghai',
    cosDomain: '',
-   // 安全策略
-   captchaEnabled: true,
-   registerUser: false,
-   captchaExpire: 5,
-   maxRetryCount: 5,
-   lockTime: 10,
-   chrtype: 0,
-   initPasswordModify: 1,
-   passwordValidateDays: 0,
-   initPassword: '123456',
-   blackIPList: '',
    // 高德地图
    amapWebServiceKey: '',
    amapJsApiKey: '',
    amapSecurityJsCode: ''
+})
+
+// 安全配置表单（登录安全/密码策略）
+const securityForm = reactive({
+   captchaEnabled: true,
+   registerUser: false,
+   blackIPList: '',
+   expireTime: 300,
+   tokenRefreshThreshold: 20,
+   captchaExpire: 5,
+   chrtype: 0,
+   initPasswordModify: 1,
+   passwordValidateDays: 0,
+   initPassword: '123456',
+   maxRetryCount: 5,
+   lockTime: 10
 })
 
 // 业务配置表单
@@ -282,40 +335,94 @@ const bizForm = reactive({
    packageQuantityEditable: false,
    packageDealAmountEditable: false,
    packagePaidAmountEditable: false,
-   allowManualAddress: false
+   allowOwed: true,
+   allowTimeModify: true,
+   allowManualAddress: false,
+   defaultWeekendRest: true
 })
 
 // 配置键名与表单字段的映射关系
 const systemKeyMap = {
-   'sys.login.expireTime': { field: 'expireTime', type: 'number' },
    'sys.cos.enabled': { field: 'cosEnabled', type: 'boolean' },
    'sys.cos.secretId': { field: 'cosSecretId', type: 'string' },
    'sys.cos.secretKey': { field: 'cosSecretKey', type: 'string' },
    'sys.cos.bucket': { field: 'cosBucket', type: 'string' },
    'sys.cos.region': { field: 'cosRegion', type: 'string' },
    'sys.cos.domain': { field: 'cosDomain', type: 'string' },
-   // 安全策略
-   'sys.account.captchaEnabled': { field: 'captchaEnabled', type: 'boolean' },
-   'sys.account.registerUser': { field: 'registerUser', type: 'boolean' },
-   'sys.account.captchaExpire': { field: 'captchaExpire', type: 'number' },
-   'sys.account.maxRetryCount': { field: 'maxRetryCount', type: 'number' },
-   'sys.account.lockTime': { field: 'lockTime', type: 'number' },
-   'sys.account.chrtype': { field: 'chrtype', type: 'number' },
-   'sys.account.initPasswordModify': { field: 'initPasswordModify', type: 'number' },
-   'sys.account.passwordValidateDays': { field: 'passwordValidateDays', type: 'number' },
-   'sys.user.initPassword': { field: 'initPassword', type: 'string' },
-   'sys.login.blackIPList': { field: 'blackIPList', type: 'string' },
    // 高德地图
    'sys.amap.webServiceKey': { field: 'amapWebServiceKey', type: 'string' },
    'sys.amap.jsApiKey': { field: 'amapJsApiKey', type: 'string' },
    'sys.amap.securityJsCode': { field: 'amapSecurityJsCode', type: 'string' }
 }
 
+// 安全配置键名与表单字段的映射关系
+const securityKeyMap = {
+   // 登录安全
+   'sys.account.captchaEnabled': { field: 'captchaEnabled', type: 'boolean' },
+   'sys.account.registerUser': { field: 'registerUser', type: 'boolean' },
+   'sys.login.blackIPList': { field: 'blackIPList', type: 'string' },
+   'sys.login.expireTime': { field: 'expireTime', type: 'number', label: '登录过期时间', remark: 'Token有效期（分钟），影响Web端和APP端' },
+   'sys.login.tokenRefreshThreshold': { field: 'tokenRefreshThreshold', type: 'number', label: '令牌续期阈值', remark: '令牌剩余有效期低于此值时自动续期（分钟）' },
+   'sys.account.captchaExpire': { field: 'captchaExpire', type: 'number', label: '验证码有效期', remark: '验证码有效期（分钟）' },
+   // 密码策略
+   'sys.account.chrtype': { field: 'chrtype', type: 'number' },
+   'sys.account.initPasswordModify': { field: 'initPasswordModify', type: 'number' },
+   'sys.account.passwordValidateDays': { field: 'passwordValidateDays', type: 'number' },
+   'sys.user.initPassword': { field: 'initPassword', type: 'string' },
+   'sys.account.maxRetryCount': { field: 'maxRetryCount', type: 'number', label: '密码最大错误次数', remark: '密码错误超过此次数后锁定账户' },
+   'sys.account.lockTime': { field: 'lockTime', type: 'number', label: '密码锁定时间', remark: '密码错误锁定时间（分钟）' }
+}
+
+// ===== 系统运行状态（一键下线功能）=====
+// systemOnline：true运行中 / false已下线 / null检测中
+const systemOnline = ref(null)
+// 心跳DB同步间隔（秒），由 loadConfig 回填
+const syncInterval = ref(300)
+
+/** 探测系统在线状态 */
+function refreshOnlineStatus() {
+   systemOnline.value = null
+   pingSystem().then(res => {
+      systemOnline.value = res.online !== false
+   }).catch(() => {
+      systemOnline.value = null
+   })
+}
+
+/** 保存心跳DB同步间隔 */
+function saveSyncInterval() {
+   if (!syncInterval.value || syncInterval.value < 60 || syncInterval.value > 86400) {
+      proxy.$modal.msgWarning("同步间隔必须在60-86400秒之间")
+      return
+   }
+   updateSyncInterval(syncInterval.value).then(() => {
+      proxy.$modal.msgSuccess("同步间隔更新成功，60秒内生效")
+   })
+}
+
+/** 一键下线（二次确认，提示后门恢复方式） */
+function handleOffline() {
+   proxy.$modal.confirm('下线后所有用户将无法访问系统，需通过后门链接恢复，确认下线？').then(() => {
+      return takeOffline()
+   }).then(res => {
+      systemOnline.value = false
+      proxy.$modal.msgSuccess(res.msg || '系统已下线')
+      proxy.$alert(
+         '系统已进入下线状态，其他进程最迟60秒内全部生效。<br/>恢复方式：请通过部署配置中的后门链接（携带密钥）重新上线。',
+         '下线成功',
+         { confirmButtonText: '我知道了', type: 'warning', dangerouslyUseHTMLString: true }
+      )
+   }).catch(() => {})
+}
+
 const bizKeyMap = {
    'biz.sales.packageQuantityEditable': { field: 'packageQuantityEditable', type: 'boolean' },
    'biz.sales.packageDealAmountEditable': { field: 'packageDealAmountEditable', type: 'boolean' },
    'biz.sales.packagePaidAmountEditable': { field: 'packagePaidAmountEditable', type: 'boolean' },
-   'biz.attendance.allowManualAddress': { field: 'allowManualAddress', type: 'boolean' }
+   'biz.sales.allowOwed': { field: 'allowOwed', type: 'boolean' },
+   'biz.sales.allowTimeModify': { field: 'allowTimeModify', type: 'boolean' },
+   'biz.attendance.allowManualAddress': { field: 'allowManualAddress', type: 'boolean' },
+   'biz.attendance.defaultWeekendRest': { field: 'defaultWeekendRest', type: 'boolean', label: '默认周末双休', remark: '开启后未配置休息日方案的员工APP端默认周六日休息' }
 }
 
 // APP基础设定表单
@@ -435,6 +542,13 @@ function loadConfig() {
             bizForm[mapping.field] = parseValue(config.configValue, mapping.type)
          }
       }
+      // 填充安全配置表单
+      for (const [key, mapping] of Object.entries(securityKeyMap)) {
+         const config = configMap.value[key]
+         if (config) {
+            securityForm[mapping.field] = parseValue(config.configValue, mapping.type)
+         }
+      }
       // 填充APP基础设定表单
       for (const [key, mapping] of Object.entries(appKeyMap)) {
          const config = configMap.value[key]
@@ -505,6 +619,17 @@ function saveSystemConfig() {
 function saveBizConfig() {
    proxy.$modal.confirm('是否确认保存业务配置？').then(() => {
       saveConfigs(bizKeyMap, bizForm).then(async () => {
+         await refreshCache()
+         proxy.$modal.msgSuccess("保存成功")
+         loadConfig()
+      })
+   }).catch(() => {})
+}
+
+/** 保存安全配置 */
+function saveSecurityConfig() {
+   proxy.$modal.confirm('是否确认保存安全配置？').then(() => {
+      saveConfigs(securityKeyMap, securityForm).then(async () => {
          await refreshCache()
          proxy.$modal.msgSuccess("保存成功")
          loadConfig()

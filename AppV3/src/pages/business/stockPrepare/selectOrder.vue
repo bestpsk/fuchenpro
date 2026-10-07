@@ -34,19 +34,19 @@
         v-for="item in list"
         :key="item.orderId"
         class="order-card"
-        :class="{ selected: isSelected(item.orderId), disabled: item.prepareStatus === '1' }"
+        :class="{ selected: isSelected(item.orderId), disabled: !canSelectOrder(item) }"
         @click="toggleSelect(item)"
       >
         <view class="card-header">
           <view class="checkbox-area">
             <u-icon
-              v-if="item.prepareStatus !== '1' && isSelected(item.orderId)"
+              v-if="canSelectOrder(item) && isSelected(item.orderId)"
               name="checkmark-circle-fill"
               color="#3D6DF7"
               size="22"
             ></u-icon>
             <view
-              v-else-if="item.prepareStatus !== '1' && !isSelected(item.orderId)"
+              v-else-if="canSelectOrder(item) && !isSelected(item.orderId)"
               class="circle-placeholder"
             ></view>
             <u-icon
@@ -74,7 +74,8 @@
           </view>
           <view class="info-row">
             <text class="label">状态</text>
-            <text v-if="item.prepareStatus === '1'" class="status-tag prepared">已备货</text>
+            <text v-if="isEditOriginal(item)" class="status-tag linked">本单关联</text>
+            <text v-else-if="item.prepareStatus === '1'" class="status-tag prepared">已备货</text>
             <text v-else class="status-tag unprepared">未备货</text>
           </view>
           <view class="info-row">
@@ -85,13 +86,14 @@
       </view>
       <u-loadmore :status="loadStatus" />
       <view v-if="list.length === 0 && !loading" class="empty-tip">
-        <u-empty text="暂无可备货订单" mode="data"></u-empty>
+        <u-empty :text="isEditMode ? '暂无可调整的订单' : '暂无可备货订单'" mode="data"></u-empty>
       </view>
     </scroll-view>
 
     <view class="bottom-bar">
       <view class="select-info">
         <text>已选 {{ selectedIds.length }} 单</text>
+        <text v-if="isEditMode && hiddenSelectedCount > 0" class="hidden-tip">（含{{ hiddenSelectedCount }}单本单原关联未在列表显示）</text>
       </view>
       <view
         v-if="selectableList.length > 0"
@@ -101,7 +103,7 @@
         <text>{{ isAllSelected ? '取消全选' : '全选' }}</text>
       </view>
       <view class="batch-btn" :class="{ disabled: selectedIds.length === 0 || batchLoading }" @click="handleBatchPrepare">
-        <text>{{ batchLoading ? '创建中...' : '批量备货' }}</text>
+        <text>{{ batchLoading ? (isEditMode ? '调整中...' : '创建中...') : (isEditMode ? '确认调整' : '批量备货') }}</text>
       </view>
     </view>
 
@@ -138,7 +140,7 @@
  * @description 支持单卡点选与"全选"当前页未备货订单，已备货订单不可选
  */
 import { ref, reactive, computed, onMounted } from 'vue'
-import { orderListForPrepare, batchCreateFromOrder } from '@/api/business/stockPrepare'
+import { orderListForPrepare, batchCreateFromOrder, getStockPrepare, updatePrepareOrders } from '@/api/business/stockPrepare'
 
 const list = ref([])
 const loading = ref(false)
@@ -146,6 +148,12 @@ const loadStatus = ref('loadmore')
 const selectedIds = ref([])
 const batchLoading = ref(false)
 const showFilter = ref(false)
+
+// ===== 编辑模式（调整关联订单） =====
+const isEditMode = ref(false)
+const editPrepareId = ref(null)
+/** 本备货单原关联的订单ID（编辑模式下可取消勾选/重新勾选） */
+const originalOrderIds = ref([])
 
 const queryParams = reactive({
   pageNum: 1,
@@ -165,8 +173,8 @@ const prepareStatusOptions = [
 
 const hasActiveFilters = computed(() => !!filterParams.prepareStatus)
 
-/** 当前可见列表中可被选中的订单（未备货） */
-const selectableList = computed(() => list.value.filter(i => i.prepareStatus !== '1'))
+/** 当前可见列表中可被选中的订单（未备货；编辑模式下本单原关联订单也可选） */
+const selectableList = computed(() => list.value.filter(i => canSelectOrder(i)))
 
 /** 是否已全选当前可见可选项 */
 const isAllSelected = computed(() => {
@@ -174,9 +182,45 @@ const isAllSelected = computed(() => {
          selectableList.value.every(i => selectedIds.value.includes(i.orderId))
 })
 
+/** 编辑模式：已选中但不在当前列表显示的原关联订单数（数据权限/筛选所致，提交时仍保留关联） */
+const hiddenSelectedCount = computed(() => {
+  const visibleIds = new Set(list.value.map(i => i.orderId))
+  return selectedIds.value.filter(id => !visibleIds.has(id)).length
+})
+
+/** 订单是否可勾选：未备货恒可选；已备货仅编辑模式下本单原关联订单可选/可取消 */
+function canSelectOrder(item) {
+  if (item.prepareStatus !== '1') return true
+  return isEditMode.value && originalOrderIds.value.includes(item.orderId)
+}
+
+/** 是否为本备货单原关联订单（编辑模式下显示"本单关联"标签） */
+function isEditOriginal(item) {
+  return isEditMode.value && originalOrderIds.value.includes(item.orderId)
+}
+
 let searchTimer = null
 
-onMounted(() => {
+onMounted(async () => {
+  const pages = getCurrentPages()
+  const options = pages[pages.length - 1].options || {}
+
+  // 编辑模式：prepareId + edit=1，预勾选本单原关联订单
+  if (options.prepareId && options.edit === '1') {
+    isEditMode.value = true
+    editPrepareId.value = parseInt(options.prepareId)
+    uni.setNavigationBarTitle({ title: '调整关联订单' })
+    try {
+      const response = await getStockPrepare(editPrepareId.value)
+      const data = response.data || response
+      originalOrderIds.value = (data.orders || []).map(o => o.orderId)
+      selectedIds.value = [...originalOrderIds.value]
+    } catch (e) {
+      console.error('加载备货单关联订单失败:', e)
+      uni.showToast({ title: '加载备货单失败', icon: 'none' })
+    }
+  }
+
   getList(true)
 })
 
@@ -211,6 +255,7 @@ async function getList(isRefresh = false) {
   } catch (e) {
     console.error('获取可备货订单列表失败:', e)
     loadStatus.value = 'error'
+    if (!isRefresh) queryParams.pageNum-- // 加载失败回退页码，下次触底重试同页
   } finally {
     loading.value = false
   }
@@ -264,7 +309,7 @@ function isSelected(orderId) {
 }
 
 function toggleSelect(item) {
-  if (item.prepareStatus === '1') return
+  if (!canSelectOrder(item)) return
   const idx = selectedIds.value.indexOf(item.orderId)
   if (idx >= 0) {
     selectedIds.value.splice(idx, 1)
@@ -286,6 +331,10 @@ function toggleSelectAll() {
 
 async function handleBatchPrepare() {
   if (selectedIds.value.length === 0 || batchLoading.value) return
+  if (isEditMode.value) {
+    handleUpdateOrders()
+    return
+  }
   uni.showModal({
     title: '确认',
     content: `确认为选中的 ${selectedIds.value.length} 个订单创建备货吗？`,
@@ -299,7 +348,7 @@ async function handleBatchPrepare() {
         const successCount = response.successCount || 0
         const skippedCount = response.skippedCount || 0
         const failedCount = response.failedCount || 0
-        let msg = '成功 ' + successCount + ' 个'
+        let msg = '成功 ' + successCount + ' 个（草稿）'
         if (skippedCount > 0) msg += '，跳过 ' + skippedCount + ' 个'
         if (failedCount > 0) msg += '，失败 ' + failedCount + ' 个'
         selectedIds.value = []
@@ -318,6 +367,32 @@ async function handleBatchPrepare() {
     }
   })
 }
+
+/** 编辑模式：按当前勾选订单全量替换后重新汇总备货明细 */
+function handleUpdateOrders() {
+  uni.showModal({
+    title: '确认调整',
+    content: `确认按当前勾选的 ${selectedIds.value.length} 个订单重新汇总备货明细吗？`,
+    success: async (res) => {
+      if (!res.confirm) return
+      batchLoading.value = true
+      uni.showLoading({ title: '调整中...' })
+      try {
+        await updatePrepareOrders(editPrepareId.value, selectedIds.value)
+        uni.hideLoading()
+        uni.showToast({ title: '关联订单已更新', icon: 'success' })
+        setTimeout(() => {
+          uni.navigateBack()
+        }, 1000)
+      } catch (e) {
+        uni.hideLoading()
+        uni.showToast({ title: e.message || '调整失败', icon: 'none' })
+      } finally {
+        batchLoading.value = false
+      }
+    }
+  })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -326,11 +401,14 @@ async function handleBatchPrepare() {
   flex-direction: column;
   height: 100vh;
   background: #f5f6f7;
+  padding: 0 24rpx;
 }
 
 .search-section {
   flex-shrink: 0;
   padding: 20rpx 24rpx;
+  margin-left: -24rpx;
+  margin-right: -24rpx;
   background: linear-gradient(180deg, #3D6DF7 0%, #4A7AEF 100%);
 }
 
@@ -405,7 +483,7 @@ async function handleBatchPrepare() {
 
 .order-list {
   flex: 1;
-  padding: 20rpx 24rpx;
+  padding: 20rpx 0;
   padding-bottom: 140rpx;
 }
 
@@ -516,6 +594,11 @@ async function handleBatchPrepare() {
   background: #E8F0FF;
 }
 
+.status-tag.linked {
+  color: #FF7D00;
+  background: #FFF7E8;
+}
+
 .empty-tip {
   padding: 80rpx 0;
   display: flex;
@@ -540,6 +623,11 @@ async function handleBatchPrepare() {
   font-size: 28rpx;
   color: #86909C;
   flex: 1;
+
+  .hidden-tip {
+    font-size: 22rpx;
+    color: #FF7D00;
+  }
 }
 
 .select-all-btn {

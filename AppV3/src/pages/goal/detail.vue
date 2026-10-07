@@ -168,7 +168,7 @@
           </view>
           <view class="adjust-item">
             <text class="adjust-label">新目标值</text>
-            <u-number-box v-model="adjustForm.newValue" :min="0" :step="100" :precision="2" :inputWidth="120"></u-number-box>
+            <u-number-box v-model="adjustForm.newValue" :min="0" :step="1" :precision="2" :inputWidth="120"></u-number-box>
           </view>
           <view class="adjust-item adjust-item-column">
             <text class="adjust-label">调整原因</text>

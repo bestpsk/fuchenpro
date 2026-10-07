@@ -196,14 +196,23 @@ const hasApprovePermi = computed(() => checkPermi('business:leave:approve'))
 /** 是否待审核状态 */
 const isPending = computed(() => String(leave.value.status) === '0')
 
+/** 是否已通过状态 */
+const isApproved = computed(() => String(leave.value.status) === '1')
+
 /** 是否显示操作按钮区 */
 const showActions = computed(() => {
-  if (!isPending.value) return false
-  return isOwnLeave.value || hasApprovePermi.value
+  if (isPending.value) {
+    return isOwnLeave.value || hasApprovePermi.value
+  }
+  // 已通过的本人请假单可撤销
+  if (isApproved.value) {
+    return isOwnLeave.value
+  }
+  return false
 })
 
-/** 是否可撤销（本人待审核） */
-const canCancel = computed(() => isPending.value && isOwnLeave.value)
+/** 是否可撤销（本人待审核或已通过） */
+const canCancel = computed(() => (isPending.value || isApproved.value) && isOwnLeave.value)
 
 /** 是否可审核（有权限且待审核，且非本人申请避免自审） */
 const canApprove = computed(() => isPending.value && hasApprovePermi.value && !isOwnLeave.value)
@@ -228,9 +237,10 @@ async function loadDetail() {
 
 /** 撤销请假申请 */
 function handleCancel() {
+  const tip = isApproved.value ? '该请假单已通过，撤销后将同时移除对应的休假休息日，确认撤销?' : '确认撤销该请假申请?'
   uni.showModal({
     title: '提示',
-    content: '确认撤销该请假申请?',
+    content: tip,
     success: async (res) => {
       if (res.confirm) {
         try {

@@ -204,11 +204,13 @@ const periodOptions = [
 
 // 归属层级
 const ownerOptions = [
+  { value: 1, label: '公司' },
   { value: 2, label: '部门' },
+  { value: 3, label: '门店' },
   { value: 4, label: '个人' }
 ]
 
-const ownerLabelMap = { 2: '部门', 4: '个人' }
+const ownerLabelMap = { 1: '公司', 2: '部门', 3: '门店', 4: '个人' }
 const metricLabelMap = {
   1: '实收', 2: '消耗', 3: '出货', 4: '品项件数',
   5: '品项金额', 6: '到店客次', 7: '新客数', 8: '活跃门店数'

@@ -4,6 +4,7 @@ namespace app\controller\business;
 
 use support\Request;
 use app\service\BizStockPrepareService;
+use app\service\PermissionService;
 use app\common\AjaxResult;
 use app\common\TableDataInfo;
 use app\common\ExcelUtil;
@@ -13,6 +14,9 @@ class BizStockPrepareController
 {
     public function list(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:list')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizStockPrepareService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
@@ -22,6 +26,9 @@ class BizStockPrepareController
 
     public function getInfo(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:query')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $parts = explode('/', $request->path());
         $prepareId = intval(end($parts));
         $service = new BizStockPrepareService();
@@ -32,6 +39,9 @@ class BizStockPrepareController
 
     public function createStockOut(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:createStockOut')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $prepareId = intval($request->input('prepareId', 0));
         $items = $request->input('items', []);
         // 统一转 snake_case，与 BizStockTransferController 约定一致
@@ -50,6 +60,9 @@ class BizStockPrepareController
      */
     public function getActivePreparedAmount(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:query')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $planId = $request->get('planId');
         if (empty($planId)) {
             return AjaxResult::error('方案ID不能为空');
@@ -64,6 +77,9 @@ class BizStockPrepareController
      */
     public function orderListForPrepare(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:query')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $params = convert_to_snake_case($request->all());
         $loginUser = $request->loginUser;
         $service = new BizStockPrepareService();
@@ -76,6 +92,9 @@ class BizStockPrepareController
      */
     public function createFromOrder(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $orderId = $request->post('orderId');
         if (empty($orderId)) {
             return AjaxResult::error('订单ID不能为空');
@@ -94,6 +113,9 @@ class BizStockPrepareController
      */
     public function batchCreateFromOrder(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $orderIds = $request->post('orderIds');
         if (empty($orderIds) || !is_array($orderIds)) {
             return AjaxResult::error('请选择订单');
@@ -108,6 +130,9 @@ class BizStockPrepareController
      */
     public function createFromPlan(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $planId = $request->post('planId');
         $items = $request->post('items');
 
@@ -131,7 +156,7 @@ class BizStockPrepareController
         $service = new BizStockPrepareService();
         try {
             $result = $service->createFromPlan($planId, $items, $request->loginUser);
-            return AjaxResult::toAjax($result ? 1 : 0);
+            return $result ? AjaxResult::success('方案备货创建成功') : AjaxResult::error('方案备货创建失败');
         } catch (\Throwable $e) {
             return AjaxResult::error($e->getMessage());
         }
@@ -140,12 +165,27 @@ class BizStockPrepareController
     // 导出备货数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
-        $params['pageSize'] = 10000;
         $service = new BizStockPrepareService();
-        $result = $service->selectPrepareList($params);
-        $list = $result->items();
+        // 循环分页取全量，避免单页上限导致导出截断
+        $list = [];
+        $pageNum = 1;
+        while (true) {
+            $params['page_num'] = $pageNum;
+            $params['page_size'] = 1000;
+            $result = $service->selectPrepareList($params);
+            $items = $result->items();
+            if (empty($items)) break;
+            foreach ($items as $item) {
+                $list[] = $item;
+            }
+            if (count($list) >= $result->total()) break;
+            $pageNum++;
+        }
         $excelUtil = new ExcelUtil(BizStockPrepare::class);
         return $excelUtil->exportExcel($list, '备货数据');
     }
@@ -153,6 +193,9 @@ class BizStockPrepareController
     // 取消备货（仅未出库可取消）
     public function cancel(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $prepareId = $request->input('prepareId');
         if (!$prepareId) {
             return AjaxResult::error('缺少备货ID');
@@ -162,9 +205,142 @@ class BizStockPrepareController
         return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
     }
 
+    // 提交审核（草稿→待企业审）
+    public function submit(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->submitPrepare($prepareId, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 企业审核（通过→待财务审；驳回→草稿）
+    public function enterpriseAudit(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:enterpriseAudit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $action = $request->input('action', 'approve');
+        $reason = $request->input('reason', '');
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        if (!in_array($action, ['approve', 'reject'])) {
+            return AjaxResult::error('审核动作参数错误');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->enterpriseAuditPrepare($prepareId, $action, $reason, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 财务审核（通过→可出库；驳回→草稿）
+    public function financeAudit(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:financeAudit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $action = $request->input('action', 'approve');
+        $reason = $request->input('reason', '');
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        if (!in_array($action, ['approve', 'reject'])) {
+            return AjaxResult::error('审核动作参数错误');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->financeAuditPrepare($prepareId, $action, $reason, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 编辑备货货品实际数量（仅草稿状态）
+    public function updateProducts(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $items = $request->input('items', []);
+        $items = convert_to_snake_case($items);
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->updatePrepareProducts($prepareId, $items, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 编辑方案备货明细（仅草稿状态；总额超剩余配货额度时需填调整原因）
+    // 注意：明细键名与 createFromPlan 一致使用 camelCase（productId/planItemId/unitType/quantity），
+    // 不做 snake_case 转换，否则 buildPlanPrepareItems 取不到键
+    public function updatePlanItems(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $items = $request->input('items', []);
+        $adjustReason = (string) $request->input('adjustReason', '');
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->updatePlanPrepareItems($prepareId, $items, $adjustReason, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 编辑关联订单（仅草稿状态，全量替换后重新汇总）
+    public function updateOrders(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $orderIds = $request->input('orderIds', []);
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        if (empty($orderIds) || !is_array($orderIds)) {
+            return AjaxResult::error('请选择关联订单');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->updatePrepareOrders($prepareId, $orderIds, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
+    // 欠款快捷处理（仅草稿状态：ratio=按欠款比例扣减 no_ship=欠款订单整单不发 ship_all=忽略全部照发）
+    public function debtQuickAdjust(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $prepareId = $request->input('prepareId');
+        $action = $request->input('action');
+        $reason = $request->input('reason', '');
+        if (!$prepareId) {
+            return AjaxResult::error('缺少备货ID');
+        }
+        if (!in_array($action, ['ratio', 'no_ship', 'ship_all'])) {
+            return AjaxResult::error('操作类型参数错误');
+        }
+        $service = new BizStockPrepareService();
+        $result = $service->debtQuickAdjust($prepareId, $action, $reason, $request->loginUser);
+        return $result['success'] ? AjaxResult::success($result['msg']) : AjaxResult::error($result['msg']);
+    }
+
     // 删除备货（仅已取消状态可删除）
     public function delete(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:stockPrepare:remove')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $parts = explode('/', $request->path());
         $prepareId = intval(end($parts));
         if (!$prepareId) return AjaxResult::error('缺少备货ID');

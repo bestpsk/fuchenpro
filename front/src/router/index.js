@@ -58,6 +58,12 @@ export const constantRoutes = [
     hidden: true
   },
   {
+    // 系统离线伪装页（一键下线功能）：纯静态组件，路由守卫检测离线时跳转
+    path: '/offline',
+    component: () => import('@/views/error/offline'),
+    hidden: true
+  },
+  {
     path: '',
     component: Layout,
     redirect: '/index',

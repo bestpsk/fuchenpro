@@ -1,6 +1,7 @@
 <script>
   import config from './config'
   import { getToken } from '@/utils/auth'
+  import { whiteList } from './permission'
   import { useMenuStore } from '@/store/modules/menu'
   import { useUserStore } from '@/store/modules/user'
 
@@ -14,6 +15,13 @@
     methods: {
       initApp() {
         this.globalData.config = config
+        // 系统离线检测（一键下线功能）：离线时直接跳伪装页，不加载任何业务数据
+        this.checkOffline()
+        // H5公共免登录页（如回访填写页）：跳过菜单/用户信息加载与登录校验
+        // 避免强制跳登录页，也避免残留过期Token触发401弹窗打断填写
+        // #ifdef H5
+        if (this.isPublicPage()) return
+        // #endif
         if (getToken()) {
           const menuStore = useMenuStore()
           menuStore.loadMenus()
@@ -23,6 +31,32 @@
         // #ifdef H5
         this.checkLogin()
         // #endif
+      },
+      /**
+       * 系统离线检测（一键下线功能）
+       * 请求后端 ping 接口（免登录、离线时仍放行），online 为 false 时
+       * reLaunch 到伪装离线页，不加载任何业务组件
+       */
+      checkOffline() {
+        // #ifdef H5 || APP-PLUS
+        uni.request({
+          url: config.baseUrl + '/api/system/ping?t=' + Date.now(),
+          method: 'GET',
+          timeout: 5000,
+          header: { 'X-Login-Source': 'app' },
+          success: (res) => {
+            if (res.statusCode === 200 && res.data && res.data.online === false) {
+              uni.reLaunch({ url: '/pages/offline/index' })
+            }
+          }
+        })
+        // #endif
+      },
+      // 当前H5入口路由是否为免登录白名单页面（依据URL hash判断）
+      isPublicPage() {
+        const hash = (window.location.hash || '').replace(/^#/, '')
+        const path = hash.split('?')[0]
+        return whiteList.indexOf(path) !== -1
       },
       checkLogin() {
         if (!getToken()) {

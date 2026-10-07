@@ -101,15 +101,8 @@ class BizStockCheckService
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
-            $unitType = $item['unit_type'] ?? '1';
-            $packQty = intval($item['pack_qty'] ?? 1);
-
-            if ($unitType === '1' && $packQty > 1) {
-                $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
-                $item['actual_quantity'] = intval($item['actual_quantity'] ?? 0) * $packQty;
-            } else {
-                $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
-            }
+            // 前端已统一将实盘数量换算为副单位（主单位×packQty）后提交，此处直接使用，避免二次换算
+            $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);
@@ -147,15 +140,8 @@ class BizStockCheckService
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
-            $unitType = $item['unit_type'] ?? '1';
-            $packQty = intval($item['pack_qty'] ?? 1);
-
-            if ($unitType === '1' && $packQty > 1) {
-                $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
-                $item['actual_quantity'] = intval($item['actual_quantity'] ?? 0) * $packQty;
-            } else {
-                $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
-            }
+            // 前端已统一将实盘数量换算为副单位（主单位×packQty）后提交，此处直接使用，避免二次换算
+            $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);

@@ -68,6 +68,14 @@
             <text>{{ getStatusName(queryParams.status) }}</text>
             <u-icon name="close" size="12"></u-icon>
           </view>
+          <view
+            v-if="queryParams.auditStatus"
+            class="filter-tag active"
+            @click="clearFilter('auditStatus')"
+          >
+            <text>{{ getAuditStatusName(queryParams.auditStatus) }}</text>
+            <u-icon name="close" size="12"></u-icon>
+          </view>
         </view>
       </scroll-view>
     </view>
@@ -101,7 +109,7 @@
               :key="item.value"
               class="option-tag"
               :class="{ active: queryParams.prepareType === item.value }"
-              @click="queryParams.prepareType = queryParams.prepareType === item.value ? '' : item.value"
+              @click="onPrepareTypeChange(item.value)"
             >
               {{ item.label }}
             </view>
@@ -116,6 +124,20 @@
               class="option-tag"
               :class="{ active: queryParams.status === item.value }"
               @click="queryParams.status = queryParams.status === item.value ? '' : item.value"
+            >
+              {{ item.label }}
+            </view>
+          </view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">审核状态</view>
+          <view class="form-options">
+            <view
+              v-for="item in auditStatusOptions"
+              :key="item.value"
+              class="option-tag"
+              :class="{ active: queryParams.auditStatus === item.value }"
+              @click="queryParams.auditStatus = queryParams.auditStatus === item.value ? '' : item.value"
             >
               {{ item.label }}
             </view>
@@ -166,8 +188,14 @@
               <u-icon name="file-text-fill" size="18" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.prepareNo }}</text>
             </view>
-            <view class="status-tag" :class="getStatusClass(item.status)">
-              {{ getStatusName(item.status) }}
+            <view class="header-tags">
+              <view class="status-tag" :class="getStatusClass(item.status)">
+                {{ getStatusName(item.status) }}
+              </view>
+              <view v-if="item.planId" class="status-tag status-plan">方案备货</view>
+              <view v-if="String(item.auditStatus) !== '0'" class="status-tag" :class="getAuditStatusClass(item.auditStatus)">
+                {{ getAuditStatusName(item.auditStatus) }}
+              </view>
             </view>
           </view>
 
@@ -182,14 +210,24 @@
                 <text class="value">{{ item.storeName || '-' }}</text>
               </view>
             </view>
-            <view class="info-row">
+            <view class="info-row" v-if="!item.planId">
+              <view class="info-item">
+                <text class="label">备货进度</text>
+                <text class="value">{{ item.prepareProgress || '-' }}</text>
+              </view>
               <view class="info-item">
                 <text class="label">货品种类</text>
                 <text class="value highlight">{{ item.productCount || 0 }}种</text>
               </view>
+            </view>
+            <view class="info-row">
               <view class="info-item">
                 <text class="label">总数量</text>
-                <text class="value">{{ formatMainQty(item.totalQuantity, item.items) }}</text>
+                <text class="value">{{ calcMainTotalQty(item.items, 'quantity') }}(整)</text>
+              </view>
+              <view class="info-item" v-if="item.planId">
+                <text class="label">货品种类</text>
+                <text class="value highlight">{{ item.productCount || 0 }}种</text>
               </view>
             </view>
             <view class="info-row">
@@ -199,13 +237,13 @@
               </view>
               <view class="info-item">
                 <text class="label">已出库</text>
-                <text class="value shipped">{{ formatMainQty(item.shippedQuantity, item.items) }} / ¥{{ item.shippedAmount || '0' }}</text>
+                <text class="value shipped">{{ calcMainTotalQty(item.items, 'shippedQuantity') }}(整) / ¥{{ item.shippedAmount || '0' }}</text>
               </view>
             </view>
             <view class="info-row">
               <view class="info-item">
                 <text class="label">待出库</text>
-                <text class="value pending">{{ formatMainQty(item.pendingQuantity, item.items) }} / ¥{{ item.pendingAmount || '0' }}</text>
+                <text class="value pending">{{ calcMainTotalQty(item.items, 'remainingQuantity') }}(整) / ¥{{ item.pendingAmount || '0' }}</text>
               </view>
             </view>
             <view class="info-row" v-if="item.planId">
@@ -223,11 +261,43 @@
                 <u-icon name="eye" size="14"></u-icon>
                 <text>详情</text>
               </view>
-              <view v-if="item.status === '0'" class="action-btn cancel" @click.stop="handleCancel(item)">
+              <view
+                v-if="item.status === '0' && String(item.auditStatus) === '0' && checkPermi('business:stockPrepare:edit')"
+                class="action-btn detail"
+                @click.stop="goEdit(item)"
+              >
+                <u-icon name="edit-pen" size="14"></u-icon>
+                <text>编辑</text>
+              </view>
+              <view
+                v-if="item.status === '0' && String(item.auditStatus) === '0' && checkPermi('business:stockPrepare:edit')"
+                class="action-btn submit"
+                @click.stop="handleSubmit(item)"
+              >
+                <u-icon name="push" size="14"></u-icon>
+                <text>提交审核</text>
+              </view>
+              <view
+                v-if="item.status === '0' && String(item.auditStatus) === '1' && checkPermi('business:stockPrepare:enterpriseAudit')"
+                class="action-btn audit"
+                @click.stop="goAudit(item, 'enterprise')"
+              >
+                <u-icon name="checkmark-circle" size="14"></u-icon>
+                <text>企业审核</text>
+              </view>
+              <view
+                v-if="item.status === '0' && String(item.auditStatus) === '3' && checkPermi('business:stockPrepare:financeAudit')"
+                class="action-btn audit"
+                @click.stop="goAudit(item, 'finance')"
+              >
+                <u-icon name="rmb-circle" size="14"></u-icon>
+                <text>财务审核</text>
+              </view>
+              <view v-if="item.status === '0' && String(item.auditStatus) === '0' && checkPermi('business:stockPrepare:edit')" class="action-btn cancel" @click.stop="handleCancel(item)">
                 <u-icon name="close" size="14" color="#f56c6c"></u-icon>
                 <text style="color: #f56c6c">取消</text>
               </view>
-              <view v-if="item.status === '3'" class="action-btn delete" @click.stop="handleDelete(item)">
+              <view v-if="item.status === '3' && checkPermi('business:stockPrepare:remove')" class="action-btn delete" @click.stop="handleDelete(item)">
                 <u-icon name="trash" size="14" color="#f56c6c"></u-icon>
                 <text style="color: #f56c6c">删除</text>
               </view>
@@ -262,7 +332,7 @@
  */
 import { ref, reactive, onMounted, computed, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listStockPrepare, cancelPrepare, deleteStockPrepare } from '@/api/business/stockPrepare'
+import { listStockPrepare, cancelPrepare, deleteStockPrepare, submitPrepare } from '@/api/business/stockPrepare'
 import { listEnterprise } from '@/api/business/enterprise'
 import { listStore } from '@/api/business/store'
 import { checkPermi } from '@/utils/permission'
@@ -289,11 +359,28 @@ const statusOptions = ref([
   { label: '已取消', value: '3' }
 ])
 
+/** 审核状态筛选选项（订单备货专用：生成后为草稿，需先处理欠款再提交审核） */
+const auditStatusOptions = ref([
+  { label: '草稿', value: '0' },
+  { label: '待企业审核', value: '1' },
+  { label: '待财务审核', value: '3' },
+  { label: '财务已审核', value: '4' }
+])
+
+/** 审核状态编码映射（订单备货双审流程：0草稿→1待企业审→3待财务审→4财务已审） */
+const auditStatusMap = {
+  '0': '草稿',
+  '1': '待企业审核',
+  '2': '企业已审核',
+  '3': '待财务审核',
+  '4': '财务已审核'
+}
+
 /** 是否有激活的筛选条件 */
 const hasActiveFilters = computed(() => {
   return queryParams.enterpriseId || queryParams.storeId ||
          (queryParams.status !== '' && queryParams.status !== undefined) ||
-         queryParams.prepareType
+         queryParams.prepareType || queryParams.auditStatus
 })
 
 const prepareTypeOptions = ref([
@@ -313,7 +400,8 @@ const queryParams = reactive({
   enterpriseId: '',
   storeId: '',
   status: '',
-  prepareType: ''
+  prepareType: '',
+  auditStatus: ''
 })
 
 /** 企业选择器列数据 */
@@ -321,21 +409,21 @@ const enterprisePickerColumns = computed(() => [enterpriseOptions.value])
 /** 门店选择器列数据 */
 const storePickerColumns = computed(() => [storeOptions.value])
 
-/** 将最小单位数量转换为主单位数量显示
- * 后端统一存储最小单位数量，需通过packQty换算为主单位
- * @param {number} totalQty - 最小单位数量
- * @param {Array} items - 备货明细列表，取items[0].packQty作为换算系数
- * @returns {string} 换算后的主单位数量，带"(整)"标识
+/** 逐品项换算求和：各品项最小单位数量按各自 packQty 换算为主单位后求和
+ * 修复原实现取 items[0].packQty 换算整单汇总数、
+ * 多品项换算系数不同时显示错误的 bug（对齐 Web 端 calcMainTotalQty）
+ * @param {Array} items - 备货明细列表
+ * @param {string} field - 数量字段名（quantity/shippedQuantity/remainingQuantity）
+ * @returns {string} 换算后的主单位数量
  */
-function formatMainQty(totalQty, items) {
-  if (!totalQty) return '0'
-  const packQty = items && items.length > 0 ? (items[0].packQty || 1) : 1
-  if (packQty > 1) {
-    const mainQty = totalQty / packQty
-    const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(1).replace(/\.0$/, '')
-    return mainQtyStr + '(整)'
-  }
-  return String(totalQty)
+function calcMainTotalQty(items, field) {
+  if (!items || items.length === 0) return '0'
+  const total = items.reduce((sum, item) => {
+    const packQty = item.packQty || 1
+    const qty = Number(item[field]) || 0
+    return sum + (packQty > 1 ? qty / packQty : qty)
+  }, 0)
+  return String(Math.round(total * 100) / 100)
 }
 
 /** 状态编码映射为中文名称 */
@@ -348,6 +436,17 @@ function getStatusName(value) {
 function getStatusClass(value) {
   const map = { '0': 'status-pending', '1': 'status-partial', '2': 'status-done' }
   return map[value] || 'status-pending'
+}
+
+/** 审核状态编码映射为中文名称 */
+function getAuditStatusName(value) {
+  return auditStatusMap[String(value)] || '-'
+}
+
+/** 审核状态编码映射为样式类名（待审橙、已审绿） */
+function getAuditStatusClass(value) {
+  const map = { '1': 'status-audit-wait', '3': 'status-audit-wait', '4': 'status-audit-done' }
+  return map[String(value)] || 'status-audit-wait'
 }
 
 /** 根据企业ID获取企业名称 */
@@ -445,6 +544,7 @@ async function getList(isRefresh = false) {
   } catch (e) {
     console.error('获取备货列表失败:', e)
     loadStatus.value = 'error'
+    if (!isRefresh) queryParams.pageNum-- // 加载失败回退页码，下次触底重试同页
   } finally {
     loading.value = false
     refreshing.value = false
@@ -500,6 +600,7 @@ function resetFilter() {
   queryParams.storeId = ''
   queryParams.status = ''
   queryParams.prepareType = ''
+  queryParams.auditStatus = ''
   storeOptions.value = []
 }
 
@@ -523,6 +624,52 @@ function clearFilter(field) {
 function goDetail(item) {
   uni.navigateTo({
     url: `/pages/business/stockPrepare/detail?id=${item.prepareId}`
+  })
+}
+
+/** 跳转编辑：方案备货草稿→方案备货编辑页（支持增删货品/超额调整原因），订单备货草稿→详情页编辑弹窗 */
+function goEdit(item) {
+  if (item.planId) {
+    uni.navigateTo({
+      url: `/pages/business/plan/prepare?prepareId=${item.prepareId}`
+    })
+    return
+  }
+  uni.navigateTo({
+    url: `/pages/business/stockPrepare/detail?id=${item.prepareId}&edit=1`
+  })
+}
+
+/** 跳转详情页并自动打开审核弹窗（enterprise=企业审核 / finance=财务审核） */
+function goAudit(item, type) {
+  uni.navigateTo({
+    url: `/pages/business/stockPrepare/detail?id=${item.prepareId}&audit=${type}`
+  })
+}
+
+/** 备货类型切换 */
+function onPrepareTypeChange(value) {
+  queryParams.prepareType = queryParams.prepareType === value ? '' : value
+}
+
+/** 提交审核（草稿→待企业审核，订单备货/方案备货） */
+function handleSubmit(item) {
+  uni.showModal({
+    title: '确认提交',
+    content: `确认提交备货单「${item.prepareNo}」进行企业审核吗？`,
+    success: async (res) => {
+      if (!res.confirm) return
+      try {
+        uni.showLoading({ title: '提交中...' })
+        await submitPrepare(item.prepareId)
+        uni.showToast({ title: '已提交企业审核', icon: 'success' })
+        getList(true)
+      } catch (e) {
+        uni.showToast({ title: e.message || '提交失败', icon: 'none' })
+      } finally {
+        uni.hideLoading()
+      }
+    }
   })
 }
 
@@ -853,6 +1000,28 @@ page {
     background: #E8FFEA;
     color: #00B42A;
   }
+
+  &.status-plan {
+    background: #F2F3F5;
+    color: #86909C;
+  }
+
+  &.status-audit-wait {
+    background: #FFF7E8;
+    color: #FF7D00;
+  }
+
+  &.status-audit-done {
+    background: #E8FFEA;
+    color: #00B42A;
+  }
+}
+
+.header-tags {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  flex-shrink: 0;
 }
 
 .card-body {
@@ -927,7 +1096,9 @@ page {
 
 .action-btns {
   display: flex;
-  gap: 24rpx;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 16rpx 24rpx;
 }
 
 .action-btn {
@@ -941,6 +1112,16 @@ page {
   &.detail {
     color: #3D6DF7;
     background: #E8F0FE;
+  }
+
+  &.submit {
+    color: #FF7D00;
+    background: #FFF7E8;
+  }
+
+  &.audit {
+    color: #FF7D00;
+    background: #FFF7E8;
   }
 }
 </style>

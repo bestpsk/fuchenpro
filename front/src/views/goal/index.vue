@@ -81,11 +81,12 @@
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="340" class-name="small-padding fixed-width" fixed="right">
+      <el-table-column label="操作" align="center" width="400" class-name="small-padding fixed-width" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="DataLine" @click="handleProgress(scope.row)" v-hasPermi="['goal:dashboard']">进度</el-button>
           <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['goal:edit']">编辑</el-button>
-          <el-button link type="primary" icon="Share" @click="handleSplit(scope.row)" v-hasPermi="['goal:add']" v-if="scope.row.ownerType !== 4">拆解</el-button>
+          <el-button link type="warning" icon="Sort" @click="handleAdjust(scope.row)" v-hasPermi="['goal:edit']">调整</el-button>
+          <el-button link type="primary" icon="Share" @click="handleSplit(scope.row)" v-hasPermi="['goal:add']" v-if="Number(scope.row.ownerType) !== 4">拆解</el-button>
           <el-button link type="success" icon="Calendar" @click="handleGenerateDaily(scope.row)" v-hasPermi="['goal:edit']">生成日目标</el-button>
           <el-button link type="primary" icon="Calendar" @click="handleDailyDetail(scope.row)">日目标</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['goal:remove']">删除</el-button>
@@ -102,7 +103,7 @@
     <goal-split v-model:visible="splitVisible" :goal-id="splitGoalId" @success="handleSplitSuccess" />
 
     <!-- 进度查看弹窗 -->
-    <el-dialog title="目标进度" v-model="progressOpen" width="680px" append-to-body>
+    <el-dialog title="目标进度" v-model="progressOpen" width="680px" append-to-body :lock-scroll="false">
       <div v-loading="progressLoading">
         <el-descriptions :column="2" border v-if="progressData">
           <el-descriptions-item label="目标值">
@@ -139,7 +140,7 @@
     </el-dialog>
 
     <!-- 日目标明细弹窗 -->
-    <el-dialog title="日目标明细" v-model="dailyOpen" width="780px" append-to-body>
+    <el-dialog title="日目标明细" v-model="dailyOpen" width="780px" append-to-body :lock-scroll="false">
       <div v-loading="dailyLoading">
         <el-descriptions :column="3" border size="small" v-if="dailyData && dailyData.goal" style="margin-bottom: 16px">
           <el-descriptions-item label="目标名称" :span="2">{{ dailyData.goal.goalName }}</el-descriptions-item>
@@ -182,11 +183,35 @@
         <el-button @click="dailyOpen = false">关 闭</el-button>
       </template>
     </el-dialog>
+
+    <!-- 目标调整弹窗（留痕） -->
+    <el-dialog title="目标调整" v-model="adjustOpen" width="520px" append-to-body :lock-scroll="false">
+      <el-form ref="adjustRef" :model="adjustForm" :rules="adjustRules" label-width="90px">
+        <el-form-item label="目标名称">
+          <span style="font-weight: 600">{{ adjustForm.goalName }}</span>
+        </el-form-item>
+        <el-form-item label="原目标值">
+          <span style="color: #909399; text-decoration: line-through">{{ formatNumber(adjustForm.oldValue) }}</span>
+          <span v-if="adjustForm.unit" style="color: #909399; margin-left: 4px; font-size: 12px">{{ adjustForm.unit }}</span>
+        </el-form-item>
+        <el-form-item label="新目标值" prop="newValue">
+          <el-input-number v-model="adjustForm.newValue" :min="0" :precision="2" controls-position="right" style="width: 220px" />
+          <span v-if="adjustForm.unit" style="color: #909399; margin-left: 8px; font-size: 12px">{{ adjustForm.unit }}</span>
+        </el-form-item>
+        <el-form-item label="调整原因" prop="reason">
+          <el-input v-model="adjustForm.reason" type="textarea" :rows="3" placeholder="请输入调整原因（必填，将记入调整记录）" maxlength="200" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" @click="submitAdjust" :loading="adjustSubmitting">确 定</el-button>
+        <el-button @click="adjustOpen = false">取 消</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="Goal">
-import { listGoal, delGoal, generateDaily, getGoalProgress, updateGoal, getDailyDetail } from '@/api/goal'
+import { listGoal, delGoal, generateDaily, getGoalProgress, updateGoal, getDailyDetail, adjustGoal } from '@/api/goal'
 
 const GoalForm = defineAsyncComponent(() => import('./form.vue'))
 const GoalSplit = defineAsyncComponent(() => import('./split.vue'))
@@ -204,9 +229,25 @@ const dailyLoading = ref(false)
 const dailyData = ref(null)
 const splitVisible = ref(false)
 const splitGoalId = ref(null)
+const adjustOpen = ref(false)
+const adjustSubmitting = ref(false)
+const adjustForm = reactive({
+  goalId: null,
+  goalName: '',
+  oldValue: 0,
+  newValue: undefined,
+  unit: '',
+  reason: ''
+})
+const adjustRules = {
+  newValue: [{ required: true, message: '新目标值不能为空', trigger: 'blur' }],
+  reason: [{ required: true, message: '调整原因不能为空', trigger: 'blur' }]
+}
 
 const ownerTypeOptions = [
+  { value: 1, label: '公司' },
   { value: 2, label: '部门' },
+  { value: 3, label: '门店' },
   { value: 4, label: '个人' }
 ]
 
@@ -229,7 +270,9 @@ const metricTypeOptions = [
 ]
 
 const ownerTypeMap = {
+  1: { label: '公司', tagType: 'primary' },
   2: { label: '部门', tagType: 'warning' },
+  3: { label: '门店', tagType: 'success' },
   4: { label: '个人', tagType: '' }
 }
 
@@ -329,6 +372,40 @@ function handleFormSuccess() {
   getList()
 }
 
+/* 目标调整（留痕，写调整记录） */
+function handleAdjust(row) {
+  adjustForm.goalId = row.goalId
+  adjustForm.goalName = row.goalName
+  adjustForm.oldValue = row.targetValue
+  adjustForm.newValue = row.targetValue
+  adjustForm.unit = row.unit || ''
+  adjustForm.reason = ''
+  adjustOpen.value = true
+  nextTick(() => proxy.resetForm('adjustRef'))
+}
+
+function submitAdjust() {
+  proxy.$refs['adjustRef'].validate(valid => {
+    if (!valid) return
+    if (Number(adjustForm.newValue) === Number(adjustForm.oldValue)) {
+      proxy.$modal.msgWarning('新目标值与原值相同，无需调整')
+      return
+    }
+    adjustSubmitting.value = true
+    adjustGoal({
+      goalId: adjustForm.goalId,
+      newValue: adjustForm.newValue,
+      reason: adjustForm.reason
+    }).then(() => {
+      proxy.$modal.msgSuccess('调整成功')
+      adjustOpen.value = false
+      getList()
+    }).finally(() => {
+      adjustSubmitting.value = false
+    })
+  })
+}
+
 function handleSplit(row) {
   splitGoalId.value = row.goalId
   splitVisible.value = true
@@ -340,7 +417,7 @@ function handleSplitSuccess() {
 
 function handleStatusChange(row, val) {
   const text = val === '0' ? '启用' : '停用'
-  proxy.$modal.confirm('确认要"' + text + '""' + row.goalName + '"吗？').then(() => {
+  proxy.$modal.confirm('确认要"' + text + '目标："' + row.goalName + '"吗？').then(() => {
     return updateGoal({ goalId: row.goalId, status: val })
   }).then(() => {
     proxy.$modal.msgSuccess(text + '成功')

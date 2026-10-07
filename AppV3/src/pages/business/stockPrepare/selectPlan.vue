@@ -152,6 +152,7 @@ async function getList(isRefresh = false) {
   } catch (e) {
     console.error('获取可备货方案列表失败:', e)
     loadStatus.value = 'error'
+    if (!isRefresh) queryParams.pageNum-- // 加载失败回退页码，下次触底重试同页
   } finally {
     loading.value = false
   }
@@ -206,11 +207,14 @@ function goPrepare(item) {
   flex-direction: column;
   height: 100vh;
   background: #f5f6f7;
+  padding: 0 24rpx;
 }
 
 .search-section {
   flex-shrink: 0;
   padding: 20rpx 24rpx;
+  margin-left: -24rpx;
+  margin-right: -24rpx;
   background: linear-gradient(180deg, #3D6DF7 0%, #4A7AEF 100%);
 }
 
@@ -283,7 +287,7 @@ function goPrepare(item) {
 
 .plan-list {
   flex: 1;
-  padding: 20rpx 24rpx;
+  padding: 20rpx 0;
   padding-bottom: 40rpx;
 }
 

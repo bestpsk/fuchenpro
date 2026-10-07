@@ -77,9 +77,18 @@ class BizPlanService
         
         foreach ($result as $plan) {
             $plan->enterprise_name = $plan->enterprise ? $plan->enterprise->enterprise_name : null;
+            $this->fillPrepaidFields($plan);
         }
-        
+
         return $result;
+    }
+
+    /** 补充预付款口径计算字段（剩余预付款/已消耗预付款） */
+    private function fillPrepaidFields($plan)
+    {
+        $rate = floatval($plan->commission_rate) / 100;
+        $plan->remaining_prepaid = round(floatval($plan->remaining_amount) * $rate, 2);
+        $plan->used_prepaid = round(floatval($plan->shipped_amount) * $rate, 2);
     }
 
     // 根据ID查询方案详情，含明细列表
@@ -88,8 +97,63 @@ class BizPlanService
         $plan = BizPlan::with(['items.product', 'enterprise'])->find($planId);
         if ($plan) {
             $plan->enterprise_name = $plan->enterprise ? $plan->enterprise->enterprise_name : null;
+            $this->fillPrepaidFields($plan);
         }
         return $plan;
+    }
+
+    /**
+     * 剩余额度处理：方案剩余配货额度不再备货时选择处理方式
+     * - REFUND 退款完结：记录退款金额 = 剩余额度 × 折扣率，方案标记已完成
+     * - WRITE_OFF 核销完结：剩余额度作废（对应预付款不退），方案标记已完成
+     * 保留（KEEP）为默认行为无需显式处理；有备货中单据时拒绝操作
+     */
+    public function handleRemaining($planId, $action, $remark = '', $loginUser = null)
+    {
+        if (!in_array($action, ['REFUND', 'WRITE_OFF'])) {
+            throw new \Exception('无效的处理方式');
+        }
+
+        return Db::transaction(function () use ($planId, $action, $remark, $loginUser) {
+            // 行锁重读方案，防止与并发备货/出库确认产生竞态（如清零剩余的同时另一单备货通过额度校验）
+            $plan = BizPlan::where('plan_id', $planId)->lockForUpdate()->first();
+            if (!$plan) {
+                throw new \Exception('方案不存在');
+            }
+            if ($plan->audit_status != 2) {
+                throw new \Exception('仅审核通过的方案可处理剩余额度');
+            }
+            if (floatval($plan->remaining_amount) <= 0) {
+                throw new \Exception('方案无剩余额度，无需处理');
+            }
+
+            // 有备货中的单据时额度被占用，拒绝处理
+            $activePrepared = $this->getActivePreparedAmount($planId);
+            if ($activePrepared > 0) {
+                throw new \Exception('该方案存在备货中的单据（金额' . $activePrepared . '），请先处理后再操作');
+            }
+
+            $rate = floatval($plan->commission_rate) / 100;
+            $refundAmount = $action === 'REFUND'
+                ? round(floatval($plan->remaining_amount) * $rate, 2)
+                : 0;
+
+            $plan->remaining_action = $action;
+            $plan->refund_amount = $refundAmount;
+            $plan->remaining_action_time = date('Y-m-d H:i:s');
+            $plan->remaining_action_by = $loginUser ? ($loginUser->user->user_name ?? ($loginUser->user->nick_name ?? '')) : '';
+            $plan->remaining_action_remark = mb_substr($remark, 0, 500);
+            $plan->remaining_amount = 0;
+            $plan->audit_status = '3';
+            $plan->update_time = date('Y-m-d H:i:s');
+            $plan->save();
+
+            return [
+                'action' => $action,
+                'refund_amount' => $refundAmount,
+                'remaining_quota' => 0,
+            ];
+        });
     }
 
     public function generatePlanNo()
@@ -274,8 +338,8 @@ class BizPlanService
         // 刷新后检查是否需要更新状态
         $plan->refresh();
         if (bccomp($plan->remaining_amount, 0, 2) <= 0) {
+            // 保留负数剩余金额（超支记录），便于查阅超支多少与后续充值抵扣；仅标记方案已完成
             BizPlan::where('plan_id', $planId)->update([
-                'remaining_amount' => 0,
                 'audit_status' => '3',
                 'update_time' => date('Y-m-d H:i:s')
             ]);

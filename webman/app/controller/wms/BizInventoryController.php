@@ -4,6 +4,7 @@ namespace app\controller\wms;
 
 use support\Request;
 use app\service\BizInventoryService;
+use app\service\PermissionService;
 use app\common\AjaxResult;
 use app\common\ExcelUtil;
 use app\common\TableDataInfo;
@@ -69,22 +70,39 @@ class BizInventoryController
     // 导出库存数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:inventory:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizInventoryService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
         $params['pageSize'] = 10000;
         $result = $service->selectInventoryList($params);
         $list = $result->items();
-        // 关联查询product和warehouse
+        // 关联查询product和warehouse（批量查询避免N+1）
+        $productIds = [];
+        $warehouseIds = [];
         foreach ($list as $item) {
-            $product = \app\model\BizProduct::find($item->product_id);
+            if (!empty($item->product_id)) {
+                $productIds[] = $item->product_id;
+            }
+            if (!empty($item->warehouse_id)) {
+                $warehouseIds[] = $item->warehouse_id;
+            }
+        }
+        $productIds = array_values(array_unique($productIds));
+        $warehouseIds = array_values(array_unique($warehouseIds));
+        $products = \app\model\BizProduct::whereIn('product_id', $productIds)->get()->keyBy('product_id');
+        $warehouses = \app\model\BizWarehouse::whereIn('warehouse_id', $warehouseIds)->get()->keyBy('warehouse_id');
+        foreach ($list as $item) {
+            $product = $products->get($item->product_id);
             $item->product_code = $product ? $product->product_code : '';
             $item->product_name = $product ? $product->product_name : '';
             $item->category = $product ? $product->category : '';
             $item->purchase_price = $product ? $product->purchase_price : '';
             $item->sale_price = $product ? $product->sale_price : '';
 
-            $warehouse = \app\model\BizWarehouse::find($item->warehouse_id);
+            $warehouse = $warehouses->get($item->warehouse_id);
             $item->warehouse_name = $warehouse ? $warehouse->warehouse_name : '';
         }
         $excelUtil = new ExcelUtil(BizInventory::class);

@@ -7,6 +7,8 @@ use app\model\BizSalesOrder;
 use app\model\BizCustomerPackage;
 use app\model\BizPackageItem;
 use app\model\BizOperationRecord;
+use app\model\BizRepaymentRecord;
+use app\model\BizCustomerArchive;
 use app\service\DataScopeService;
 
 
@@ -62,7 +64,7 @@ class BizCustomerService
     }
 
     // 搜索客户，附加成交状态、消费金额、套餐耗尽情况和平均满意度
-    public function searchCustomer($keyword, $enterpriseId, $storeId = null, $hasDeal = null, $satisfaction = null, $loginUser = null)
+    public function searchCustomer($keyword, $enterpriseId, $storeId = null, $hasDeal = null, $satisfaction = null, $loginUser = null, $tag = null)
     {
         $query = BizCustomer::query();
         $query->where('enterprise_id', $enterpriseId);
@@ -72,6 +74,18 @@ class BizCustomerService
                 $q->where('customer_name', 'like', '%' . $keyword . '%')
                   ->orWhere('phone', 'like', '%' . $keyword . '%');
             });
+        }
+        // 标签筛选：tag 字段为逗号分隔字符串，用 FIND_IN_SET 匹配任一选中标签（OR 关系）
+        if ($tag) {
+            $tags = is_array($tag) ? $tag : explode(',', $tag);
+            $tags = array_filter($tags);
+            if (!empty($tags)) {
+                $query->where(function ($q) use ($tags) {
+                    foreach ($tags as $t) {
+                        $q->orWhereRaw('FIND_IN_SET(?, tag) > 0', [$t]);
+                    }
+                });
+            }
         }
         $customers = $query->where('status', '0')->orderBy('customer_name', 'asc')->limit(100)->get();
 
@@ -177,12 +191,28 @@ class BizCustomerService
         return true;
     }
 
-    // 根据ID批量删除客户，删除前检查关联订单
+    // 根据ID批量删除客户，删除前检查关联订单/套餐/还款/操作/档案
     public function deleteCustomerByIds($customerIds)
     {
         $orderCount = BizSalesOrder::whereIn('customer_id', $customerIds)->count();
         if ($orderCount > 0) {
             throw new \Exception('存在关联订单，无法删除');
+        }
+        $packageCount = BizCustomerPackage::whereIn('customer_id', $customerIds)->count();
+        if ($packageCount > 0) {
+            throw new \Exception('存在关联套餐，无法删除');
+        }
+        $repaymentCount = BizRepaymentRecord::whereIn('customer_id', $customerIds)->count();
+        if ($repaymentCount > 0) {
+            throw new \Exception('存在关联还款记录，无法删除');
+        }
+        $operationCount = BizOperationRecord::whereIn('customer_id', $customerIds)->count();
+        if ($operationCount > 0) {
+            throw new \Exception('存在关联操作记录，无法删除');
+        }
+        $archiveCount = BizCustomerArchive::whereIn('customer_id', $customerIds)->count();
+        if ($archiveCount > 0) {
+            throw new \Exception('存在关联档案，无法删除');
         }
         return BizCustomer::whereIn('customer_id', $customerIds)->delete();
     }

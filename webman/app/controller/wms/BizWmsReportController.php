@@ -4,6 +4,7 @@ namespace app\controller\wms;
 
 use support\Request;
 use app\service\BizWmsReportService;
+use app\service\PermissionService;
 use app\common\AjaxResult;
 use app\common\ExcelUtil;
 
@@ -67,6 +68,9 @@ class BizWmsReportController
     // 导出入库汇总
     public function exportStockInSummary(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:report:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizWmsReportService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
@@ -87,6 +91,9 @@ class BizWmsReportController
     // 导出出库汇总
     public function exportStockOutSummary(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:report:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizWmsReportService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
@@ -107,6 +114,9 @@ class BizWmsReportController
     // 导出库存周转
     public function exportTurnover(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:report:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizWmsReportService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
@@ -130,6 +140,9 @@ class BizWmsReportController
     // 导出货品收发存
     public function exportProductFlow(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:report:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizWmsReportService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
@@ -137,12 +150,13 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'docNo' => ['name' => '单号', 'sort' => 1],
-            'flowDate' => ['name' => '日期', 'sort' => 2],
-            'flowType' => ['name' => '类型', 'sort' => 3],
-            'quantity' => ['name' => '数量', 'cellType' => 'numeric', 'sort' => 4],
-            'amount' => ['name' => '金额', 'cellType' => 'numeric', 'sort' => 5],
-            'balance' => ['name' => '结存', 'cellType' => 'numeric', 'sort' => 6],
+            'productName' => ['name' => '货品', 'sort' => 1],
+            'docNo' => ['name' => '单号', 'sort' => 2],
+            'flowDate' => ['name' => '日期', 'sort' => 3],
+            'flowType' => ['name' => '类型', 'sort' => 4],
+            'quantity' => ['name' => '数量', 'cellType' => 'numeric', 'sort' => 5],
+            'amount' => ['name' => '金额', 'cellType' => 'numeric', 'sort' => 6],
+            'balance' => ['name' => '结存', 'cellType' => 'numeric', 'sort' => 7],
         ];
         $excelUtil = new ExcelUtil();
         $excelUtil->setFields($fields);
@@ -152,6 +166,9 @@ class BizWmsReportController
     // 导出有效期盘点
     public function exportExpiryInventory(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:report:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizWmsReportService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;

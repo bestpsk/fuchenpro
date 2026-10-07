@@ -43,14 +43,14 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="回款比例(%)" prop="commissionRate">
+            <el-form-item label="回款比例(%)" prop="commissionRate" required>
               <el-input-number v-model="planForm.commissionRate" :precision="2" :min="0" :max="100" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="方案金额" prop="planAmount">
+            <el-form-item label="方案金额" prop="planAmount" required>
               <el-input-number v-model="planForm.planAmount" :precision="2" :min="0" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
@@ -155,7 +155,11 @@
         </el-table-column>
         <el-table-column label="方案金额" prop="planAmount" align="right" />
         <el-table-column label="配赠金额" prop="giftAmount" align="right" />
-        <el-table-column label="剩余金额" prop="remainingAmount" align="right" />
+        <el-table-column label="剩余金额" prop="remainingAmount" align="right">
+          <template #default="scope">
+            <span :style="{ color: parseFloat(scope.row.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ scope.row.remainingAmount }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="审核状态" prop="auditStatus" align="center">
           <template #default="scope">
             <el-tag :type="auditStatusType(scope.row.auditStatus)">{{ auditStatusLabel(scope.row.auditStatus) }}</el-tag>
@@ -186,7 +190,9 @@
         <el-descriptions-item label="分成比例">{{ currentPlan.commissionRate }}%</el-descriptions-item>
         <el-descriptions-item label="方案金额">{{ currentPlan.planAmount }}</el-descriptions-item>
         <el-descriptions-item label="配赠金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
-        <el-descriptions-item label="剩余金额">{{ currentPlan.remainingAmount }}</el-descriptions-item>
+        <el-descriptions-item label="剩余金额">
+          <span :style="{ color: parseFloat(currentPlan.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ currentPlan.remainingAmount }}</span>
+        </el-descriptions-item>
         <el-descriptions-item label="生效日期">{{ currentPlan.effectiveDate }}</el-descriptions-item>
         <el-descriptions-item label="失效日期">{{ currentPlan.expiryDate }}</el-descriptions-item>
         <el-descriptions-item label="审核状态">
@@ -266,6 +272,8 @@ const data = reactive({
   planForm: {},
   planRules: {
     planName: [{ required: true, message: "方案名称不能为空", trigger: "blur" }],
+    commissionRate: [{ required: true, message: "分成比例不能为空", trigger: "blur" }],
+    planAmount: [{ required: true, message: "方案金额不能为空", trigger: "blur" }],
     giftAmount: [{ required: true, message: "配赠金额不能为空", trigger: "blur" }]
   }
 })

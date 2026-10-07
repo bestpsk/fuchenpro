@@ -6,8 +6,33 @@
   <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
   <meta name="renderer" content="webkit">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <link rel="icon" href="/favicon.ico">
   <title>%VITE_APP_TITLE%</title>
+  <script>
+    /**
+     * 系统离线检测（一键下线功能）：
+     * 同步请求 ping 接口，离线时直接 document.write 输出伪装HTML，Vue完全不加载。
+     * 检测失败（网络异常等）放行，不阻断正常加载，由路由守卫和请求拦截器兜底。
+     */
+    (function () {
+      try {
+        var xhr = new XMLHttpRequest()
+        xhr.open('GET', '%VITE_APP_BASE_API%/api/system/ping?t=' + Date.now(), false)
+        xhr.send(null)
+        if (xhr.status === 200) {
+          var r = JSON.parse(xhr.responseText)
+          if (r && r.online === false) {
+            document.open()
+            // 注意：下方字符串中的标签字符已用 \x3c \x3e 转义，
+            // 避免构建工具误将入口脚本注入到本字符串内部（曾导致线上白屏转圈）
+            document.write('\x3c!DOCTYPE html\x3e\x3chtml\x3e\x3chead\x3e\x3cmeta charset="utf-8"\x3e\x3ctitle\x3e站点未配置\x3c/title\x3e\x3cstyle\x3ebody{font-family:Arial,sans-serif;background:#fff;color:#888;margin:0;display:flex;align-items:center;justify-content:center;height:100vh}.box{text-align:center}.box h1{font-size:22px;color:#666;font-weight:normal}.box p{font-size:14px;line-height:1.8}.box .foot{font-size:12px;color:#aaa;margin-top:40px}\x3c/style\x3e\x3c/head\x3e\x3cbody\x3e\x3cdiv class="box"\x3e\x3ch1\x3e该域名尚未绑定站点\x3c/h1\x3e\x3cp\x3e抱歉，您访问的网站尚未配置或已过期。\x3cbr\x3e如果您是网站管理员，请检查服务器配置或联系技术支持。\x3c/p\x3e\x3cdiv class="foot"\x3eServer Default Page\x3c/div\x3e\x3c/div\x3e\x3c/body\x3e\x3c/html\x3e')
+            document.close()
+            window.stop()
+          }
+        }
+      } catch (e) { /* 检测失败放行，不阻断正常加载 */ }
+    })()
+  </script>
+  <link rel="icon" href="/favicon.ico">
   <!--[if lt IE 11]><script>window.location.href='/html/ie.html';</script><![endif]-->
   <style>
     html,

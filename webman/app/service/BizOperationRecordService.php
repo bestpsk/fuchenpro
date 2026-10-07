@@ -7,7 +7,9 @@ use app\model\BizPackageItem;
 use app\model\BizCustomerPackage;
 use app\model\BizSalesOrder;
 use app\model\BizOrderItem;
+use app\model\BizCustomerArchive;
 use app\service\BizCustomerArchiveService;
+use app\service\BizSalesOrderService;
 use app\service\DataScopeService;
 use support\Db;
 
@@ -151,10 +153,48 @@ class BizOperationRecordService
         });
     }
 
-    // 根据ID批量删除操作记录
+    // 根据ID批量删除操作记录：有订单关联的走订单取消级联（回滚消耗+取消订单+重建档案），消除孤儿订单
     public function deleteRecordByIds($recordIds)
     {
-        return BizOperationRecord::whereIn('record_id', $recordIds)->delete();
+        if (empty($recordIds)) return 0;
+
+        return Db::transaction(function () use ($recordIds) {
+            $records = BizOperationRecord::whereIn('record_id', $recordIds)->get();
+            if ($records->isEmpty()) return 0;
+
+            $orderService = new BizSalesOrderService();
+            $deletedCount = 0;
+
+            foreach ($records as $record) {
+                $handled = false;
+                if (!empty($record->order_id)) {
+                    $order = BizSalesOrder::find($record->order_id);
+                    // 操作订单删除级联取消须双审核开关关闭（与全局规则一致）
+                    if ($order && $order->finance_audit_status === '1') {
+                        throw new \Exception('操作记录【' . ($record->product_name ?? '') . '】关联的订单已财务审核，不可删除');
+                    }
+                    if ($order && $order->enterprise_audit_status === '1') {
+                        throw new \Exception('操作记录【' . ($record->product_name ?? '') . '】关联的订单已企业审核，请先关闭该操作订单的企业审核开关');
+                    }
+                    // 级联取消订单：回滚套餐消耗、删除操作记录、重建操作档案、订单置'4'
+                    $handled = $orderService->cancelOrder($record->order_id);
+                }
+                if (!$handled) {
+                    // 历史无订单关联（或订单已不存在）的记录：直接删除并重建分组档案
+                    $customerId = $record->customer_id;
+                    $date = $record->operation_date;
+                    $operatorUserId = $record->operator_user_id ?? 0;
+                    BizOperationRecord::where('record_id', $record->record_id)->delete();
+                    BizCustomerArchive::where('source_type', '1')
+                        ->where('source_id', $record->record_id)
+                        ->delete();
+                    $orderService->rebuildOperationArchiveGroup($customerId, $date, $operatorUserId);
+                }
+                $deletedCount++;
+            }
+
+            return $deletedCount;
+        });
     }
 
     // 根据ID获取操作记录基本信息
@@ -258,19 +298,29 @@ class BizOperationRecordService
             'store_name' => $storeName,
             'deal_amount' => $amount,
             'paid_amount' => 0,
-            'owed_amount' => $amount,
-            'order_status' => '1',
+            'owed_amount' => 0,
+            // 操作订单无欠款概念（体验价仅为业绩口径）；默认直接通过企业+财务双审（order_status='2' 财务已审终态）
+            'order_status' => '2',
             'source_type' => '1',
-            'operation_batch_id' => $record->operation_batch_id,
             'package_name' => $record->product_name ?? '',
             'enterprise_audit_status' => '1',
+            'enterprise_audit_by' => $record->operator_user_name ?? '',
+            'enterprise_audit_time' => date('Y-m-d H:i:s'),
             'finance_audit_status' => '1',
+            'finance_audit_by' => $record->operator_user_name ?? '',
+            'finance_audit_time' => date('Y-m-d H:i:s'),
             'creator_user_id' => $record->operator_user_id ?? null,
             'creator_user_name' => $record->operator_user_name ?? '',
             'create_by' => $record->operator_user_name ?? '',
             'create_time' => date('Y-m-d H:i:s'),
             'remark' => '[操作订单] ' . ($record->operation_type === '1' ? '体验操作' : '持卡操作')
         ]);
+
+        // 回写订单关联，取消/编辑订单时按 order_id 精确定位操作记录
+        if ($order) {
+            $record->order_id = $order->order_id;
+            $record->save();
+        }
 
         if ($order && !empty($record->product_name)) {
             $consumeAmount = floatval($record->consume_amount ?? 0);
@@ -284,7 +334,7 @@ class BizOperationRecordService
                 'deal_amount' => $itemDealAmount,
                 'paid_amount' => 0,
                 'unit_price' => $quantity > 0 ? round($itemDealAmount / $quantity, 2) : 0,
-                'owed_amount' => $itemDealAmount,
+                'owed_amount' => 0,
                 'create_time' => date('Y-m-d H:i:s')
             ]);
         }

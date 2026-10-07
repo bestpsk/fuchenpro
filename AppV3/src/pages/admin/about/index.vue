@@ -49,7 +49,7 @@ const loading = ref(false)
 const refreshing = ref(false)
 const loadStatus = ref('loadmore')
 
-const queryParams = reactive({ pageNum: 1, pageSize: 10, aboutTitle: '' })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, aboutTitle: '', status: '0' })
 
 function getFullUrl(url) {
   if (!url) return ''

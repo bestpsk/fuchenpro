@@ -35,3 +35,8 @@ export function auditPlan(data) {
 export function changePlanStatus(planId, status) {
   return request({ url: '/business/plan/changeStatus', method: 'put', data: { planId, status } })
 }
+
+/** 剩余额度处理（REFUND退款完结/WRITE_OFF核销完结） */
+export function handlePlanRemaining(data) {
+  return request({ url: '/business/plan/remaining/handle', method: 'post', data })
+}

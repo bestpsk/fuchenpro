@@ -40,6 +40,11 @@ return [
         'handler' => app\process\BackupScheduler::class,
         'count' => 1,
     ],
+    // System online/offline state sync (60s heartbeat, Redis dirty flag + DB)
+    'syncSystemState' => [
+        'handler' => app\process\SyncSystemStateProcess::class,
+        'count' => 1,
+    ],
     // Train study session timeout cleaner
     'studySessionCleaner' => [
         'handler' => app\process\StudySessionCleaner::class,

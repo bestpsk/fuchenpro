@@ -118,16 +118,16 @@ class FinanceStatsService
     public static function getPaymentMethodStats($filter = [])
     {
         $query = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2']);
 
         self::applyFilter($query, $filter, 'biz_sales_order');
 
-        $list = $query->selectRaw('biz_order_item.payment_method,
-                                    SUM(biz_order_item.deal_amount) as deal_amount,
-                                    SUM(biz_order_item.paid_amount) as paid_amount,
-                                    COUNT(*) as item_count')
-            ->groupBy('biz_order_item.payment_method')
+        $list = $query->selectRaw('p.method as payment_method,
+                                    SUM(p.amount) as paid_amount,
+                                    COUNT(DISTINCT biz_order_item.item_id) as item_count')
+            ->groupBy('p.method')
             ->get()
             ->toArray();
 
@@ -141,14 +141,15 @@ class FinanceStatsService
         $totalAmount = 0;
         foreach ($list as $item) {
             $method = $item['payment_method'] ?: 'cash';
+            $paidAmount = round(floatval($item['paid_amount']), 2);
             $result[] = [
                 'method' => $method,
                 'label' => $methodLabels[$method] ?? $method,
-                'deal_amount' => round(floatval($item['deal_amount']), 2),
-                'paid_amount' => round(floatval($item['paid_amount']), 2),
+                'deal_amount' => $paidAmount,
+                'paid_amount' => $paidAmount,
                 'item_count' => (int) $item['item_count'],
             ];
-            $totalAmount += floatval($item['deal_amount']);
+            $totalAmount += $paidAmount;
         }
 
         // 计算占比

@@ -27,7 +27,7 @@
 
     <view class="quick-card">
       <view class="card-header">
-        <text class="card-title">常用功能</text>
+        <text class="card-title">{{ searchKeyword ? '搜索结果' : '常用功能' }}</text>
       </view>
       <view class="quick-grid">
         <view
@@ -42,6 +42,10 @@
           <text class="quick-text">{{ item.title }}</text>
         </view>
       </view>
+      <view v-if="searchKeyword && quickDisplayList.length === 0" class="empty-state">
+        <u-icon name="search" size="40" color="#C9CDD4" />
+        <text class="empty-text">未找到相关功能</text>
+      </view>
     </view>
 
     <view v-for="group in menuGroups" :key="group.groupKey" class="grid-card">
@@ -49,19 +53,15 @@
         <text class="card-title">{{ group.groupName }}</text>
       </view>
       <view class="divider"></view>
-      <view v-if="getFilteredItems(group.items).length > 0" class="grid-body">
+      <view class="grid-body">
         <view class="grid-row">
-          <view v-for="item in getFilteredItems(group.items)" :key="item.id" class="grid-item" @click="handleGridClick(item)">
+          <view v-for="item in group.items" :key="item.id" class="grid-item" @click="handleGridClick(item)">
             <view class="icon-wrapper" :style="{ backgroundColor: item.bgColor || '#3D6DF7' }">
               <u-icon :name="item.icon" size="22" :color="item.iconColor || '#fff'" />
             </view>
             <text class="grid-text">{{ item.title }}</text>
           </view>
         </view>
-      </view>
-      <view v-else class="empty-state">
-        <u-icon name="search" size="40" color="#C9CDD4" />
-        <text class="empty-text">未找到相关功能</text>
       </view>
     </view>
   </view>
@@ -114,20 +114,22 @@ async function loadBanners() {
 loadBanners()
 
 const quickDisplayList = computed(() => {
-  return menuStore.quickMenus.slice(0, 5)
+  const keyword = searchKeyword.value.trim().toLowerCase()
+  if (!keyword) return menuStore.quickMenus.slice(0, 5)
+  // 搜索：从全部业务菜单（排除 quick/mine 组）中按标题匹配，结果显示在本卡片
+  const allItems = []
+  for (const group of Object.values(menuStore.menus)) {
+    if (group && group.groupKey !== 'quick' && group.groupKey !== 'mine_action' && group.groupKey !== 'mine_menu' && group.items) {
+      allItems.push(...group.items)
+    }
+  }
+  return allItems.filter(item => item.title.toLowerCase().includes(keyword))
 })
 
 const menuGroups = computed(() => {
   if (!menuStore.menus || Object.keys(menuStore.menus).length === 0) return []
   return Object.values(menuStore.menus).filter(g => g && g.groupKey && g.groupKey !== 'quick' && g.groupKey !== 'mine_action' && g.groupKey !== 'mine_menu' && g.items && g.items.length > 0)
 })
-
-function getFilteredItems(items) {
-  if (!items) return []
-  if (!searchKeyword.value.trim()) return items
-  const keyword = searchKeyword.value.trim().toLowerCase()
-  return items.filter(item => item.title.toLowerCase().includes(keyword))
-}
 
 function clickBannerItem(item) {
   if (item.linkUrl) {
@@ -232,11 +234,13 @@ page {
 
 .quick-grid {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
 }
 
 .quick-item {
-  flex: 1;
+  width: 20%;
+  flex: none;
+  margin-bottom: 24rpx;
   display: flex;
   flex-direction: column;
   align-items: center;

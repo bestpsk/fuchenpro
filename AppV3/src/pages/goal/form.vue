@@ -191,6 +191,8 @@ const showOwnerPicker = ref(false)
 const showCardItemPicker = ref(false)
 const datePickerMode = ref('date')
 const datePickerValue = ref(Date.now())
+// 自定义周期是否处于"选择结束日期"阶段
+const customPickingEnd = ref(false)
 
 // 归属对象选择
 const ownerLoading = ref(false)
@@ -360,6 +362,7 @@ function onPeriodConfirm(e) {
   form.startDate = ''
   form.endDate = ''
   form.periodName = ''
+  customPickingEnd.value = false
   showPeriodPicker.value = false
 }
 
@@ -379,10 +382,14 @@ function openPeriodDatePicker() {
   const pt = form.periodType
   if (pt === '1') {
     datePickerMode.value = 'year'
+  } else if (pt === '2') {
+    // 季度：先选年度，再弹季度选择
+    datePickerMode.value = 'year'
   } else if (pt === '3') {
     datePickerMode.value = 'year-month'
   } else if (pt === '4') {
     // 自定义日期范围，先选开始日期
+    customPickingEnd.value = false
     datePickerMode.value = 'date'
   }
   showDatePicker.value = true
@@ -399,6 +406,12 @@ function onDateConfirm(e) {
     form.endDate = `${year}-12-31`
     form.periodName = `${year}年`
     periodYear.value = String(year)
+  } else if (pt === '2') {
+    // 季度：选完年度后继续弹季度选择
+    periodYear.value = String(d.getFullYear())
+    showDatePicker.value = false
+    openQuarterPicker()
+    return
   } else if (pt === '3') {
     // 月度
     const year = d.getFullYear()
@@ -408,30 +421,29 @@ function onDateConfirm(e) {
     form.periodName = `${year}年${month}月`
     periodMonth.value = `${year}-${pad(month)}`
   } else if (pt === '4') {
-    // 自定义日期
+    // 自定义日期：先选开始日期，再选结束日期
     const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-    if (!form.startDate) {
+    if (!customPickingEnd.value) {
       form.startDate = dateStr
-      // 继续选结束日期
+      form.endDate = ''
+      customPickingEnd.value = true
       showDatePicker.value = false
       setTimeout(() => {
-        uni.showModal({
-          title: '选择结束日期',
-          editable: true,
-          placeholderText: 'YYYY-MM-DD',
-          success: (res) => {
-            if (res.confirm && res.content) {
-              form.endDate = res.content
-              form.periodName = `${form.startDate} ~ ${form.endDate}`
-            }
-          }
-        })
+        showDatePicker.value = true
       }, 200)
       return
-    } else {
-      form.endDate = dateStr
-      form.periodName = `${form.startDate} ~ ${form.endDate}`
     }
+    if (dateStr < form.startDate) {
+      uni.showToast({ title: '结束日期不能早于开始日期', icon: 'none' })
+      showDatePicker.value = false
+      setTimeout(() => {
+        showDatePicker.value = true
+      }, 200)
+      return
+    }
+    form.endDate = dateStr
+    form.periodName = `${form.startDate} ~ ${form.endDate}`
+    customPickingEnd.value = false
   }
   showDatePicker.value = false
 }
@@ -490,6 +502,11 @@ async function loadGoalInfo(goalId) {
       const yStr = form.startDate.substring(0, 4)
       if (form.periodType === '1') {
         periodYear.value = yStr
+      } else if (form.periodType === '2') {
+        periodYear.value = yStr
+        const startMonth = Number(form.startDate.substring(5, 7))
+        const qIndex = Math.ceil(startMonth / 3) - 1
+        periodQuarter.value = quarterOptions[qIndex] || ''
       } else if (form.periodType === '3') {
         periodMonth.value = form.startDate.substring(0, 7)
       }

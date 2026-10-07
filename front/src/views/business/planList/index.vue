@@ -39,8 +39,15 @@
         <template #default="scope">{{ scope.row.commissionRate }}%</template>
       </el-table-column>
       <el-table-column label="方案金额" prop="planAmount" align="right" min-width="100" />
-      <el-table-column label="配赠金额" prop="giftAmount" align="right" min-width="100" />
-      <el-table-column label="剩余金额" prop="remainingAmount" align="right" min-width="100" />
+      <el-table-column label="配货金额" prop="giftAmount" align="right" min-width="100" />
+      <el-table-column label="剩余金额" prop="remainingAmount" align="right" min-width="100">
+        <template #default="scope">
+          <span :style="{ color: parseFloat(scope.row.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ scope.row.remainingAmount }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="剩余预付款" prop="remainingPrepaid" align="right" min-width="110">
+        <template #default="scope">{{ scope.row.remainingPrepaid ?? 0 }}</template>
+      </el-table-column>
       <el-table-column label="审核状态" prop="auditStatus" align="center" min-width="90">
         <template #default="scope">
           <el-tag :type="auditStatusType(scope.row.auditStatus)">{{ auditStatusLabel(scope.row.auditStatus) }}</el-tag>
@@ -55,6 +62,7 @@
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleViewPlanDetail(scope.row)">详情</el-button>
           <el-button link type="warning" icon="Box" @click="handleOpenStockPrepare(scope.row)" v-hasPermi="['business:plan:edit']" :disabled="scope.row.auditStatus !== '2'">备货</el-button>
+          <el-button link type="danger" icon="Money" @click="handleRemaining(scope.row)" v-hasPermi="['business:plan:edit']" v-if="scope.row.auditStatus === '2' && parseFloat(scope.row.remainingAmount) > 0">剩余处理</el-button>
           <el-button link type="primary" icon="Edit" @click="handleEditPlan(scope.row)" v-hasPermi="['business:plan:edit']" v-if="scope.row.auditStatus === '0' || scope.row.auditStatus === '4'">编辑</el-button>
           <el-button link type="primary" icon="Check" @click="handleSubmitAudit(scope.row)" v-hasPermi="['business:plan:submitAudit']" v-if="scope.row.auditStatus === '0' || scope.row.auditStatus === '4'">提交审核</el-button>
           <el-button link type="primary" icon="Select" @click="handleAuditPlan(scope.row, true)" v-hasPermi="['business:plan:audit']" v-if="scope.row.auditStatus === '1'">通过</el-button>
@@ -110,19 +118,19 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="分成比例(%)" prop="commissionRate">
+            <el-form-item label="分成比例(%)" prop="commissionRate" required>
               <el-input-number v-model="planForm.commissionRate" :precision="2" :min="0" :max="100" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="方案金额" prop="planAmount">
+            <el-form-item label="方案金额" prop="planAmount" required>
               <el-input-number v-model="planForm.planAmount" :precision="2" :min="0" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="配赠金额" prop="giftAmount">
+            <el-form-item label="配货金额" prop="giftAmount">
               <el-input-number v-model="planForm.giftAmount" :precision="2" :min="0" controls-position="right" style="width: 100%" @change="onGiftAmountChange" />
             </el-form-item>
           </el-col>
@@ -152,6 +160,7 @@
           </el-col>
         </el-row>
         <el-divider content-position="left">配赠明细</el-divider>
+        <div class="form-tip" style="margin-bottom: 8px">配赠明细中绑定的货品，备货时数量不能超过明细剩余数量；未绑定的其他货品备货时可任意选择，总金额不超过配货金额即可</div>
         <el-table :data="planForm.items" border style="width: 100%" size="small">
           <el-table-column label="货品名称" min-width="130">
             <template #default="scope">
@@ -220,13 +229,25 @@
         <el-descriptions-item label="方案名称">{{ currentPlan.planName }}</el-descriptions-item>
         <el-descriptions-item label="分成比例">{{ currentPlan.commissionRate }}%</el-descriptions-item>
         <el-descriptions-item label="方案金额">{{ currentPlan.planAmount }}</el-descriptions-item>
-        <el-descriptions-item label="配赠金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
-        <el-descriptions-item label="剩余金额">{{ currentPlan.remainingAmount }}</el-descriptions-item>
+        <el-descriptions-item label="配货金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
+        <el-descriptions-item label="剩余金额">
+          <span :style="{ color: parseFloat(currentPlan.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ currentPlan.remainingAmount }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="已消耗预付款">{{ currentPlan.usedPrepaid ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item label="剩余预付款">{{ currentPlan.remainingPrepaid ?? 0 }}</el-descriptions-item>
         <el-descriptions-item label="生效日期">{{ currentPlan.effectiveDate }}</el-descriptions-item>
         <el-descriptions-item label="失效日期">{{ currentPlan.expiryDate }}</el-descriptions-item>
         <el-descriptions-item label="审核状态">
           <el-tag :type="auditStatusType(currentPlan.auditStatus)">{{ auditStatusLabel(currentPlan.auditStatus) }}</el-tag>
         </el-descriptions-item>
+        <el-descriptions-item label="剩余处理方式" :span="2">
+          <el-tag v-if="currentPlan.remainingAction === 'REFUND'" type="warning">退款完结</el-tag>
+          <el-tag v-else-if="currentPlan.remainingAction === 'WRITE_OFF'" type="info">核销完结</el-tag>
+          <span v-else>-</span>
+          <span v-if="currentPlan.remainingAction === 'REFUND' && currentPlan.refundAmount > 0" style="margin-left: 8px">退款金额：{{ currentPlan.refundAmount }} 元</span>
+        </el-descriptions-item>
+        <el-descriptions-item v-if="currentPlan.remainingAction" label="处理时间">{{ currentPlan.remainingActionTime || '-' }}</el-descriptions-item>
+        <el-descriptions-item v-if="currentPlan.remainingAction" label="处理人">{{ currentPlan.remainingActionBy || '-' }}</el-descriptions-item>
       </el-descriptions>
       <el-divider content-position="left">操作记录</el-divider>
       <el-descriptions :column="2" border>
@@ -258,6 +279,27 @@
 
     </el-dialog>
 
+    <!-- 剩余额度处理弹窗 -->
+    <el-dialog title="剩余额度处理" v-model="remainingOpen" width="500px" append-to-body>
+      <el-form label-width="100px">
+        <el-form-item label="方案名称">{{ remainingForm.planName }}</el-form-item>
+        <el-form-item label="剩余额度">{{ remainingForm.remainingAmount }} 元</el-form-item>
+        <el-form-item label="剩余预付款">{{ remainingForm.remainingPrepaid }} 元（{{ remainingForm.commissionRate }}% 折扣）</el-form-item>
+        <el-form-item label="处理方式">
+          <el-radio-group v-model="remainingForm.action">
+            <el-radio value="REFUND">退款完结（退 {{ remainingForm.refundAmount }} 元）</el-radio>
+            <el-radio value="WRITE_OFF">核销完结（剩余额度作废）</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="处理说明">
+          <el-input v-model="remainingForm.remark" type="textarea" :rows="2" placeholder="选填，如退款原因" maxlength="500" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="remainingOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="remainingSubmitting" @click="submitRemaining">确 认</el-button>
+      </template>
+    </el-dialog>
 
   </div>
 </template>
@@ -268,7 +310,7 @@
  * @description 以方案为维度展示所有方案，支持按企业名/方案名/审核状态筛选，
  * 提供方案开立（先选企业）、审核/提交/状态切换等功能
  */
-import { listPlan, getPlan, addPlan, updatePlan, submitAuditPlan, auditPlan, changePlanStatus } from "@/api/business/plan"
+import { listPlan, getPlan, addPlan, updatePlan, submitAuditPlan, auditPlan, changePlanStatus, handlePlanRemaining } from "@/api/business/plan"
 import { listEnterprise } from "@/api/business/enterprise"
 import { listProduct } from "@/api/wms/product"
 
@@ -289,6 +331,53 @@ const planOpen = ref(false)
 const planTitle = ref("")
 const planDetailOpen = ref(false)
 const currentPlan = ref({})
+
+// 剩余额度处理
+const remainingOpen = ref(false)
+const remainingSubmitting = ref(false)
+const remainingForm = reactive({
+  planId: null, planName: '', remainingAmount: 0, remainingPrepaid: 0,
+  commissionRate: 0, refundAmount: 0, action: 'REFUND', remark: ''
+})
+
+/** 打开剩余额度处理弹窗 */
+function handleRemaining(row) {
+  const rate = parseFloat(row.commissionRate) || 0
+  const remaining = parseFloat(row.remainingAmount) || 0
+  remainingForm.planId = row.planId
+  remainingForm.planName = row.planName
+  remainingForm.remainingAmount = remaining.toFixed(2)
+  remainingForm.remainingPrepaid = (remaining * rate / 100).toFixed(2)
+  remainingForm.commissionRate = rate
+  remainingForm.refundAmount = (remaining * rate / 100).toFixed(2)
+  remainingForm.action = 'REFUND'
+  remainingForm.remark = ''
+  remainingOpen.value = true
+}
+
+/** 提交剩余额度处理 */
+function submitRemaining() {
+  const isRefund = remainingForm.action === 'REFUND'
+  const tip = isRefund
+    ? `确认退款完结？退款金额 ${remainingForm.refundAmount} 元，方案将标记为已完成`
+    : '确认核销完结？剩余额度将作废（对应预付款不退回），方案标记为已完成'
+  proxy.$modal.confirm(tip).then(() => {
+    remainingSubmitting.value = true
+    return handlePlanRemaining({
+      planId: remainingForm.planId,
+      action: remainingForm.action,
+      remark: remainingForm.remark
+    })
+  }).then(res => {
+    remainingSubmitting.value = false
+    remainingOpen.value = false
+    proxy.$modal.msgSuccess(res.msg || '处理成功')
+    getList()
+  }).catch((e) => {
+    remainingSubmitting.value = false
+    if (e && e.msg) proxy.$modal.msgError(e.msg)
+  })
+}
 const productOptions = ref([])
 const enterpriseSelectOpen = ref(false)
 const enterpriseList = ref([])
@@ -307,7 +396,9 @@ const data = reactive({
   planForm: {},
   planRules: {
     planName: [{ required: true, message: "方案名称不能为空", trigger: "blur" }],
-    giftAmount: [{ required: true, message: "配赠金额不能为空", trigger: "blur" }]
+    commissionRate: [{ required: true, message: "分成比例不能为空", trigger: "blur" }],
+    planAmount: [{ required: true, message: "方案金额不能为空", trigger: "blur" }],
+    giftAmount: [{ required: true, message: "配货金额不能为空", trigger: "blur" }]
   }
 })
 

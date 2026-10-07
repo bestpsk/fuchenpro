@@ -221,21 +221,16 @@ class BizWmsReportService
 
     public function productFlow($params = [])
     {
+        // 货品可选：不传时返回全部货品的收发流水列表
         $productId = $params['product_id'] ?? 0;
-        if (!$productId) {
-            return [];
-        }
-        $product = BizProduct::find($productId);
-        $productInfo = $product ? [
-            'unit' => $product->unit,
-            'spec' => $product->spec,
-            'pack_qty' => $product->pack_qty ?? 1,
-        ] : ['unit' => null, 'spec' => null, 'pack_qty' => 1];
         $flows = [];
         $stockInItems = BizStockInItem::query()
             ->join('biz_stock_in', 'biz_stock_in_item.stock_in_id', '=', 'biz_stock_in.stock_in_id')
-            ->where('biz_stock_in.status', '1')
-            ->where('biz_stock_in_item.product_id', $productId);
+            ->join('biz_product', 'biz_stock_in_item.product_id', '=', 'biz_product.product_id')
+            ->where('biz_stock_in.status', '1');
+        if ($productId) {
+            $stockInItems->where('biz_stock_in_item.product_id', $productId);
+        }
         if (!empty($params['flow_date_start'])) {
             $stockInItems->where('biz_stock_in.stock_in_date', '>=', $params['flow_date_start']);
         }
@@ -260,20 +255,26 @@ class BizWmsReportService
         $stockInList = $stockInItems->select([
                 'biz_stock_in.stock_in_no as doc_no',
                 'biz_stock_in.stock_in_date as flow_date',
+                'biz_stock_in_item.product_id',
+                'biz_product.product_name',
+                'biz_product.product_code',
                 'biz_stock_in_item.quantity',
                 'biz_stock_in_item.amount',
+                'biz_product.unit',
+                'biz_product.spec',
+                'biz_product.pack_qty',
                 Db::raw("'入库' as flow_type"),
             ])->get();
         foreach ($stockInList as $item) {
-            $item->unit = $productInfo['unit'];
-            $item->spec = $productInfo['spec'];
-            $item->pack_qty = $productInfo['pack_qty'];
             $flows[] = $item;
         }
         $stockOutItems = BizStockOutItem::query()
             ->join('biz_stock_out', 'biz_stock_out_item.stock_out_id', '=', 'biz_stock_out.stock_out_id')
-            ->whereIn('biz_stock_out.status', ['1', '2', '3'])
-            ->where('biz_stock_out_item.product_id', $productId);
+            ->join('biz_product', 'biz_stock_out_item.product_id', '=', 'biz_product.product_id')
+            ->whereIn('biz_stock_out.status', ['1', '2', '3']);
+        if ($productId) {
+            $stockOutItems->where('biz_stock_out_item.product_id', $productId);
+        }
         if (!empty($params['flow_date_start'])) {
             $stockOutItems->where('biz_stock_out.stock_out_date', '>=', $params['flow_date_start']);
         }
@@ -300,31 +301,109 @@ class BizWmsReportService
         $stockOutList = $stockOutItems->select([
                 'biz_stock_out.stock_out_no as doc_no',
                 'biz_stock_out.stock_out_date as flow_date',
+                'biz_stock_out_item.product_id',
+                'biz_product.product_name',
+                'biz_product.product_code',
                 'biz_stock_out_item.quantity',
                 'biz_stock_out_item.amount',
+                'biz_product.unit',
+                'biz_product.spec',
+                'biz_product.pack_qty',
                 Db::raw("'出库' as flow_type"),
             ])->get();
         foreach ($stockOutList as $item) {
-            $item->unit = $productInfo['unit'];
-            $item->spec = $productInfo['spec'];
-            $item->pack_qty = $productInfo['pack_qty'];
             $flows[] = $item;
         }
         usort($flows, function ($a, $b) {
-            return strcmp($a['flow_date'], $b['flow_date']);
-        });
-        $balance = 0;
-        foreach ($flows as &$flow) {
-            if ($flow['flow_type'] === '入库') {
-                $balance += intval($flow['quantity']);
-            } else {
-                $balance -= intval($flow['quantity']);
+            $cmp = strcmp($a['flow_date'], $b['flow_date']);
+            if ($cmp !== 0) {
+                return $cmp;
             }
-            $flow['balance'] = $balance;
+            return $a['product_id'] <=> $b['product_id'];
+        });
+        // 结存按货品分组累计（多货品时各行结存为该货品截至当日的结存）
+        $balances = [];
+        // 筛选起始日期时，累加起始日期之前的净库存作为期初结存，保证结存列准确
+        if (!empty($params['flow_date_start']) && !empty($flows)) {
+            $beginProductIds = [];
+            foreach ($flows as $f) {
+                $beginProductIds[] = $f['product_id'];
+            }
+            $beginProductIds = array_values(array_unique($beginProductIds));
+            foreach ($this->calcBeginBalance($params, $beginProductIds) as $pid => $qty) {
+                $balances[$pid] = $qty;
+            }
+        }
+        foreach ($flows as &$flow) {
+            $pid = $flow['product_id'];
+            if (!isset($balances[$pid])) {
+                $balances[$pid] = 0;
+            }
+            if ($flow['flow_type'] === '入库') {
+                $balances[$pid] += intval($flow['quantity']);
+            } else {
+                $balances[$pid] -= intval($flow['quantity']);
+            }
+            $flow['balance'] = $balances[$pid];
         }
         unset($flow);
         $flows = array_reverse($flows);
         return $flows;
+    }
+
+    /**
+     * 计算货品在筛选起始日期之前的净库存（期初结存）
+     * 用于货品收发存流水报表的结存列初始化，避免从零累计导致结存偏低
+     *
+     * @param array $params     查询参数（需含 flow_date_start，可选 warehouse_id/login_user）
+     * @param array $productIds 货品ID集合
+     * @return array [product_id => 期初结存数量]
+     */
+    private function calcBeginBalance(array $params, array $productIds): array
+    {
+        $start = $params['flow_date_start'];
+        $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+
+        $inSum = BizStockInItem::query()
+            ->join('biz_stock_in', 'biz_stock_in_item.stock_in_id', '=', 'biz_stock_in.stock_in_id')
+            ->where('biz_stock_in.status', '1')
+            ->where('biz_stock_in.stock_in_date', '<', $start)
+            ->whereIn('biz_stock_in_item.product_id', $productIds);
+        if (!empty($params['warehouse_id'])) {
+            $inSum->where('biz_stock_in.warehouse_id', $params['warehouse_id']);
+        }
+        if ($authorizedWhIds !== null) {
+            $inSum->whereIn('biz_stock_in.warehouse_id', $authorizedWhIds);
+        }
+        $inMap = $inSum->selectRaw('biz_stock_in_item.product_id, SUM(biz_stock_in_item.quantity) as total_qty')
+            ->groupBy('biz_stock_in_item.product_id')
+            ->pluck('total_qty', 'product_id')
+            ->toArray();
+
+        $outSum = BizStockOutItem::query()
+            ->join('biz_stock_out', 'biz_stock_out_item.stock_out_id', '=', 'biz_stock_out.stock_out_id')
+            ->whereIn('biz_stock_out.status', ['1', '2', '3'])
+            ->where('biz_stock_out.stock_out_date', '<', $start)
+            ->whereIn('biz_stock_out_item.product_id', $productIds);
+        if (!empty($params['warehouse_id'])) {
+            $outSum->where(function ($q) use ($params) {
+                $q->where('biz_stock_out.warehouse_id', $params['warehouse_id'])
+                  ->orWhereNull('biz_stock_out.warehouse_id');
+            });
+        }
+        if ($authorizedWhIds !== null) {
+            $outSum->whereIn('biz_stock_out.warehouse_id', $authorizedWhIds);
+        }
+        $outMap = $outSum->selectRaw('biz_stock_out_item.product_id, SUM(biz_stock_out_item.quantity) as total_qty')
+            ->groupBy('biz_stock_out_item.product_id')
+            ->pluck('total_qty', 'product_id')
+            ->toArray();
+
+        $balances = [];
+        foreach ($productIds as $pid) {
+            $balances[$pid] = intval($inMap[$pid] ?? 0) - intval($outMap[$pid] ?? 0);
+        }
+        return $balances;
     }
 
     public function expiryInventory($params)

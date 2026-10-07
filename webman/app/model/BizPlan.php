@@ -19,6 +19,8 @@ class BizPlan extends Model
         'effective_date', 'expiry_date', 'audit_status', 'audit_by',
         'audit_time', 'audit_remark', 'submit_by', 'submit_time',
         'status_change_by', 'status_change_time', 'status', 'remark',
+        'remaining_action', 'refund_amount', 'remaining_action_time',
+        'remaining_action_by', 'remaining_action_remark',
         'create_by', 'create_time', 'update_by', 'update_time'
     ];
 

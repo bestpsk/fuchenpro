@@ -7,6 +7,7 @@ use app\model\BizOrderItem;
 use app\model\BizOperationRecord;
 use app\model\BizEnterprise;
 use app\model\BizStore;
+use app\model\BizCardItem;
 use app\model\SysUser;
 use app\model\SysDept;
 
@@ -45,22 +46,25 @@ class PerformanceStatsService
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, biz_order_item.payment_method, COALESCE(SUM(biz_order_item.deal_amount), 0) as amount')
-            ->groupBy('biz_sales_order.creator_user_id', 'biz_order_item.payment_method')
+            ->selectRaw('biz_sales_order.creator_user_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.creator_user_id', 'p.method')
             ->get();
 
         // 赠送次数统计 - 按用户分组
         $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', function($join) {
+                $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
+            })
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->where('biz_order_item.payment_method', 'gift')
-            ->selectRaw('biz_sales_order.creator_user_id, COUNT(*) as gift_count')
+            ->selectRaw('biz_sales_order.creator_user_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.creator_user_id')
             ->get()
             ->keyBy('creator_user_id');
@@ -172,22 +176,25 @@ class PerformanceStatsService
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, biz_order_item.payment_method, COALESCE(SUM(biz_order_item.deal_amount), 0) as amount')
-            ->groupBy('biz_sales_order.creator_user_id', 'biz_order_item.payment_method')
+            ->selectRaw('biz_sales_order.creator_user_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.creator_user_id', 'p.method')
             ->get();
 
         // 赠送次数统计 - 按用户分组
         $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', function($join) {
+                $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
+            })
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->where('biz_order_item.payment_method', 'gift')
-            ->selectRaw('biz_sales_order.creator_user_id, COUNT(*) as gift_count')
+            ->selectRaw('biz_sales_order.creator_user_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.creator_user_id')
             ->get()
             ->keyBy('creator_user_id');
@@ -281,21 +288,24 @@ class PerformanceStatsService
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.enterprise_id, biz_order_item.payment_method, COALESCE(SUM(biz_order_item.deal_amount), 0) as amount')
-            ->groupBy('biz_sales_order.enterprise_id', 'biz_order_item.payment_method')
+            ->selectRaw('biz_sales_order.enterprise_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.enterprise_id', 'p.method')
             ->get();
 
         $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', function($join) {
+                $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
+            })
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->where('biz_order_item.payment_method', 'gift')
-            ->selectRaw('biz_sales_order.enterprise_id, COUNT(*) as gift_count')
+            ->selectRaw('biz_sales_order.enterprise_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.enterprise_id')
             ->get()
             ->keyBy('enterprise_id');
@@ -384,21 +394,24 @@ class PerformanceStatsService
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.store_id, biz_order_item.payment_method, COALESCE(SUM(biz_order_item.deal_amount), 0) as amount')
-            ->groupBy('biz_sales_order.store_id', 'biz_order_item.payment_method')
+            ->selectRaw('biz_sales_order.store_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.store_id', 'p.method')
             ->get();
 
         $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', function($join) {
+                $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
+            })
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->where('biz_order_item.payment_method', 'gift')
-            ->selectRaw('biz_sales_order.store_id, COUNT(*) as gift_count')
+            ->selectRaw('biz_sales_order.store_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.store_id')
             ->get()
             ->keyBy('store_id');
@@ -487,6 +500,112 @@ class PerformanceStatsService
                 'cardAmount' => $payment['card'],
                 'giftCount' => $giftCount ? (int)$giftCount->gift_count : 0,
                 'operationCustomerCount' => $op ? (int)$op->operation_customer_count : 0,
+            ];
+        }
+
+        usort($result, function ($a, $b) {
+            return $b['dealAmount'] <=> $a['dealAmount'];
+        });
+
+        return $result;
+    }
+
+    /**
+     * 按卡项统计业绩
+     * 注：biz_operation_record 无 card_item_id 字段，operationCustomerCount 固定为 0
+     */
+    public static function getCardItemPerformance($loginUser, $startDate, $endDate)
+    {
+        $userIds = DataScopeService::getVisibleUserIds($loginUser);
+
+        // 销售统计 - 按卡项分组
+        $dealStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
+            ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->whereIn('biz_sales_order.creator_user_id', $userIds)
+            ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->whereNotNull('biz_order_item.card_item_id')
+            ->where('biz_order_item.card_item_id', '>', 0)
+            ->selectRaw('biz_order_item.card_item_id, COUNT(DISTINCT biz_sales_order.customer_id) as deal_customer_count, COALESCE(SUM(biz_order_item.deal_amount), 0) as deal_amount, COALESCE(SUM(biz_order_item.paid_amount), 0) as paid_amount, COALESCE(SUM(biz_order_item.owed_amount), 0) as owed_amount')
+            ->groupBy('biz_order_item.card_item_id')
+            ->get()
+            ->keyBy('card_item_id');
+
+        // 支付方式统计 - 按卡项分组
+        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
+            ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
+            ->whereIn('biz_sales_order.creator_user_id', $userIds)
+            ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->whereNotNull('biz_order_item.card_item_id')
+            ->where('biz_order_item.card_item_id', '>', 0)
+            ->selectRaw('biz_order_item.card_item_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_order_item.card_item_id', 'p.method')
+            ->get();
+
+        // 赠送次数统计 - 按卡项分组
+        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
+            ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->join('biz_order_item_payment as p', function($join) {
+                $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
+            })
+            ->whereIn('biz_sales_order.creator_user_id', $userIds)
+            ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->whereNotNull('biz_order_item.card_item_id')
+            ->where('biz_order_item.card_item_id', '>', 0)
+            ->selectRaw('biz_order_item.card_item_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+            ->groupBy('biz_order_item.card_item_id')
+            ->get()
+            ->keyBy('card_item_id');
+
+        // 汇总支付方式
+        $paymentByCardItem = [];
+        foreach ($paymentStats as $ps) {
+            $cid = $ps->card_item_id;
+            if (!isset($paymentByCardItem[$cid])) {
+                $paymentByCardItem[$cid] = ['cash' => 0, 'card' => 0];
+            }
+            if ($ps->payment_method === 'cash') {
+                $paymentByCardItem[$cid]['cash'] = round((float)$ps->amount, 2);
+            } elseif ($ps->payment_method === 'card') {
+                $paymentByCardItem[$cid]['card'] = round((float)$ps->amount, 2);
+            }
+        }
+
+        $allCardItemIds = $dealStats->keys()->toArray();
+        if (empty($allCardItemIds)) {
+            return [];
+        }
+
+        // 查询卡项名称
+        $cardItems = BizCardItem::whereIn('card_item_id', $allCardItemIds)
+            ->select(['card_item_id', 'card_item_name'])
+            ->get()
+            ->keyBy('card_item_id');
+
+        $result = [];
+        foreach ($allCardItemIds as $cid) {
+            $deal = $dealStats->get($cid);
+            $cardItem = $cardItems->get($cid);
+            $payment = $paymentByCardItem[$cid] ?? ['cash' => 0, 'card' => 0];
+            $giftCount = $giftCountStats->get($cid);
+
+            $result[] = [
+                'cardItemId' => $cid,
+                'cardItemName' => $cardItem ? $cardItem->card_item_name : '未知卡项',
+                'dealCustomerCount' => $deal ? (int)$deal->deal_customer_count : 0,
+                'dealAmount' => $deal ? round((float)$deal->deal_amount, 2) : 0,
+                'paidAmount' => $deal ? round((float)$deal->paid_amount, 2) : 0,
+                'owedAmount' => $deal ? round((float)$deal->owed_amount, 2) : 0,
+                'cashAmount' => $payment['cash'],
+                'cardAmount' => $payment['card'],
+                'giftCount' => $giftCount ? (int)$giftCount->gift_count : 0,
+                'operationCustomerCount' => 0, // 操作记录无 card_item_id 关联，设为0
             ];
         }
 

@@ -179,7 +179,7 @@
               <template v-for="(merged, mIdx) in getMergedSchedules(row)" :key="'m-' + rowIndex + '-' + merged.startDay">
                 <div
                   class="schedule-block"
-                  :class="'purpose-' + merged.purpose + ' status-' + merged.status"
+                  :class="['purpose-' + merged.purpose, 'status-' + merged.status, { 'multi-name': merged.userNames && merged.userNames.length > 1 }]"
                   :style="getScheduleBlockStyle(merged)"
                   @click.stop="handleScheduleClick(merged)"
                 >
@@ -400,8 +400,9 @@
       </el-descriptions>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="handleEdit" v-hasPermi="['business:schedule:edit']">编 辑</el-button>
-          <el-button type="danger" @click="handleDelete" v-hasPermi="['business:schedule:remove']">删 除</el-button>
+          <!-- 多员工聚合块：编辑/删除对象不明确，隐藏按钮（可通过下方排班列表逐员工操作） -->
+          <el-button v-if="!(currentSchedule.userNames && currentSchedule.userNames.length > 1)" type="primary" @click="handleEdit" v-hasPermi="['business:schedule:edit']">编 辑</el-button>
+          <el-button v-if="!(currentSchedule.userNames && currentSchedule.userNames.length > 1)" type="danger" @click="handleDelete" v-hasPermi="['business:schedule:remove']">删 除</el-button>
           <el-button @click="detailOpen = false">关 闭</el-button>
         </div>
       </template>
@@ -651,39 +652,61 @@ function processScheduleListGroup() {
   processedScheduleList.value = Object.values(grouped)
 }
 
-/** 兼容后端数组格式：取 schedules[day] 的首元素（单对象场景直接返回） */
-function getScheduleOfDay(schedules, day) {
-  const arr = schedules?.[day]
-  if (!arr) return null
-  return Array.isArray(arr) ? arr[0] : arr
+/** 获取某天的原始排班数据（数组或null），企业排班同天含多名员工的排班记录 */
+function getRawScheduleOfDay(schedules, day) {
+  return schedules?.[day] ?? null
+}
+
+/** 企业排班：聚合当天全部排班为一条展示记录（显示所有员工名字） */
+function aggregateDaySchedules(list) {
+  const sorted = [...list].sort((a, b) => String(a.userName).localeCompare(String(b.userName), 'zh'))
+  const userNames = sorted.map(s => s.userName)
+  return {
+    ...sorted[0], // 保留首条完整字段（userId/scheduleId等供单员工块编辑删除用）
+    userName: userNames.join('、'),
+    userNames,
+    scheduleList: sorted,
+    purposeSet: [...new Set(sorted.map(s => s.purpose))].sort().join(','),
+    statusSet: [...new Set(sorted.map(s => String(s.status)))].sort().join(',')
+  }
 }
 
 function getMergedSchedules(row) {
   if (!row.schedules) return []
   const schedules = row.schedules
+  const isEnterprise = activeTab.value === 'enterprise'
   const merged = []
   let currentMerge = null
 
   for (let day = 1; day <= daysInMonth.value; day++) {
-    const schedule = getScheduleOfDay(schedules, day)
-    if (!schedule) {
+    const raw = getRawScheduleOfDay(schedules, day)
+    if (!raw) {
       if (currentMerge) { merged.push(currentMerge); currentMerge = null }
       continue
     }
 
+    // 企业排班：聚合当天全部员工；员工行程：取首条（单条场景）
+    const dayInfo = isEnterprise
+      ? aggregateDaySchedules(Array.isArray(raw) ? raw : [raw])
+      : (Array.isArray(raw) ? raw[0] : raw)
+
     if (!currentMerge) {
-      currentMerge = { startDay: day, endDay: day, span: 1, ...schedule }
-    } else if (
-      schedule.purpose === currentMerge.purpose &&
-      schedule.enterpriseId === currentMerge.enterpriseId &&
-      schedule.status !== '4' &&
-      day === currentMerge.endDay + 1
+      currentMerge = { startDay: day, endDay: day, span: 1, ...dayInfo }
+    } else if (isEnterprise
+      ? (dayInfo.purposeSet === currentMerge.purposeSet &&
+         dayInfo.statusSet === currentMerge.statusSet &&
+         dayInfo.userNames.join() === currentMerge.userNames.join() &&
+         day === currentMerge.endDay + 1)
+      : (dayInfo.purpose === currentMerge.purpose &&
+         dayInfo.enterpriseId === currentMerge.enterpriseId &&
+         dayInfo.status !== '4' &&
+         day === currentMerge.endDay + 1)
     ) {
       currentMerge.endDay = day
       currentMerge.span++
     } else {
       merged.push(currentMerge)
-      currentMerge = { startDay: day, endDay: day, span: 1, ...schedule }
+      currentMerge = { startDay: day, endDay: day, span: 1, ...dayInfo }
     }
   }
   if (currentMerge) merged.push(currentMerge)
@@ -746,7 +769,11 @@ function handleExport() {
 
 function handleAdd() { reset(); open.value = true; title.value = "添加行程" }
 
-function canSelectCell(schedule) { return !schedule || schedule.status === '4' }
+function canSelectCell(schedule) {
+  // 企业排班同天多条：任一非取消排班即不可选（避免覆盖已有行程）
+  if (Array.isArray(schedule)) return schedule.every(s => String(s.status) === '4')
+  return !schedule || String(schedule.status) === '4'
+}
 
 function handleRowMouseDown(event, row, rowIndex) {
   const target = event.target
@@ -755,7 +782,7 @@ function handleRowMouseDown(event, row, rowIndex) {
 
   const day = parseInt(cell.getAttribute('data-day'))
   if (activeTab.value === 'employee' && isUnavailableDay(row.userId, day)) return
-  const schedule = getScheduleOfDay(row.schedules, day)
+  const schedule = getRawScheduleOfDay(row.schedules, day)
   if (!canSelectCell(schedule)) return
 
   isDragging.value = true
@@ -778,7 +805,7 @@ function handleCellEnter(rowIndex, day) {
       selectedDays.value.clear()
       return
     }
-    const sched = getScheduleOfDay(dragStartInfo.value.row.schedules, d)
+    const sched = getRawScheduleOfDay(dragStartInfo.value.row.schedules, d)
     if (!canSelectCell(sched)) {
       selectedDays.value.clear()
       return
@@ -830,8 +857,10 @@ function handleMouseLeave() {}
 
 function handleCellClick(row, day) {
   if (isDragging.value) return
-  const schedule = getScheduleOfDay(row.schedules, day)
-  if (schedule && schedule.status !== '4') handleScheduleClick(schedule)
+  const raw = getRawScheduleOfDay(row.schedules, day)
+  // 企业排班同天多条：取首条非取消记录弹详情（块覆盖格子，此路径为兜底）
+  const schedule = Array.isArray(raw) ? raw.find(s => String(s.status) !== '4') : raw
+  if (schedule && String(schedule.status) !== '4') handleScheduleClick(schedule)
 }
 
 function isSelectedDay(rowIndex, day) {
@@ -1061,6 +1090,13 @@ async function doDiffUpdate(newDates, removedDates, keptDates, scheduleList) {
 function getScheduleTooltip(schedule) {
   const pMap = { '1': '爆卡', '2': '销售', '3': '售后', '4': '业务' }
   const sMap = { '1': '已预约', '2': '服务中', '3': '已完成', '4': '已取消' }
+  // 企业排班多员工聚合块：逐员工显示明细
+  if (schedule.scheduleList && schedule.scheduleList.length > 0) {
+    const lines = schedule.scheduleList.map(s =>
+      `${s.userName}：${pMap[s.purpose] || s.purpose} / ${sMap[s.status] || s.status}${s.remark ? ` / ${s.remark}` : ''}`
+    )
+    return `企业：${schedule.enterpriseName}\n${lines.join('\n')}`
+  }
   return `企业：${schedule.enterpriseName}\n员工：${schedule.userName}\n目的：${pMap[schedule.purpose]}\n状态：${sMap[schedule.status]}\n备注：${schedule.remark || '无'}`
 }
 
@@ -1582,6 +1618,13 @@ onBeforeUnmount(() => {
   white-space: nowrap;
   max-width: 100%;
   display: block;
+}
+
+/* 企业排班多员工块：名字换行显示（放不下时省略，tooltip 兜底） */
+.schedule-block.multi-name .block-text {
+  white-space: normal;
+  line-height: 1.3;
+  word-break: break-all;
 }
 
 .purpose-1 { background-color: #F56C6C; }

@@ -38,6 +38,7 @@
       <el-tab-pane label="待审核" name="0" />
       <el-tab-pane label="已通过" name="1" />
       <el-tab-pane label="已拒绝" name="2" />
+      <el-tab-pane label="已撤销" name="3" />
     </el-tabs>
 
     <el-table v-loading="loading" :data="leaveList" @selection-change="handleSelectionChange">
@@ -77,7 +78,7 @@
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">详情</el-button>
           <el-button link type="success" icon="Check" @click="handleApprove(scope.row)" v-hasPermi="['business:leave:approve']" v-if="scope.row.status === '0'">通过</el-button>
           <el-button link type="danger" icon="CloseBold" @click="handleReject(scope.row)" v-hasPermi="['business:leave:approve']" v-if="scope.row.status === '0'">驳回</el-button>
-          <el-button link type="warning" icon="RefreshLeft" @click="handleCancel(scope.row)" v-if="scope.row.status === '0' && isOwnLeave(scope.row)">撤销</el-button>
+          <el-button link type="warning" icon="RefreshLeft" @click="handleCancel(scope.row)" v-if="(scope.row.status === '0' || scope.row.status === '1') && isOwnLeave(scope.row)">撤销</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['business:leave:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -301,7 +302,8 @@ function submitApprove() {
 }
 
 function handleCancel(row) {
-  proxy.$modal.confirm('是否确认撤销该请假单？').then(() => cancelLeave({ leaveId: row.leaveId })).then(() => { proxy.$modal.msgSuccess("撤销成功"); getList() }).catch(() => {})
+  const tip = row.status === '1' ? '该请假单已通过，撤销后将同时移除对应的休假休息日，是否确认撤销？' : '是否确认撤销该请假单？'
+  proxy.$modal.confirm(tip).then(() => cancelLeave({ leaveId: row.leaveId })).then(() => { proxy.$modal.msgSuccess("撤销成功"); getList() }).catch(() => {})
 }
 
 function handleDetail(row) {

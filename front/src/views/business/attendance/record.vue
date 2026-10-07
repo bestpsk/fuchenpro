@@ -24,7 +24,7 @@
       <el-form-item label="考勤状态" prop="attendanceStatus">
         <el-select v-model="queryParams.attendanceStatus" placeholder="考勤状态" clearable style="width: 160px">
           <el-option
-            v-for="dict in biz_attendance_status"
+            v-for="dict in attendanceStatusFilterOptions"
             :key="dict.value"
             :label="dict.label"
             :value="dict.value"
@@ -120,7 +120,9 @@
           >
             <el-card shadow="hover" class="clock-card">
               <div class="clock-header">
-                <dict-tag :options="biz_clock_type" :value="clock.clockType" size="large" />
+                <el-tag :type="clock.clockType === '0' ? 'primary' : 'success'" size="large">
+                  {{ clock.clockType === '0' ? '上班' : '下班' }}
+                </el-tag>
                 <span class="clock-index">第 {{ index + 1 }} 次打卡</span>
               </div>
 
@@ -150,10 +152,10 @@
  * @description 提供考勤记录列表查询（支持员工名/状态/日期范围筛选）、
  * 打卡详情查看（含打卡时间线展示）
  */
-import { listAttendanceRecord, getAttendanceRecord, getClockListByRecordId } from "@/api/business/attendance"
+import { listAttendanceRecord, getClockListByRecordId } from "@/api/business/attendance"
 
 const { proxy } = getCurrentInstance()
-const { biz_attendance_status, biz_clock_type } = useDict("biz_attendance_status", "biz_clock_type")
+const { biz_attendance_status } = useDict("biz_attendance_status")
 
 const recordList = ref([])
 const loading = ref(true)
@@ -178,6 +180,12 @@ const data = reactive({
 })
 
 const { queryParams } = toRefs(data)
+
+// 考勤记录表 attendance_status 仅存 0~4（正常/迟到/早退/迟到+早退/缺勤），
+// 5/6/7（公共假期/休息日/请假）由其它表计算，过滤选项仅保留 0~4
+const attendanceStatusFilterOptions = computed(() =>
+  (biz_attendance_status.value || []).filter(d => ['0', '1', '2', '3', '4'].includes(d.value))
+)
 
 function getList() {
   loading.value = true

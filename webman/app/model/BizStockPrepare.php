@@ -14,7 +14,11 @@ class BizStockPrepare extends Model
         'prepare_id', 'prepare_no', 'order_id', 'order_no', 'plan_id', 'plan_no', 'customer_id', 'customer_name',
         'enterprise_id', 'enterprise_name', 'store_id', 'store_name', 'warehouse_id',
         'total_quantity', 'total_amount', 'shipped_quantity', 'shipped_amount', 'remaining_quantity', 'remaining_amount',
-        'status', 'remark', 'create_by', 'creator_user_id', 'create_time', 'update_by', 'update_time'
+        'status', 'audit_status', 'store_count', 'order_count', 'total_actual_quantity',
+        'total_debt_amount', 'debt_affect_quantity', 'adjust_reason',
+        'enterprise_approver_id', 'enterprise_approved_at', 'enterprise_reject_reason',
+        'finance_approver_id', 'finance_approved_at', 'finance_reject_reason',
+        'remark', 'create_by', 'creator_user_id', 'create_time', 'update_by', 'update_time'
     ];
 
     public function items()

@@ -51,12 +51,12 @@ function serveOfficeViewer() {
 
       const srcDir = path.resolve(process.cwd(), 'static', 'office-viewer')
       const destDir = path.resolve(outDir, 'static', 'office-viewer')
-      if (!fs.existsSync(srcDir)) {
+      if (fs.existsSync(srcDir)) {
+        copyDirRecursive(srcDir, destDir)
+        console.log('[serve-office-viewer] office-viewer 已复制到构建产物:', destDir)
+      } else {
         console.warn('[serve-office-viewer] 源目录不存在，跳过复制:', srcDir)
-        return
       }
-      copyDirRecursive(srcDir, destDir)
-      console.log('[serve-office-viewer] office-viewer 已复制到构建产物:', destDir)
     }
   }
 }

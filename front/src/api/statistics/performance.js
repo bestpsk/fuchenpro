@@ -19,3 +19,8 @@ export function enterprisePerformance(query) {
 export function storePerformance(query) {
   return request({ url: '/statistics/performance/store', method: 'get', params: query })
 }
+
+// 按卡项统计业绩
+export function cardItemPerformance(query) {
+  return request({ url: '/statistics/performance/cardItem', method: 'get', params: query })
+}

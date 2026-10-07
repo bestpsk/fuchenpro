@@ -103,6 +103,7 @@
         <el-alert title="将以下链接发送给企业负责人，负责人打开后即可填写回访问卷（链接7天内有效）" type="info" :closable="false" show-icon style="margin-bottom: 16px" />
         <el-input v-model="linkUrl" readonly type="textarea" :rows="3" />
         <div style="margin-top: 12px; text-align: right">
+          <el-button plain icon="RefreshRight" @click="handleRefreshLink" :disabled="linkLoading">刷新链接</el-button>
           <el-button type="primary" icon="DocumentCopy" @click="copyLink">复制链接</el-button>
         </div>
         <el-descriptions :column="1" border size="small" style="margin-top: 16px" v-if="linkTask">
@@ -260,6 +261,14 @@ function handleDelete(row) {
 }
 
 function handleLink(row) {
+  // 已有有效token：直接打开弹窗展示链接，无需重新生成（重新生成会使已发送的旧链接失效）
+  if (row.visitToken && !isTokenExpired(row.tokenExpireTime)) {
+    linkTask.value = row
+    linkUrl.value = buildLinkUrl(row.visitToken)
+    linkOpen.value = true
+    return
+  }
+  // 无token或已过期：确认后生成
   proxy.$modal.confirm('确认为该回访生成/刷新H5链接吗？').then(() => {
     linkLoading.value = true
     linkOpen.value = true
@@ -267,9 +276,8 @@ function handleLink(row) {
   }).then(response => {
     const task = response.data || response
     linkTask.value = task
-    // 构建H5链接（支持环境变量配置H5基础路径）
-    const h5Base = import.meta.env.VITE_APP_H5_BASE || (window.location.origin + '/h5/')
-    linkUrl.value = `${h5Base.replace(/\/$/, '')}/#/pages/visit/fill?token=${task.visitToken}`
+    linkUrl.value = buildLinkUrl(task.visitToken)
+    syncRowToken(task)
     linkLoading.value = false
   }).catch(() => {
     linkLoading.value = false
@@ -277,20 +285,75 @@ function handleLink(row) {
   })
 }
 
+// 刷新链接：重新生成token并顺延过期时间（旧链接随之失效）
+function handleRefreshLink() {
+  if (!linkTask.value) return
+  proxy.$modal.confirm('刷新后将生成新链接，原链接将失效，是否继续？').then(() => {
+    linkLoading.value = true
+    return generateVisitLink(linkTask.value.visitId)
+  }).then(response => {
+    const task = response.data || response
+    linkTask.value = task
+    linkUrl.value = buildLinkUrl(task.visitToken)
+    syncRowToken(task)
+    linkLoading.value = false
+    proxy.$modal.msgSuccess('链接已刷新')
+  }).catch(() => {
+    linkLoading.value = false
+  })
+}
+
+// 生成/刷新后同步列表行token，避免再次打开弹窗时展示已失效的旧链接
+function syncRowToken(task) {
+  const row = visitList.value.find(v => v.visitId === task.visitId)
+  if (row) {
+    row.visitToken = task.visitToken
+    row.tokenExpireTime = task.tokenExpireTime
+  }
+}
+
+// 构建H5链接（支持环境变量配置H5基础路径）
+function buildLinkUrl(token) {
+  const h5Base = import.meta.env.VITE_APP_H5_BASE || (window.location.origin + '/h5/')
+  return `${h5Base.replace(/\/$/, '')}/#/pages/visit/fill?token=${token}`
+}
+
+// token是否已过期（'-'转'/'兼容Safari的Date解析）
+function isTokenExpired(time) {
+  if (!time) return true
+  return new Date(String(time).replace(/-/g, '/')).getTime() <= Date.now()
+}
+
 function copyLink() {
   if (!linkUrl.value) return
-  navigator.clipboard.writeText(linkUrl.value).then(() => {
-    proxy.$modal.msgSuccess('链接已复制到剪贴板')
-  }).catch(() => {
-    // 兜底方案
-    const textarea = document.createElement('textarea')
-    textarea.value = linkUrl.value
-    document.body.appendChild(textarea)
-    textarea.select()
-    document.execCommand('copy')
+  // navigator.clipboard 仅在安全上下文(HTTPS/localhost)可用，HTTP环境下为undefined需兜底
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(linkUrl.value).then(() => {
+      proxy.$modal.msgSuccess('复制成功')
+    }).catch(() => fallbackCopy())
+  } else {
+    fallbackCopy()
+  }
+}
+
+// execCommand 兜底复制（HTTP非安全上下文）
+function fallbackCopy() {
+  const textarea = document.createElement('textarea')
+  textarea.value = linkUrl.value
+  // fixed+透明防止页面滚动跳动；setSelectionRange兼容iOS
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.focus()
+  textarea.setSelectionRange(0, textarea.value.length)
+  try {
+    const ok = document.execCommand('copy')
     document.body.removeChild(textarea)
-    proxy.$modal.msgSuccess('链接已复制')
-  })
+    ok ? proxy.$modal.msgSuccess('复制成功') : proxy.$modal.msgError('复制失败，请手动选中链接复制')
+  } catch (e) {
+    document.body.removeChild(textarea)
+    proxy.$modal.msgError('复制失败，请手动选中链接复制')
+  }
 }
 
 function handleStats() {

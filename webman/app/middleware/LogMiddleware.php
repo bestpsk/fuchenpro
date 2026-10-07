@@ -133,6 +133,7 @@ class LogMiddleware implements MiddlewareInterface
             '/hr/salary' => '薪资管理',
             '/admin/feedback' => '反馈管理',
             '/admin/about' => '关于我们',
+            '/api/system' => '系统上下线',
         ];
 
         foreach ($titles as $prefix => $title) {

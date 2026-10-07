@@ -15,10 +15,12 @@ class BizSalesOrder extends Model
 
     protected $fillable = [
         'order_no', 'customer_id', 'customer_name', 'enterprise_id', 'enterprise_name',
-        'store_id', 'store_name', 'store_dealer', 'deal_amount', 'paid_amount', 'owed_amount', 'payment_method', 'order_status', 'source_type', 'operation_batch_id', 'package_name',
+        'store_id', 'store_name', 'store_dealer', 'deal_amount', 'paid_amount', 'owed_amount', 'order_status', 'source_type', 'package_name',
         'enterprise_audit_status', 'finance_audit_status',
         'enterprise_audit_by', 'enterprise_audit_time', 'finance_audit_by', 'finance_audit_time',
         'creator_user_id', 'creator_user_name', 'customer_feedback', 'remark',
+        'refund_status', 'refund_amount',
+        'based_return_id',
         'create_by', 'create_time', 'update_by', 'update_time'
     ];
 
@@ -41,11 +43,13 @@ class BizSalesOrder extends Model
             'deal_amount' => ['name' => '成交金额', 'cellType' => 'numeric', 'sort' => 8],
             'paid_amount' => ['name' => '实付金额', 'cellType' => 'numeric', 'sort' => 9],
             'owed_amount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 10],
-            'order_status' => ['name' => '订单状态', 'readConverterExp' => '0=待确认,1=企业已审,2=财务已审,4=已取消', 'sort' => 11],
+            'order_status' => ['name' => '订单状态', 'readConverterExp' => '0=待确认,1=企业已审,2=财务已审,4=已取消,5=已退款', 'sort' => 11],
             'enterprise_audit_status' => ['name' => '企业审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 12],
             'finance_audit_status' => ['name' => '财务审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 13],
-            'creator_user_name' => ['name' => '开单员工', 'sort' => 14],
-            'create_time' => ['name' => '创建时间', 'dateFormat' => 'Y-m-d H:i:s', 'sort' => 15],
+            'refund_status' => ['name' => '退单状态', 'readConverterExp' => '0=无,1=申请中,2=企业已审,3=已生效', 'sort' => 14],
+            'refund_amount' => ['name' => '退款金额', 'cellType' => 'numeric', 'sort' => 15],
+            'creator_user_name' => ['name' => '开单员工', 'sort' => 16],
+            'create_time' => ['name' => '创建时间', 'dateFormat' => 'Y-m-d H:i:s', 'sort' => 17],
         ];
     }
 }

@@ -86,11 +86,44 @@
               <text style="font-size: 24rpx; color: #F53F3F;">删除</text>
             </view>
           </view>
+          <view class="card-footer" v-if="item.auditStatus === '2' && parseFloat(item.remainingAmount) > 0">
+            <view class="remaining-btn" @click.stop="handleRemaining(item)">
+              <u-icon name="rmb-circle" size="14" color="#FF7D00"></u-icon>
+              <text style="font-size: 24rpx; color: #FF7D00;">剩余处理</text>
+            </view>
+          </view>
         </view>
       </view>
       <u-empty v-else-if="!loading" mode="data" text="暂无方案数据" :marginTop="100"></u-empty>
       <u-loadmore :status="loadStatus" :loading-text="'加载中...'" :loadmore-text="'上拉加载更多'" :nomore-text="'没有更多了'" :marginTop="20" />
     </scroll-view>
+
+    <!-- 剩余额度处理弹窗 -->
+    <u-popup :show="remainingOpen" mode="bottom" round="16" @close="remainingOpen = false">
+      <view class="popup-content">
+        <view class="popup-title">剩余额度处理</view>
+        <view class="remaining-info">
+          <view class="remaining-row"><text class="label">方案</text><text class="value">{{ remainingForm.planName }}</text></view>
+          <view class="remaining-row"><text class="label">剩余额度</text><text class="value amount">¥{{ remainingForm.remainingAmount }}</text></view>
+          <view class="remaining-row"><text class="label">剩余预付款</text><text class="value">¥{{ remainingForm.remainingPrepaid }}（{{ remainingForm.commissionRate }}%折扣）</text></view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">处理方式</view>
+          <view class="form-options">
+            <view class="option-tag" :class="{ active: remainingForm.action === 'REFUND' }" @click="remainingForm.action = 'REFUND'">退款完结（退¥{{ remainingForm.refundAmount }}）</view>
+            <view class="option-tag" :class="{ active: remainingForm.action === 'WRITE_OFF' }" @click="remainingForm.action = 'WRITE_OFF'">核销完结</view>
+          </view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">处理说明</view>
+          <input class="form-input" type="text" v-model="remainingForm.remark" placeholder="选填，如退款原因" placeholder-class="form-placeholder" />
+        </view>
+        <view class="popup-actions">
+          <u-button type="info" plain text="取 消" @click="remainingOpen = false"></u-button>
+          <u-button type="primary" text="确 认" :loading="remainingSubmitting" @click="submitRemaining"></u-button>
+        </view>
+      </view>
+    </u-popup>
 
     <view class="fab-btn" v-if="checkPermi('business:plan:add')" @click="handleAdd">
       <u-icon name="plus" size="28" color="#fff"></u-icon>
@@ -101,7 +134,7 @@
 <script setup>
 import { ref, reactive, computed, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listPlan, listEnterprise, delPlan } from '@/api/business/plan'
+import { listPlan, listEnterprise, delPlan, handlePlanRemaining } from '@/api/business/plan'
 import { checkPermi } from '@/utils/permission'
 
 
@@ -110,6 +143,59 @@ const loading = ref(false)
 const refreshing = ref(false)
 const loadStatus = ref('loadmore')
 const showFilter = ref(false)
+
+// 剩余额度处理
+const remainingOpen = ref(false)
+const remainingSubmitting = ref(false)
+const remainingForm = reactive({
+  planId: null, planName: '', remainingAmount: '0.00', remainingPrepaid: '0.00',
+  commissionRate: 0, refundAmount: '0.00', action: 'REFUND', remark: ''
+})
+
+/** 打开剩余额度处理弹窗 */
+function handleRemaining(item) {
+  const rate = parseFloat(item.commissionRate) || 0
+  const remaining = parseFloat(item.remainingAmount) || 0
+  remainingForm.planId = item.planId
+  remainingForm.planName = item.planName
+  remainingForm.remainingAmount = remaining.toFixed(2)
+  remainingForm.remainingPrepaid = (remaining * rate / 100).toFixed(2)
+  remainingForm.commissionRate = rate
+  remainingForm.refundAmount = (remaining * rate / 100).toFixed(2)
+  remainingForm.action = 'REFUND'
+  remainingForm.remark = ''
+  remainingOpen.value = true
+}
+
+/** 提交剩余额度处理 */
+function submitRemaining() {
+  const isRefund = remainingForm.action === 'REFUND'
+  const content = isRefund
+    ? `确认退款完结？退款金额 ¥${remainingForm.refundAmount}，方案将标记为已完成`
+    : '确认核销完结？剩余额度将作废（对应预付款不退回），方案标记为已完成'
+  uni.showModal({
+    title: '提示',
+    content,
+    success: async (res) => {
+      if (!res.confirm) return
+      remainingSubmitting.value = true
+      try {
+        const response = await handlePlanRemaining({
+          planId: remainingForm.planId,
+          action: remainingForm.action,
+          remark: remainingForm.remark
+        })
+        uni.showToast({ title: response.msg || '处理成功', icon: 'none' })
+        remainingOpen.value = false
+        getList(true)
+      } catch (e) {
+        uni.showToast({ title: e?.msg || '操作失败', icon: 'none', duration: 2500 })
+      } finally {
+        remainingSubmitting.value = false
+      }
+    }
+  })
+}
 
 let searchTimer = null
 onUnmounted(() => { clearTimeout(searchTimer) })
@@ -266,6 +352,12 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .card-body { padding: 20rpx 0; border-top: 1rpx solid #F2F3F5; }
 .card-footer { display: flex; justify-content: flex-end; padding-top: 16rpx; margin-top: 12rpx; border-top: 1rpx solid #F2F3F5; }
 .delete-btn { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; }
+.remaining-btn { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; background: #FFF7E8; border-radius: 24rpx; }
+.remaining-info { background: #F7F8FA; border-radius: 12rpx; padding: 20rpx; margin-bottom: 24rpx; }
+.remaining-row { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 0;
+  .label { font-size: 26rpx; color: #86909C; }
+  .value { font-size: 26rpx; color: #1D2129; &.amount { color: #FF6B35; font-weight: 600; } }
+}
 .info-row { display: flex; margin-bottom: 16rpx; &:last-child { margin-bottom: 0; } }
 .info-item { flex: 1; display: flex; align-items: center; gap: 12rpx;
   .label { font-size: 24rpx; color: #86909C; min-width: 60rpx; }

@@ -1,0 +1,77 @@
+业务背景：
+
+美容院产品公司管理系统。美容院先付预付款（比如10000元），双方有合约折扣（比如3折，即公司按30%收钱，发100%货）。公司按货品标价给美容院配货，配货总额度 = 预付款余额 ÷ 折扣率。例如预付款10000元、3折，配货总额度 = 10000 ÷ 0.3 = 33333.33元。货品标价3000元/件，理论能发11件（33000元），剩余额度333.33元（对应预付款100元）。现在需要新增预付款配货单模块。
+
+核心规则：
+
+第一，配货总额度 = 预付款可用余额 ÷ discount_rate（不是货品打折，是充值金额放大配货）。
+
+第二，货品按标价 list_price 消耗额度，不打折。actual_quantity × list_price 累加不能超过配货总额度。
+
+第三，货品分绑定和未绑定两类。绑定货品有关联的数量上限（theory_quantity），actual_quantity 不能超过该上限。未绑定货品无数量上限。
+
+第四，剩余额度（配货总额度 - 实际发货总金额）必须明确处理方式。
+
+第五，只有 DRAFT 状态允许修改、取消、删除。提交审核后全部锁死。
+
+第六，出库后预付款池扣减金额 = 实际发货总金额 × discount_rate。
+
+一、配货单生成流程：
+
+选择企业，系统加载预付款可用余额（如10000）和合约折扣率（如0.3）。
+系统自动计算配货总额度 = 可用余额 ÷ 折扣率 = 33333.33。
+销售选择货品，每个货品标记是否绑定（is_bound）。绑定货品系统自动计算 theory_quantity = floor(配货总额度 ÷ list_price)，作为数量上限。未绑定货品 theory_quantity 为0（表示无限制）。
+点击生成配货单，创建主表 + 货品明细表，状态 DRAFT。绑定货品 actual_quantity 默认等于 theory_quantity，未绑定货品 actual_quantity 默认0由销售手动填。
+生成后计算：total_allocated = Σ(actual_quantity × list_price)，remaining_quota = 配货总额度 - total_allocated。remaining_quota > 0 时提示选择处理方式。
+
+二、数量校验逻辑（核心，每次修改 actual_quantity 或增减货品时执行）：
+
+第一步：遍历所有绑定货品，如果 actual_quantity > theory_quantity，拦截返回错误，提示"货品XXX已超过绑定数量上限（最大N件）"。
+
+第二步：计算 total_allocated = 所有货品 actual_quantity × list_price 求和。
+
+第三步：如果 total_allocated > prepaid_quota（配货总额度），拦截返回错误，提示"配货总金额XXX已超过配货总额度XXX，请减少数量或调整货品"。
+
+第四步：计算 remaining_quota = prepaid_quota - total_allocated。如果 remaining_quota > 0，前端必须显示剩余处理方式选择器，不能为空。如果 remaining_quota == 0，处理方式可设为 NONE。
+
+三、配货单详情展示：
+
+第一层：企业信息、预付款余额快照、折扣率、配货总额度、已分配金额、剩余额度。
+
+第二层：货品明细，每行：货品名、标价、是否绑定、理论数量（绑定显示上限数，未绑定显示无限制）、实际数量（可编辑）、已分配金额（actual_quantity × list_price）、调整原因。
+
+第三层：剩余额度 + 处理方式选择 + 处理说明。
+
+四、剩余处理方式：
+
+KEEP：remaining_quota 对应的预付款（remaining_quota × discount_rate）留在池中下次用。
+
+REFUND：生成退款单，退款金额 = remaining_quota × discount_rate。
+
+GIFT：选赠品货品，赠品按标价消耗剩余额度，赠品本身不扣预付款。
+
+WRITE_OFF：剩余额度标记为损耗核销。
+
+五、状态流转：
+
+DRAFT → 提交 → ENTERPRISE_PENDING → 通过 → ENTERPRISE_APPROVED → 提交财务 → FINANCE_PENDING → 通过 → FINANCE_APPROVED → 出库 → OUTBOUND → 确认 → COMPLETED。
+
+驳回：企业驳回回 DRAFT，财务驳回回 ENTERPRISE_APPROVED。
+
+取消：仅 DRAFT 可取消，状态 CANCELLED。
+
+六、操作权限：
+
+DRAFT：可修改 actual_quantity、可增减货品、可改剩余处理方式、可取消、可删除。
+
+ENTERPRISE_PENDING 及之后：全部锁死。
+
+七、出库逻辑：
+
+FINANCE_APPROVED 出库，生成进销存出库单，货品数量取 actual_quantity。
+
+确认出库后：
+
+预付款余额扣减 = total_allocated × discount_rate（不是扣 total_allocated，是扣放大前的预付款）
+按 remaining_action 处理剩余额度
+如果 GIFT，赠品出库但不额外扣预付款

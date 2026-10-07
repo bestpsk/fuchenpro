@@ -79,7 +79,11 @@ class BizStockOutController
             $data['items'] = convert_to_snake_case($data['items']);
         }
         $service = new BizStockOutService();
-        $result = $service->updateStockOut($data);
+        try {
+            $result = $service->updateStockOut($data);
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage());
+        }
         if (!$result) return AjaxResult::error('修改失败，出库单不存在或已确认');
         return AjaxResult::success();
     }
@@ -98,6 +102,7 @@ class BizStockOutController
         $params['login_user'] = $request->loginUser;
         $service = new BizStockOutService();
         $result = $service->deleteStockOutByIds($stockOutIds, $params);
+        if (is_array($result) && empty($result['success'])) return AjaxResult::error($result['msg'] ?? '删除失败');
         if (!$result) return AjaxResult::error('删除失败，已确认的出库单不可删除');
         return AjaxResult::success();
     }
@@ -175,12 +180,27 @@ class BizStockOutController
     // 导出出库数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:stockOut:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizStockOutService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
-        $params['pageSize'] = 10000;
-        $result = $service->selectStockOutList($params);
-        $list = $result->items();
+        // 循环分页取全量，避免单页上限导致导出截断
+        $list = [];
+        $pageNum = 1;
+        while (true) {
+            $params['page_num'] = $pageNum;
+            $params['page_size'] = 1000;
+            $result = $service->selectStockOutList($params);
+            $items = $result->items();
+            if (empty($items)) break;
+            foreach ($items as $item) {
+                $list[] = $item;
+            }
+            if (count($list) >= $result->total()) break;
+            $pageNum++;
+        }
         // 批量查询warehouse_name（避免N+1查询）
         $warehouseIds = [];
         foreach ($list as $item) {

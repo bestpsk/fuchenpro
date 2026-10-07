@@ -163,7 +163,7 @@
       <template #header>
         <div class="card-header">
           <span class="card-title">最近动态</span>
-          <el-button link type="primary" @click="$router.push('/business/sales')">更多</el-button>
+          <el-button link type="primary" @click="$router.push('/business/order')">更多</el-button>
         </div>
       </template>
       <el-table :data="recentList" stripe size="small" v-loading="recentLoading">
@@ -227,9 +227,12 @@ const shortcuts = [
   { name: '销售开单', icon: 'DocumentAdd', bgColor: '#3D6DF7', path: '/business/sales' },
   { name: '订单管理', icon: 'List', bgColor: '#5B85F9', path: '/business/order' },
   { name: '企业管理', icon: 'OfficeBuilding', bgColor: '#3D6DF7', path: '/business/enterprise' },
-  { name: '行程安排', icon: 'MapLocation', bgColor: '#5B85F9', path: '/business/schedule' },
+  { name: '行程安排', icon: 'MapLocation', bgColor: '#5B85F9', path: '/attendance/schedule' },
   { name: '方案管理', icon: 'Tickets', bgColor: '#3D6DF7', path: '/business/plan' },
-  { name: '供货商管理', icon: 'Van', bgColor: '#5B85F9', path: '/wms/supplier' }
+  { name: '目标管理', icon: 'Aim', bgColor: '#5B85F9', path: '/goal/index' },
+  { name: '企业备货', icon: 'Box', bgColor: '#3D6DF7', path: '/business/stockPrepare' },
+  { name: '出库管理', icon: 'Sell', bgColor: '#5B85F9', path: '/wms/stockOut' },
+  { name: '考勤统计', icon: 'Clock', bgColor: '#3D6DF7', path: '/attendance/stats' }
 ]
 
 onMounted(() => {

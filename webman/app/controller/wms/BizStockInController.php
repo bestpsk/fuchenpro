@@ -145,6 +145,9 @@ class BizStockInController
     // 导出入库数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:stockIn:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizStockInService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;

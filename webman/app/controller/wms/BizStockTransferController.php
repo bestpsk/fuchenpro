@@ -156,6 +156,9 @@ class BizStockTransferController
     // 导出调拨数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:transfer:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizStockTransferService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;

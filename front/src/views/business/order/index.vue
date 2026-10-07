@@ -23,6 +23,7 @@
           <el-option label="企业已审" value="1" />
           <el-option label="财务已审" value="2" />
           <el-option label="已取消" value="4" />
+          <el-option label="已退款" value="5" />
         </el-select>
       </el-form-item>
       <el-form-item label="来源类型" prop="sourceType">
@@ -79,29 +80,37 @@
           <span v-else style="color: #909399">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="订单状态" align="center" min-width="90">
+      <el-table-column label="订单状态" align="center" min-width="110">
         <template #default="scope">
-          <el-tag :type="getOrderStatusTagType(scope.row.orderStatus)" size="small">{{ getOrderStatusName(scope.row.orderStatus) }}</el-tag>
+          <el-tag v-if="scope.row.refundStatus === '1'" type="warning" size="small">退单申请中</el-tag>
+          <el-tag v-else-if="scope.row.refundStatus === '2'" type="warning" size="small">退单审核中</el-tag>
+          <el-tag v-else-if="scope.row.orderStatus === '5'" type="info" size="small">已退款 ¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</el-tag>
+          <el-tag v-else :type="getOrderStatusTagType(scope.row.orderStatus)" size="small">{{ getOrderStatusName(scope.row.orderStatus) }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="企业审核" align="center" min-width="100">
         <template #default="scope">
-          <el-switch v-model="scope.row.enterpriseAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.financeAuditStatus === '1'" @change="handleEnterpriseAudit(scope.row)" v-hasPermi="['business:order:enterpriseAudit']" />
+          <el-switch v-model="scope.row.enterpriseAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.financeAuditStatus === '1' || isRefundLocked(scope.row) || getAuditLoading(scope.row, 'e') || getAuditLoading(scope.row, 'f')" :loading="getAuditLoading(scope.row, 'e')" @change="handleEnterpriseAudit(scope.row)" v-hasPermi="['business:order:enterpriseAudit']" />
         </template>
       </el-table-column>
       <el-table-column label="财务审核" align="center" min-width="100">
         <template #default="scope">
-          <el-switch v-model="scope.row.financeAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.financeAuditStatus === '1' || scope.row.enterpriseAuditStatus !== '1'" @change="handleFinanceAudit(scope.row)" v-hasPermi="['business:order:financeAudit']" />
+          <el-switch v-model="scope.row.financeAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.enterpriseAuditStatus !== '1' || isRefundLocked(scope.row) || getAuditLoading(scope.row, 'e') || getAuditLoading(scope.row, 'f')" :loading="getAuditLoading(scope.row, 'f')" @change="handleFinanceAudit(scope.row)" v-hasPermi="['business:order:financeAudit']" />
         </template>
       </el-table-column>
       <el-table-column label="开单员工" align="center" prop="creatorUserName" min-width="90" />
       <el-table-column label="创建时间" align="center" prop="createTime" min-width="160">
         <template #default="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="120" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="200" class-name="small-padding fixed-width">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['business:order:query']">详情</el-button>
-          <el-button link type="danger" icon="Close" @click="handleCancel(scope.row)" v-if="scope.row.enterpriseAuditStatus === '0' && scope.row.orderStatus !== '4'" v-hasPermi="['business:order:cancel']">取消</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleEdit(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0' && scope.row.orderStatus !== '4' && scope.row.prepStatus !== '1' && !isRefundLocked(scope.row)" v-hasPermi="['business:sales:edit']">编辑</el-button>
+          <el-button link type="danger" icon="Close" @click="handleCancel(scope.row)" v-if="scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && !isRefundLocked(scope.row) && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0' && (scope.row.sourceType !== '0' || (!scope.row.hasTrace && scope.row.prepStatus !== '1'))" v-hasPermi="['business:order:cancel']">取消</el-button>
+          <el-button link type="warning" icon="RefreshLeft" :loading="refundCalcLoading" @click="handleRefundApply(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.hasTrace && scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && scope.row.refundStatus !== '1' && scope.row.refundStatus !== '2' && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0'" v-hasPermi="['business:order:refund']">退单</el-button>
+          <el-button link type="warning" icon="RefreshLeft" @click="handleRefundCancel(scope.row)" v-if="scope.row.refundStatus === '1' || scope.row.refundStatus === '2'" v-hasPermi="['business:order:refund']">撤回退单</el-button>
+          <el-button link type="success" icon="Checked" @click="handleRefundAudit(scope.row)" v-if="scope.row.refundStatus === '1' || scope.row.refundStatus === '2'" v-hasPermi="['business:order:refundAudit']">退单审核</el-button>
+          <el-button link type="primary" icon="DocumentAdd" @click="handleReorder(scope.row)" v-if="scope.row.orderStatus === '5' && scope.row.sourceType === '0'" v-hasPermi="['business:sales:add']">重新开单</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -123,7 +132,10 @@
         <el-descriptions-item label="实付金额">{{ Number(viewForm.paidAmount || 0) > 0 ? Number(viewForm.paidAmount).toFixed(2) + ' 元' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="欠款金额">{{ Number(viewForm.owedAmount || 0) > 0 ? Number(viewForm.owedAmount).toFixed(2) + ' 元' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="订单状态">
-          <el-tag :type="getOrderStatusTagType(viewForm.orderStatus)" size="small">{{ getOrderStatusName(viewForm.orderStatus) }}</el-tag>
+          <el-tag v-if="viewForm.refundStatus === '1'" type="warning" size="small">退单申请中</el-tag>
+          <el-tag v-else-if="viewForm.refundStatus === '2'" type="warning" size="small">退单审核中</el-tag>
+          <el-tag v-else-if="viewForm.orderStatus === '5'" type="info" size="small">已退款 ¥{{ Number(viewForm.refundAmount || 0).toFixed(2) }}</el-tag>
+          <el-tag v-else :type="getOrderStatusTagType(viewForm.orderStatus)" size="small">{{ getOrderStatusName(viewForm.orderStatus) }}</el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="企业审核">
           <el-tag :type="viewForm.enterpriseAuditStatus === '1' ? 'success' : 'warning'" size="small">{{ viewForm.enterpriseAuditStatus === '1' ? '已审核' : '未审核' }}</el-tag>
@@ -144,14 +156,18 @@
           <el-table-column label="成交金额" prop="dealAmount" min-width="100" align="right">
             <template #default="scope">{{ Number(scope.row.dealAmount || 0).toFixed(2) }}</template>
           </el-table-column>
-          <el-table-column label="付款方式" min-width="90" align="center">
+          <el-table-column label="付款明细" min-width="180">
             <template #default="scope">
-              <el-tag v-if="getItemPaymentMethod(scope.row)" :type="getItemPaymentTagType(scope.row)" size="small">{{ getItemPaymentMethod(scope.row) }}</el-tag>
-              <span v-else style="color: #909399">-</span>
+              <div v-if="scope.row.paymentDetails">
+                <div v-for="(d, idx) in parsePaymentDetails(scope.row.paymentDetails)" :key="idx" style="font-size: 12px">
+                  {{ getPaymentMethodName(d.method) }}: ¥{{ Number(d.amount).toFixed(2) }}
+                </div>
+              </div>
+              <div v-else>
+                <el-tag v-if="getItemPaymentMethod(scope.row)" :type="getItemPaymentTagType(scope.row)" size="small">{{ getItemPaymentMethod(scope.row) }}</el-tag>
+                <span style="margin-left: 4px">¥{{ Number(scope.row.paidAmount || 0).toFixed(2) }}</span>
+              </div>
             </template>
-          </el-table-column>
-          <el-table-column label="付款金额" prop="paidAmount" min-width="100" align="right">
-            <template #default="scope">{{ Number(scope.row.paidAmount || 0).toFixed(2) }}</template>
           </el-table-column>
           <el-table-column label="欠款金额" prop="owedAmount" min-width="100" align="right">
             <template #default="scope">
@@ -161,27 +177,233 @@
           <el-table-column label="备注" prop="remark" :show-overflow-tooltip="true" />
         </el-table>
       </div>
+      <div style="margin-top: 16px" v-if="viewForm.refund">
+        <h4 style="margin-bottom: 12px">退单信息</h4>
+        <el-descriptions :column="2" border size="small">
+          <el-descriptions-item label="退单状态">
+            <el-tag :type="getRefundStatusTagType(viewForm.refundStatus)" size="small">{{ getRefundStatusName(viewForm.refundStatus) }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="退款金额">¥{{ Number(viewForm.refund.refundAmount || 0).toFixed(2) }}</el-descriptions-item>
+          <el-descriptions-item label="已收金额">¥{{ Number(viewForm.refund.receivedAmount || 0).toFixed(2) }}</el-descriptions-item>
+          <el-descriptions-item label="已消耗价值">¥{{ Number(viewForm.refund.consumedAmount || 0).toFixed(2) }}</el-descriptions-item>
+          <el-descriptions-item label="默认换算退款额">¥{{ Number(viewForm.refund.calcAmount || 0).toFixed(2) }}</el-descriptions-item>
+          <el-descriptions-item label="申请人">{{ viewForm.refund.applyBy || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="申请时间">{{ parseTime(viewForm.refund.applyTime) || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="退单原因" :span="2">{{ viewForm.refund.refundReason || '-' }}</el-descriptions-item>
+          <el-descriptions-item label="企业审核">{{ viewForm.refund.enterpriseAuditBy ? viewForm.refund.enterpriseAuditBy + ' / ' + parseTime(viewForm.refund.enterpriseAuditTime) : '未审核' }}</el-descriptions-item>
+          <el-descriptions-item label="财务审核">{{ viewForm.refund.financeAuditBy ? viewForm.refund.financeAuditBy + ' / ' + parseTime(viewForm.refund.financeAuditTime) : '未审核' }}</el-descriptions-item>
+        </el-descriptions>
+        <el-table v-if="viewForm.refund.items && viewForm.refund.items.length > 0" :data="viewForm.refund.items" border size="small" style="margin-top: 8px">
+          <el-table-column label="品项名称" prop="productName" />
+          <el-table-column label="单价" prop="unitPrice" min-width="80" align="right">
+            <template #default="scope">{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column label="购买次数" prop="quantity" min-width="80" align="center" />
+          <el-table-column label="已消耗次数" prop="usedQuantity" min-width="90" align="center" />
+          <el-table-column label="消耗价值" prop="consumedAmount" min-width="90" align="right">
+            <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
+          </el-table-column>
+        </el-table>
+      </div>
       <template #footer>
         <el-button @click="viewOpen = false">关 闭</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog :title="editDialogTitle" v-model="editOpen" width="1300px" append-to-body>
+      <!-- 开单订单编辑（品项表格；操作/还款订单不可修改，取消后重新开单） -->
+      <div>
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px">
+        <span class="stat-label">套餐名称</span>
+        <el-input v-model="editForm.packageName" placeholder="请输入套餐名称" clearable style="width: 220px" />
+        <span class="stat-label">开单时间</span>
+        <el-date-picker v-model="editForm.orderTime" type="datetime" placeholder="选择开单时间" value-format="YYYY-MM-DD HH:mm:ss" style="width: 200px" :disabled="!editAllowTimeModify" />
+        <span class="stat-label">门店成交人</span>
+        <el-input v-model="editForm.storeDealer" placeholder="请输入门店成交人" clearable style="width: 160px" />
+        <el-button type="primary" plain icon="Plus" @click="addEditItemRow" style="margin-left: auto">添加品项</el-button>
+      </div>
+      <el-table :data="editItems" border style="width: 100%">
+        <el-table-column label="品项" min-width="150">
+          <template #default="scope">
+            <el-select v-model="scope.row.cardItemId" filterable remote :remote-method="handleSearchCardItem" :loading="cardItemSearchLoading" placeholder="搜索卡项" clearable style="width: 100%" @focus="handleCardItemFocus" @change="(val) => onCardItemSelect(scope.$index, val)">
+              <el-option v-for="item in cardItemOptions" :key="item.cardItemId" :label="item.cardItemName" :value="item.cardItemId">
+                <span>{{ item.cardItemName }}</span>
+                <span style="float: right; color: #8492a6; font-size: 12px">{{ item.defaultQuantity }}次 ¥{{ item.suggestedPrice }}</span>
+              </el-option>
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="次数" min-width="90">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.quantity" :min="1" :disabled="!editQuantityEditable" controls-position="right" style="width: 100%" @change="onQuantityChange(scope.$index)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="单次价" min-width="90" align="center">
+          <template #default="scope">
+            <span style="font-size: 14px">{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="成交金额" min-width="110">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.dealAmount" :min="0" :precision="2" controls-position="right" style="width: 100%" :disabled="!editDealAmountEditable" @change="onDealAmountChange(scope.$index)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="付款方式" min-width="260">
+          <template #default="scope">
+            <div class="payment-details-cell">
+              <div v-for="(detail, dIdx) in scope.row.paymentDetails" :key="dIdx" class="payment-detail-row">
+                <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; min-width: 40px; text-align: center">{{ getPaymentMethodName(detail.method) }}</el-tag>
+                <el-input-number v-model="detail.amount" :min="0" :precision="2" :controls="false" placeholder="金额" style="width: 130px" @change="onPaymentDetailChange(scope.$index)" />
+                <el-button link type="danger" icon="Delete" @click="scope.row.paymentDetails.splice(dIdx, 1); onPaymentDetailChange(scope.$index)" v-if="scope.row.paymentDetails.length > 1" />
+                <el-dropdown v-if="dIdx === scope.row.paymentDetails.length - 1 && getAvailableMethods(scope.row).length > 0" trigger="click" @command="(m) => addPaymentMethod(scope.$index, m)">
+                  <el-button link type="primary" icon="Plus">添加</el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-for="m in getAvailableMethods(scope.row)" :key="m.value" :command="m.value">{{ m.label }}</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="实付" min-width="90" align="right">
+          <template #default="scope">
+            <span style="color: #67c23a; font-weight: 500; font-size: 14px">{{ getDetailPaidAmount(scope.row).toFixed(2) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="欠款" min-width="90" align="right" v-if="editAllowOwed">
+          <template #default="scope">
+            <span :style="{color: getDetailOwedAmount(scope.row) > 0 ? '#f56c6c' : '#909399', fontWeight: getDetailOwedAmount(scope.row) > 0 ? 600 : 400, fontSize: '14px'}">{{ getDetailOwedAmount(scope.row).toFixed(2) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="65" align="center">
+          <template #default="scope">
+            <el-button link type="danger" icon="Delete" @click="editItems.splice(scope.$index, 1)" />
+          </template>
+        </el-table-column>
+      </el-table>
+      <div style="margin-top: 12px; background: var(--el-fill-color-lighter); padding: 12px; border-radius: 4px">
+        <div style="margin-bottom: 6px; font-size:13px">顾客反馈</div>
+        <el-input v-model="editForm.customerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈..." size="small" />
+      </div>
+      </div>
+      <template #footer>
+        <el-button @click="editOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="editSubmitting" @click="submitEdit">提交修改</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 退单申请对话框 -->
+    <el-dialog title="退单申请" v-model="refundApplyOpen" width="860px" append-to-body>
+      <el-alert type="warning" :closable="false" style="margin-bottom: 12px"
+        title="退单经企业审核、财务审核通过后订单将终结（只保留记录），套餐作废、不能再被消耗或还款，可重新开单。" />
+      <div v-loading="refundCalcLoading">
+        <!-- 开单订单：换算明细表 -->
+        <template v-if="refundCalc.sourceType === '0' && refundCalc.items && refundCalc.items.length > 0">
+          <div class="refund-section-title">换算明细</div>
+          <el-table :data="refundCalc.items" border size="small">
+            <el-table-column label="品项名称" prop="productName" />
+            <el-table-column label="单价" min-width="80" align="right">
+              <template #default="scope">¥{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column label="购买次数" prop="quantity" min-width="80" align="center" />
+            <el-table-column label="已消耗次数" prop="usedQuantity" min-width="90" align="center" />
+            <el-table-column label="消耗价值" min-width="90" align="right">
+              <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
+            </el-table-column>
+          </el-table>
+          <el-descriptions :column="2" border size="small" style="margin-top: 8px">
+            <el-descriptions-item label="已收金额"><span class="refund-amount received">¥{{ Number(refundCalc.receivedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+            <el-descriptions-item label="已消耗价值合计"><span class="refund-amount consumed">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+          </el-descriptions>
+        </template>
+        <!-- 还款/操作订单：仅金额 -->
+        <el-descriptions v-else :column="2" border size="small">
+          <el-descriptions-item label="已收金额"><span class="refund-amount received">¥{{ Number(refundCalc.receivedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+          <el-descriptions-item label="已消耗价值"><span class="refund-amount consumed">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+        </el-descriptions>
+        <el-form label-width="120px" style="margin-top: 12px">
+          <el-form-item label="实际退款金额" required>
+            <el-input-number v-model="refundApplyForm.refundAmount" :min="0.01" :max="Number(refundCalc.receivedAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
+            <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=换算退款额 ¥{{ Number(refundCalc.calcAmount || 0).toFixed(2) }}，上限=已收金额，可微调</span>
+          </el-form-item>
+          <el-form-item label="退单原因" required>
+            <el-input v-model="refundApplyForm.refundReason" type="textarea" :rows="3" maxlength="500" show-word-limit placeholder="请输入退单原因（必填）" />
+          </el-form-item>
+        </el-form>
+      </div>
+      <template #footer>
+        <el-button @click="refundApplyOpen = false">取 消</el-button>
+        <el-button type="primary" :disabled="refundCalcLoading" @click="submitRefundApply">提交退单申请</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 退单财务终审对话框 -->
+    <el-dialog title="退单财务审核（终审）" v-model="refundAuditOpen" width="860px" append-to-body>
+      <el-alert type="error" :closable="false" style="margin-bottom: 12px"
+        title="退款生效后订单立即终结、关联套餐作废、不可恢复，请仔细核对换算明细与退款金额！" />
+      <el-descriptions :column="2" border size="small">
+        <el-descriptions-item label="订单编号">{{ refundAuditForm.orderNo }}</el-descriptions-item>
+        <el-descriptions-item label="申请人">{{ refundAuditForm.applyBy || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="已收金额">¥{{ Number(refundAuditForm.receivedAmount || 0).toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="已消耗价值">¥{{ Number(refundAuditForm.consumedAmount || 0).toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="默认换算退款额">¥{{ Number(refundAuditForm.calcAmount || 0).toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="申请退款金额">¥{{ Number(refundAuditForm.refundAmount || 0).toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="退单原因" :span="2">{{ refundAuditForm.refundReason || '-' }}</el-descriptions-item>
+      </el-descriptions>
+      <el-table v-if="refundAuditForm.items && refundAuditForm.items.length > 0" :data="refundAuditForm.items" border size="small" style="margin-top: 8px">
+        <el-table-column label="品项名称" prop="productName" />
+        <el-table-column label="单价" min-width="80" align="right">
+          <template #default="scope">¥{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</template>
+        </el-table-column>
+        <el-table-column label="购买次数" prop="quantity" min-width="80" align="center" />
+        <el-table-column label="已消耗次数" prop="usedQuantity" min-width="90" align="center" />
+        <el-table-column label="消耗价值" min-width="90" align="right">
+          <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
+        </el-table-column>
+      </el-table>
+      <el-form label-width="120px" style="margin-top: 12px">
+        <el-form-item label="最终退款金额" required>
+          <el-input-number v-model="refundAuditForm.finalAmount" :min="0.01" :max="Number(refundAuditForm.receivedAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
+          <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=申请退款金额，上限=已收金额，可微调</span>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="refundAuditOpen = false">取 消</el-button>
+        <el-button type="danger" @click="submitRefundFinanceAudit">确认退款生效</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup name="Order">
-import { listSalesOrder, getSalesOrder, enterpriseAudit, financeAudit, cancelOrder } from "@/api/business/salesOrder"
+import { listSalesOrder, getSalesOrder, updateSalesOrder, enterpriseAudit, financeAudit, cancelOrder, reorder, calcRefund, applyRefund, refundEnterpriseAudit, refundFinanceAudit, cancelRefund } from "@/api/business/salesOrder"
 import { searchEnterprise } from "@/api/business/enterprise"
 import { searchStore } from "@/api/business/store"
+import { searchCardItem } from "@/api/business/cardItem"
+import { getConfigKey } from '@/api/system/config'
 
 const { proxy } = getCurrentInstance()
+const { biz_payment_method } = useDict("biz_payment_method")
 
 function getOrderStatusName(status) {
-  const map = { '0': '待确认', '1': '企业已审', '2': '财务已审', '4': '已取消' }
+  const map = { '0': '待确认', '1': '企业已审', '2': '财务已审', '4': '已取消', '5': '已退款' }
   return map[status] || '未知'
 }
 
 function getOrderStatusTagType(status) {
-  const map = { '0': 'warning', '1': '', '2': 'success', '4': 'info' }
+  const map = { '0': 'warning', '1': '', '2': 'success', '4': 'info', '5': 'danger' }
+  return map[status] || 'info'
+}
+
+function getRefundStatusName(status) {
+  const map = { '0': '无', '1': '申请中', '2': '企业已审', '3': '已生效' }
+  return map[status] || '无'
+}
+
+function getRefundStatusTagType(status) {
+  const map = { '0': 'info', '1': 'warning', '2': 'primary', '3': 'success' }
   return map[status] || 'info'
 }
 
@@ -202,6 +424,20 @@ function getItemPaymentMethod(item) {
   return map[method] || ''
 }
 
+function getPaymentMethodName(method) {
+  const map = { cash: '现金', card: '耗卡', gift: '赠送' }
+  return map[method] || method
+}
+
+function parsePaymentDetails(details) {
+  if (!details) return []
+  try {
+    return typeof details === 'string' ? JSON.parse(details) : details
+  } catch {
+    return []
+  }
+}
+
 function getItemPaymentTagType(item) {
   const method = item.paymentMethod || item.payment_method
   const map = { cash: 'warning', card: 'success', gift: '' }
@@ -217,6 +453,10 @@ const enterpriseOptions = ref([])
 const storeOptions = ref([])
 const viewOpen = ref(false)
 const viewForm = ref({})
+// 订单审核行级 loading 锁：key = `${orderId}_${type}`  type: e=企业 / f=财务
+const auditLoadingMap = reactive({})
+function getAuditLoading(row, type) { return !!auditLoadingMap[`${row.orderId}_${type}`] }
+function setAuditLoading(row, type, v) { auditLoadingMap[`${row.orderId}_${type}`] = !!v }
 
 const data = reactive({
   queryParams: {
@@ -286,6 +526,7 @@ function handleView(row) {
 function handleEnterpriseAudit(row) {
   const action = row.enterpriseAuditStatus === '1' ? 'open' : 'close'
   const msg = action === 'open' ? '确认企业审核通过吗？' : '确认取消企业审核吗？取消后订单可修改。'
+  setAuditLoading(row, 'e', true)
   proxy.$modal.confirm(msg).then(() => {
     return enterpriseAudit(row.orderId, action)
   }).then(() => {
@@ -294,18 +535,26 @@ function handleEnterpriseAudit(row) {
   }).catch(() => {
     // 取消或失败时回滚开关状态
     row.enterpriseAuditStatus = action === 'open' ? '0' : '1'
+  }).finally(() => {
+    setAuditLoading(row, 'e', false)
   })
 }
 
 function handleFinanceAudit(row) {
-  if (row.financeAuditStatus === '1') {
-    financeAudit(row.orderId).then(() => {
-      proxy.$modal.msgSuccess("财务审核成功")
-      getList()
-    }).catch(() => {
-      row.financeAuditStatus = '0'
-    })
-  }
+  const action = row.financeAuditStatus === '1' ? 'open' : 'close'
+  const msg = action === 'open' ? '确认财务审核通过吗？' : '确认取消财务审核吗？取消后订单回退至企业已审状态，可修改后重新审核。'
+  setAuditLoading(row, 'f', true)
+  proxy.$modal.confirm(msg).then(() => {
+    return financeAudit(row.orderId, action)
+  }).then(() => {
+    proxy.$modal.msgSuccess(action === 'open' ? '财务审核成功' : '已取消财务审核')
+    getList()
+  }).catch(() => {
+    // 取消或失败时回滚开关状态
+    row.financeAuditStatus = action === 'open' ? '0' : '1'
+  }).finally(() => {
+    setAuditLoading(row, 'f', false)
+  })
 }
 
 function handleExport() {
@@ -323,6 +572,403 @@ function handleCancel(row) {
   }).catch(() => {})
 }
 
+// ===== 退单流程 =====
+
+// 退单进行中或订单已退款终结时锁定编辑/取消/审核开关
+function isRefundLocked(row) {
+  return row.refundStatus === '1' || row.refundStatus === '2' || row.orderStatus === '5'
+}
+
+const refundApplyOpen = ref(false)
+const refundCalcLoading = ref(false)
+const refundCalc = ref({})
+const refundApplyForm = ref({ orderId: null, refundAmount: 0, refundReason: '' })
+
+// 打开退单申请对话框：先请求换算数据，成功后才打开弹窗（避免请求失败导致弹窗闪退）
+function handleRefundApply(row) {
+  refundApplyForm.value = { orderId: row.orderId, refundAmount: 0, refundReason: '' }
+  refundCalc.value = {}
+  refundCalcLoading.value = true
+  calcRefund(row.orderId).then(res => {
+    // AjaxResult 对关联数组平铺到响应根级（无 data 包装），兼容两种结构
+    const d = res.data ?? res ?? {}
+    refundCalc.value = d
+    refundApplyForm.value.refundAmount = Number(d.calcAmount || 0)
+    refundApplyOpen.value = true // 数据就绪后才打开弹窗；失败时弹窗从未打开，无闪退
+  }).catch(() => {
+    // 错误提示由 request.js 响应拦截器统一弹出（401/403/500/网络异常均有具体提示），此处无需重复提示
+  }).finally(() => {
+    refundCalcLoading.value = false
+  })
+}
+
+function submitRefundApply() {
+  const form = refundApplyForm.value
+  if (!form.refundAmount || form.refundAmount <= 0) {
+    return proxy.$modal.msgWarning('退款金额必须大于0')
+  }
+  if (Number(form.refundAmount) > Number(refundCalc.value.receivedAmount || 0) + 0.001) {
+    return proxy.$modal.msgWarning('退款金额不能超过已收金额')
+  }
+  if (!form.refundReason || !form.refundReason.trim()) {
+    return proxy.$modal.msgWarning('请填写退单原因')
+  }
+  applyRefund({ orderId: form.orderId, refundAmount: form.refundAmount, refundReason: form.refundReason }).then(() => {
+    proxy.$modal.msgSuccess("退单申请已提交，请等待企业审核与财务审核")
+    refundApplyOpen.value = false
+    getList()
+  })
+}
+
+// 撤回退单（申请中/企业已审可撤回）
+function handleRefundCancel(row) {
+  getSalesOrder(row.orderId).then(res => {
+    const refund = res.data.refund
+    if (!refund) return proxy.$modal.msgWarning('退单记录不存在')
+    proxy.$modal.confirm('确认撤回该退单申请？撤回后订单恢复正常状态。').then(() => {
+      return cancelRefund(refund.refundId)
+    }).then(() => {
+      proxy.$modal.msgSuccess("退单已撤回")
+      getList()
+    }).catch(() => {})
+  })
+}
+
+// 退单审核：refundStatus='1' 一审（企业审确认）；'2' 打开财务终审对话框
+const refundAuditOpen = ref(false)
+const refundAuditForm = ref({ refundId: null, orderNo: '', applyBy: '', receivedAmount: 0, consumedAmount: 0, calcAmount: 0, refundAmount: 0, refundReason: '', finalAmount: 0, items: [] })
+
+function handleRefundAudit(row) {
+  getSalesOrder(row.orderId).then(res => {
+    const order = res.data
+    const refund = order.refund
+    if (!refund) return proxy.$modal.msgWarning('退单记录不存在')
+    if (row.refundStatus === '1') {
+      // 企业审核：一审确认
+      proxy.$modal.confirm(`确认企业审核通过该退单申请？\n订单号：${order.orderNo}\n申请退款金额：¥${Number(refund.refundAmount || 0).toFixed(2)}\n\n通过后进入财务审核（终审）。`).then(() => {
+        return refundEnterpriseAudit(refund.refundId)
+      }).then(() => {
+        proxy.$modal.msgSuccess("企业审核已通过，等待财务审核")
+        getList()
+      }).catch(() => {})
+    } else if (row.refundStatus === '2') {
+      // 财务审核：打开终审对话框（换算明细+可微调最终金额）
+      refundAuditForm.value = {
+        refundId: refund.refundId,
+        orderNo: order.orderNo,
+        applyBy: refund.applyBy,
+        receivedAmount: Number(refund.receivedAmount || 0),
+        consumedAmount: Number(refund.consumedAmount || 0),
+        calcAmount: Number(refund.calcAmount || 0),
+        refundAmount: Number(refund.refundAmount || 0),
+        refundReason: refund.refundReason,
+        finalAmount: Number(refund.refundAmount || 0),
+        items: refund.items || []
+      }
+      refundAuditOpen.value = true
+    }
+  })
+}
+
+function submitRefundFinanceAudit() {
+  const form = refundAuditForm.value
+  if (!form.finalAmount || form.finalAmount <= 0) {
+    return proxy.$modal.msgWarning('最终退款金额必须大于0')
+  }
+  if (form.finalAmount > form.receivedAmount + 0.001) {
+    return proxy.$modal.msgWarning('最终退款金额不能超过已收金额')
+  }
+  proxy.$modal.confirm(`确认退款生效？\n最终退款金额：¥${Number(form.finalAmount).toFixed(2)}\n退款生效后订单立即终结、套餐作废，不可恢复！`).then(() => {
+    return refundFinanceAudit(form.refundId, form.finalAmount)
+  }).then(() => {
+    proxy.$modal.msgSuccess("退款已生效，订单已终结")
+    refundAuditOpen.value = false
+    getList()
+  }).catch(() => {})
+}
+
+// ===== 订单编辑（仅开单订单可编辑；操作/还款订单取消后重新开单） =====
+
+const editOpen = ref(false)
+const editSubmitting = ref(false)
+const editItems = ref([])
+const cardItemOptions = ref([])
+const cardItemSearchLoading = ref(false)
+const editAllowOwed = ref(true)
+const editAllowTimeModify = ref(true)
+const editQuantityEditable = ref(true)
+const editDealAmountEditable = ref(true)
+const editForm = ref({
+  orderId: null, sourceType: '0', packageName: '', storeDealer: '', customerFeedback: '', orderTime: ''
+})
+
+const editDialogTitle = computed(() => '修改开单订单')
+
+async function loadEditConfig() {
+  try {
+    const [qtyRes, dealRes, owedRes, timeRes] = await Promise.all([
+      getConfigKey('biz.sales.packageQuantityEditable'),
+      getConfigKey('biz.sales.packageDealAmountEditable'),
+      getConfigKey('biz.sales.allowOwed'),
+      getConfigKey('biz.sales.allowTimeModify')
+    ])
+    editQuantityEditable.value = qtyRes.data !== 'false'
+    editDealAmountEditable.value = dealRes.data !== 'false'
+    editAllowOwed.value = owedRes.data !== 'false'
+    editAllowTimeModify.value = timeRes.data !== 'false'
+  } catch (e) {
+    // 读取失败时使用默认值（全部可编辑，允许欠款）
+  }
+}
+
+function handleCardItemFocus() {
+  if (cardItemOptions.value.length === 0) {
+    handleSearchCardItem('')
+  }
+}
+
+function handleSearchCardItem(keyword) {
+  cardItemSearchLoading.value = true
+  searchCardItem(keyword || '').then(res => {
+    const options = res.data || []
+    // 保留订单已有品项的回显选项（可能不在搜索结果中）
+    const existing = editItems.value.filter(i => i.cardItemId && !options.some(o => o.cardItemId === i.cardItemId))
+      .map(i => ({ cardItemId: i.cardItemId, cardItemName: i.productName }))
+    cardItemOptions.value = [...existing, ...options]
+  }).finally(() => {
+    cardItemSearchLoading.value = false
+  })
+}
+
+function addEditItemRow() {
+  editItems.value.push({
+    cardItemId: null, productName: '', quantity: 1, dealAmount: 0, unitPrice: 0,
+    paymentDetails: [{ method: 'cash', amount: 0 }]
+  })
+}
+
+function onCardItemSelect(index, cardItemId) {
+  const item = editItems.value[index]
+  if (!cardItemId) {
+    item.cardItemId = null
+    item.productName = ''
+    item.quantity = 1
+    item.dealAmount = 0
+    item.unitPrice = 0
+    item.paymentDetails = [{ method: 'cash', amount: 0 }]
+    return
+  }
+  const cardItem = cardItemOptions.value.find(c => c.cardItemId === cardItemId)
+  if (cardItem) {
+    item.cardItemId = cardItemId
+    item.productName = cardItem.cardItemName
+    item.quantity = cardItem.defaultQuantity || 1
+    item.dealAmount = parseFloat(cardItem.suggestedPrice) || 0
+    item.unitPrice = item.quantity > 0 ? Math.round(item.dealAmount / item.quantity * 100) / 100 : 0
+    if (item.paymentDetails.length > 0) {
+      item.paymentDetails[0].amount = item.dealAmount
+    } else {
+      item.paymentDetails = [{ method: 'cash', amount: item.dealAmount }]
+    }
+  }
+}
+
+function onQuantityChange(index) {
+  const item = editItems.value[index]
+  const qty = parseInt(item.quantity) || 1
+  item.dealAmount = Math.round((parseFloat(item.unitPrice) || 0) * qty * 100) / 100
+  if (item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+    item.paymentDetails[0].amount = item.dealAmount
+  }
+}
+
+function onDealAmountChange(index) {
+  const item = editItems.value[index]
+  const qty = parseInt(item.quantity) || 1
+  item.unitPrice = Math.round((parseFloat(item.dealAmount) || 0) / qty * 100) / 100
+  if (item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+    item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+  }
+}
+
+function onPaymentDetailChange(index) {
+  const item = editItems.value[index]
+  const paid = getDetailPaidAmount(item)
+  if (!editAllowOwed.value && item.dealAmount > paid) {
+    if (item.paymentDetails.length > 0) {
+      item.paymentDetails[0].amount = (parseFloat(item.paymentDetails[0].amount) || 0) + (item.dealAmount - paid)
+    }
+  }
+}
+
+function getDetailPaidAmount(item) {
+  return (item.paymentDetails || []).reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0)
+}
+
+function getDetailOwedAmount(item) {
+  return (parseFloat(item.dealAmount) || 0) - getDetailPaidAmount(item)
+}
+
+function getAvailableMethods(item) {
+  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
+  return (biz_payment_method.value || []).filter(m => !selectedMethods.includes(m.value))
+}
+
+function addPaymentMethod(index, method) {
+  editItems.value[index].paymentDetails.push({ method, amount: 0 })
+}
+
+function getPaymentMethodTagType(method) {
+  const map = { cash: 'warning', card: 'success', gift: 'info' }
+  return map[method] || 'info'
+}
+
+function parseItemPaymentDetails(item) {
+  const raw = item.paymentDetails || item.payment_details
+  if (raw) {
+    try {
+      const arr = typeof raw === 'string' ? JSON.parse(raw) : raw
+      if (Array.isArray(arr) && arr.length > 0) {
+        return arr.map(d => ({ method: d.method, amount: parseFloat(d.amount) || 0 }))
+      }
+    } catch (e) { /* 解析失败走兜底 */ }
+  }
+  const method = item.paymentMethod || item.payment_method || 'cash'
+  const paid = parseFloat(item.paidAmount ?? item.paid_amount) || 0
+  return [{ method, amount: paid }]
+}
+
+function handleEdit(row) {
+  // 防御：仅开单订单可编辑（操作/还款订单取消后重新开单）
+  if (row.sourceType !== '0') {
+    return proxy.$modal.msgWarning('操作/还款订单不可修改，请取消后重新开单')
+  }
+  getSalesOrder(row.orderId).then(response => {
+    const order = response.data
+
+    editForm.value = {
+      orderId: order.orderId,
+      sourceType: '0',
+      packageName: order.packageName || order.package_name || '',
+      storeDealer: order.storeDealer || order.store_dealer || '',
+      customerFeedback: order.customerFeedback || order.customer_feedback || '',
+      orderTime: order.createTime || order.create_time || ''
+    }
+    editItems.value = (order.items || []).map(i => ({
+      cardItemId: i.cardItemId ?? i.card_item_id ?? null,
+      productName: i.productName || i.product_name || '',
+      quantity: i.quantity || 1,
+      dealAmount: parseFloat(i.dealAmount ?? i.deal_amount) || 0,
+      unitPrice: parseFloat(i.unitPrice ?? i.unit_price) || 0,
+      paymentDetails: parseItemPaymentDetails(i)
+    }))
+    // 回显已有卡项到下拉选项
+    const existing = editItems.value.filter(i => i.cardItemId)
+      .map(i => ({ cardItemId: i.cardItemId, cardItemName: i.productName }))
+    cardItemOptions.value = existing
+    editOpen.value = true
+  })
+}
+
+function submitEdit() {
+  if (editSubmitting.value) return
+  // 开单订单：品项表格提交
+  if (editItems.value.length === 0) return proxy.$modal.msgWarning('请添加品项')
+  const hasEmpty = editItems.value.some(i => !i.productName)
+  if (hasEmpty) return proxy.$modal.msgWarning('请选择品项')
+  if (!editAllowOwed.value) {
+    const hasOwed = editItems.value.some(i => getDetailOwedAmount(i) > 0.01)
+    if (hasOwed) return proxy.$modal.msgWarning('系统配置不允许欠款，请检查实付金额')
+  }
+  const data = {
+    orderId: editForm.value.orderId,
+    packageName: editForm.value.packageName,
+    storeDealer: editForm.value.storeDealer,
+    customerFeedback: editForm.value.customerFeedback,
+    orderTime: editForm.value.orderTime || '',
+    items: editItems.value.map(i => ({
+      cardItemId: i.cardItemId,
+      productName: i.productName,
+      quantity: i.quantity,
+      dealAmount: i.dealAmount,
+      unitPrice: i.unitPrice,
+      paymentDetails: i.paymentDetails.map(d => ({ method: d.method, amount: d.amount }))
+    }))
+  }
+  editSubmitting.value = true
+  updateSalesOrder(data).then(() => {
+    proxy.$modal.msgSuccess("修改成功")
+    editOpen.value = false
+    getList()
+  }).catch(() => {
+    proxy.$modal.msgError("修改失败，请重试")
+  }).finally(() => {
+    editSubmitting.value = false
+  })
+}
+
+// 重新开单：基于已退款终结的订单复制生成新订单（单号-R{n}递增，付款明细置空重新填）
+function handleReorder(row) {
+  proxy.$modal.confirm('确认基于该订单重新开单？\n将复制原单客户/套餐信息生成新订单（原单号-R序号），付款明细需重新填写。').then(() => {
+    return reorder(row.orderId)
+  }).then(res => {
+    const newNo = res.data ?? res.newOrderNo ?? ''
+    proxy.$modal.msgSuccess(`重新开单成功，新单号：${newNo}，请前往编辑完善并审核`)
+    getList()
+  }).catch(() => {})
+}
+
+loadEditConfig()
 loadEnterpriseList()
 getList()
 </script>
+
+<style scoped>
+.stat-label {
+  color: #909399;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.payment-details-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.payment-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+/* 退单弹窗：小节标题（主题色竖条） */
+.refund-section-title {
+  position: relative;
+  padding-left: 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #303133;
+  line-height: 22px;
+}
+.refund-section-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--el-color-primary);
+}
+/* 退单弹窗：金额着色加粗 */
+.refund-amount {
+  font-weight: 600;
+}
+.refund-amount.received {
+  color: var(--el-color-primary);
+}
+.refund-amount.consumed {
+  color: var(--el-color-warning);
+}
+</style>

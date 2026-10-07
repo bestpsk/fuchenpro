@@ -111,7 +111,7 @@
  * 支持月份切换、日期筛选、查看每日打卡明细（含打卡时间和地址）
  */
 import { ref, computed, onMounted } from 'vue'
-import { getRecordList, getMonthStats, getClockListByRecordId } from '@/api/attendance'
+import { getRecordList, getClockListByRecordId } from '@/api/attendance'
 import { getMyRestCalendar } from '@/api/business/leave'
 import { useUserStore } from '@/store/modules/user'
 
@@ -301,15 +301,12 @@ async function loadData() {
   const startDate = `${month}-01`
   const endDate = `${month}-${new Date(currentYear.value, currentMonthNum.value, 0).getDate()}`
 
-  // 并行加载考勤数据与休息日/假期数据，互不阻塞
-  const statsPromise = Promise.all([
-    getMonthStats({ month }),
-    getRecordList({ startDate, endDate, pageSize: 50 })
-  ])
+  // 并行加载考勤记录与休息日/假期数据，互不阻塞
+  const listPromise = getRecordList({ startDate, endDate, pageSize: 50 })
   const restPromise = loadRestAndHoliday(month)
 
   try {
-    const [statsRes, listRes] = await statsPromise
+    const listRes = await listPromise
 
     const rows = listRes.rows || []
     recordList.value = rows
@@ -340,22 +337,27 @@ async function loadData() {
     stats.value = computedStats
 
     const map = {}
-    const clockMap = {}
-
     for (const item of rows) {
       if (item.attendanceDate) {
         map[item.attendanceDate] = item
-
-        if (item.recordId) {
-          try {
-            const clockRes = await getClockListByRecordId(item.recordId)
-            clockMap[item.attendanceDate] = clockRes.data || []
-          } catch (e) {
-            console.warn('加载打卡明细失败', e)
-            clockMap[item.attendanceDate] = []
-          }
-        }
       }
+    }
+
+    // 并行加载每条记录的打卡明细（上下班时间、地址等）
+    const clockItems = rows.filter(item => item.attendanceDate && item.recordId)
+    const clockResults = await Promise.all(
+      clockItems.map(item =>
+        getClockListByRecordId(item.recordId)
+          .then(res => ({ date: item.attendanceDate, list: res.data || [] }))
+          .catch(e => {
+            console.warn('加载打卡明细失败', e)
+            return { date: item.attendanceDate, list: [] }
+          })
+      )
+    )
+    const clockMap = {}
+    for (const { date, list } of clockResults) {
+      clockMap[date] = list
     }
 
     recordMap.value = map

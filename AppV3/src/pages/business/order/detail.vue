@@ -28,6 +28,12 @@
           </text>
         </view>
 
+        <view class="info-row" v-if="detailMode !== 'operation' && (orderInfo.packageName || orderInfo.package_name)">
+          <u-icon name="gift" size="20" color="#86909C" />
+          <text class="label">套餐</text>
+          <text class="value">{{ orderInfo.packageName || orderInfo.package_name }}</text>
+        </view>
+
         <view class="info-row" v-if="orderInfo.storeDealer || orderInfo.store_dealer">
             <u-icon name="account" size="20" color="#86909C" />
             <text class="label">门店管理</text>
@@ -57,10 +63,47 @@
           </view>
         </view>
 
-        <view class="info-row amount-row">
+        <view class="info-row amount-row" v-if="detailMode !== 'operation'">
+          <u-icon name="rmb-circle" size="20" color="#86909C" />
+          <text class="label">成交</text>
+          <text class="value amount">¥{{ orderInfo.dealAmount || orderInfo.deal_amount || orderInfo.totalAmount || '0.00' }}</text>
+        </view>
+        <!-- 实付/欠款独立一行，避免三个金额同屏挤压溢出 -->
+        <view class="info-row pay-row" v-if="detailMode !== 'operation' && (Number(orderInfo.paidAmount || orderInfo.paid_amount || 0) > 0 || Number(orderInfo.owedAmount || orderInfo.owed_amount || 0) > 0)">
+          <u-icon name="red-packet-fill" size="20" color="#86909C" />
+          <template v-if="Number(orderInfo.paidAmount || orderInfo.paid_amount || 0) > 0">
+            <text class="label">实付</text>
+            <text class="value paid-value">¥{{ Number(orderInfo.paidAmount || orderInfo.paid_amount || 0).toFixed(2) }}</text>
+          </template>
+          <template v-if="Number(orderInfo.owedAmount || orderInfo.owed_amount || 0) > 0">
+            <text class="label" :class="{ 'paid-label': Number(orderInfo.paidAmount || orderInfo.paid_amount || 0) > 0 }">欠款</text>
+            <text class="value owed-value">¥{{ Number(orderInfo.owedAmount || orderInfo.owed_amount || 0).toFixed(2) }}</text>
+          </template>
+        </view>
+
+        <view class="info-row amount-row" v-if="detailMode === 'operation'">
           <u-icon name="rmb-circle" size="20" color="#86909C" />
           <text class="label">金额</text>
           <text class="value amount">¥{{ orderInfo.dealAmount || orderInfo.deal_amount || orderInfo.totalAmount || '0.00' }}</text>
+        </view>
+
+        <view class="info-row" v-if="detailMode !== 'operation'">
+          <u-icon name="checkbox-mark" size="20" color="#86909C" />
+          <text class="label">企业审核</text>
+          <text class="value">
+            <text class="audit-badge" :class="String(orderInfo.enterpriseAuditStatus ?? orderInfo.enterprise_audit_status ?? '0') === '1' ? 'passed' : 'pending'">
+              {{ String(orderInfo.enterpriseAuditStatus ?? orderInfo.enterprise_audit_status ?? '0') === '1' ? '已审核' : '未审核' }}
+            </text>
+          </text>
+        </view>
+        <view class="info-row" v-if="detailMode !== 'operation'">
+          <u-icon name="checkbox-mark" size="20" color="#86909C" />
+          <text class="label">财务审核</text>
+          <text class="value">
+            <text class="audit-badge" :class="String(orderInfo.financeAuditStatus ?? orderInfo.finance_audit_status ?? '0') === '1' ? 'passed' : 'pending'">
+              {{ String(orderInfo.financeAuditStatus ?? orderInfo.finance_audit_status ?? '0') === '1' ? '已审核' : '未审核' }}
+            </text>
+          </text>
         </view>
 
         <view class="info-row">
@@ -85,7 +128,18 @@
           <text class="value remark-text">{{ orderInfo.feedback }}</text>
         </view>
 
-        <view v-if="!detailMode && orderInfo.remark" class="info-row">
+        <view v-if="detailMode !== 'operation' && (orderInfo.customerFeedback || orderInfo.customer_feedback)" class="info-row">
+          <u-icon name="chat" size="20" color="#86909C" />
+          <text class="label">顾客反馈</text>
+          <text class="value remark-text">{{ orderInfo.customerFeedback || orderInfo.customer_feedback }}</text>
+        </view>
+
+        <view v-if="!detailMode || detailMode === 'order'" class="info-row" v-show="orderInfo.remark">
+          <u-icon name="edit-pen" size="20" color="#86909C" />
+          <text class="label">备注</text>
+          <text class="value remark-text">{{ orderInfo.remark }}</text>
+        </view>
+        <view v-else-if="detailMode === 'operation' && orderInfo.remark" class="info-row">
           <u-icon name="edit-pen" size="20" color="#86909C" />
           <text class="label">备注</text>
           <text class="value remark-text">{{ orderInfo.remark }}</text>
@@ -125,6 +179,18 @@
             </view>
           </view>
 
+          <view class="info-line payment-detail-line" v-if="parseItemPaymentDetails(item).length > 0">
+            <view class="info-left">
+              <text class="info-label">付款</text>
+            </view>
+            <view class="payment-detail-lines">
+              <view v-for="(d, di) in parseItemPaymentDetails(item)" :key="di" class="payment-detail-line-item">
+                <text class="pd-method">{{ getPaymentMethodName(d.method) }}</text>
+                <text class="pd-amount">¥{{ Number(d.amount || 0).toFixed(2) }}</text>
+              </view>
+            </view>
+          </view>
+
           <view class="info-line summary-line">
             <view class="info-left">
               <template v-if="getOwedAmount(item) > 0">
@@ -155,12 +221,14 @@
       </view>
     </view>
 
-    <view class="audit-section" v-if="canAudit && detailMode !== 'operation'">
+    <view class="audit-section" v-if="detailMode !== 'operation' && canAudit && !isRefundLocked()">
       <view class="section-title">审核操作</view>
       <view class="audit-btns">
-        <u-button v-if="(orderInfo.orderStatus || orderInfo.status) === '0' && checkPermi('business:order:enterpriseAudit')" type="primary" text="企业审核" @click="handleEnterpriseAudit"></u-button>
-        <u-button v-if="(orderInfo.orderStatus || orderInfo.status) === '1' && checkPermi('business:order:financeAudit')" type="success" text="财务审核" @click="handleFinanceAudit"></u-button>
-        <u-button v-if="(orderInfo.orderStatus || orderInfo.status) === '0' && checkPermi('business:order:cancel')" type="error" plain text="取消订单" @click="handleCancelOrder"></u-button>
+        <u-button v-if="fEnterpriseAudit() !== '1' && fFinanceAudit() !== '1' && checkPermi('business:order:enterpriseAudit')" type="primary" text="企业审核" @click="handleEnterpriseAudit"></u-button>
+        <u-button v-if="fEnterpriseAudit() === '1' && fFinanceAudit() !== '1' && checkPermi('business:order:enterpriseAudit')" type="warning" plain text="关闭企业审核" @click="handleEnterpriseAuditClose"></u-button>
+        <u-button v-if="fEnterpriseAudit() === '1' && fFinanceAudit() !== '1' && checkPermi('business:order:financeAudit')" type="success" text="财务审核" @click="handleFinanceAudit"></u-button>
+        <u-button v-if="fFinanceAudit() === '1' && fPrepStatus() !== '1' && checkPermi('business:order:financeAudit')" type="warning" plain text="关闭财务审核" @click="handleFinanceAuditClose"></u-button>
+        <u-button v-if="fOrderStatus() !== '4' && fOrderStatus() !== '5' && fEnterpriseAudit() !== '1' && fFinanceAudit() !== '1' && fPrepStatus() !== '1' && checkPermi('business:order:cancel')" type="error" plain text="取消订单" @click="handleCancelOrder"></u-button>
       </view>
     </view>
   </view>
@@ -175,6 +243,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { getSalesOrder, enterpriseAudit, financeAudit, cancelOrder } from '@/api/business/salesOrder'
 import { getOperationRecord } from '@/api/business/operationRecord'
+import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import { checkPermi } from '@/utils/permission'
 
 const orderInfo = ref({})
@@ -183,11 +252,23 @@ const orderId = ref(null)
 /** 详情模式：order-订单 / operation-操作记录 */
 const detailMode = ref('order')
 
-/** 是否可审核：订单状态为待审核或企业已审时可操作 */
+/** 是否可审核：订单未取消/未退款终结时展示审核操作区 */
 const canAudit = computed(() => {
-  const status = orderInfo.value.orderStatus || orderInfo.value.status
-  return status === '0' || status === '1'
+  const status = String(orderInfo.value.orderStatus ?? orderInfo.value.status ?? '')
+  return status !== '4' && status !== '5'
 })
+
+/* ===== 字段取值（兼容蛇形/驼峰） ===== */
+function fOrderStatus() { return String(orderInfo.value.order_status ?? orderInfo.value.orderStatus ?? orderInfo.value.status ?? '') }
+function fRefundStatus() { return String(orderInfo.value.refund_status ?? orderInfo.value.refundStatus ?? '0') }
+function fEnterpriseAudit() { return String(orderInfo.value.enterprise_audit_status ?? orderInfo.value.enterpriseAuditStatus ?? '0') }
+function fFinanceAudit() { return String(orderInfo.value.finance_audit_status ?? orderInfo.value.financeAuditStatus ?? '0') }
+function fPrepStatus() { return String(orderInfo.value.prep_status ?? orderInfo.value.prepStatus ?? '0') }
+
+/** 退单进行中或订单已退款终结时锁定审核/取消 */
+function isRefundLocked() {
+  return ['1', '2'].includes(fRefundStatus()) || fOrderStatus() === '5'
+}
 
 const satisfactionValue = ref(0)
 
@@ -209,6 +290,11 @@ function getStatusText() {
     const typeMap = { '0': '持卡操作', '1': '体验操作' }
     return typeMap[String(opType)] || '操作'
   }
+  // 退单状态优先展示（对齐 Web 端）
+  const rs = fRefundStatus()
+  if (rs === '1') return '退单申请中'
+  if (rs === '2') return '退单审核中'
+  if (fOrderStatus() === '5') return `已退款 ¥${Number(orderInfo.value.refund_amount ?? orderInfo.value.refundAmount ?? 0).toFixed(2)}`
   return getOrderStatusName(orderInfo.value.orderStatus || orderInfo.value.status)
 }
 
@@ -217,6 +303,9 @@ function getStatusClass() {
     const opType = orderInfo.value.operationType || orderInfo.value.operation_type
     return String(opType) === '1' ? '4' : '1'
   }
+  const rs = fRefundStatus()
+  if (rs === '1' || rs === '2') return 'refund'
+  if (fOrderStatus() === '5') return '4'
   return String(orderInfo.value.orderStatus || orderInfo.value.status || '0')
 }
 
@@ -252,11 +341,34 @@ function getDisplayPaidAmount(item) {
   return paid.toFixed(2)
 }
 
+/** 付款方式名称：统一从字典 biz_payment_method 加载 */
+const { loadPaymentMethods, getPaymentMethodName: dictPaymentMethodName } = usePaymentMethod()
 function getItemPaymentMethod(item) {
   const method = item.paymentMethod || item.payment_method
   if (!method) return ''
-  const map = { cash: '现金', card: '耗卡', gift: '赠送' }
-  return map[method] || ''
+  return dictPaymentMethodName(method)
+}
+
+/** 付款方式编码映射为中文名称（含明细行使用） */
+function getPaymentMethodName(method) {
+  return dictPaymentMethodName(method) || '-'
+}
+
+/** 解析品项付款明细（JSON字符串或回退单方式，对齐 Web parsePaymentDetails） */
+function parseItemPaymentDetails(item) {
+  const raw = item.paymentDetails || item.payment_details
+  if (raw) {
+    try {
+      const arr = typeof raw === 'string' ? JSON.parse(raw) : raw
+      if (Array.isArray(arr) && arr.length > 0) {
+        return arr.map(d => ({ method: d.method, amount: parseFloat(d.amount) || 0 }))
+      }
+    } catch (e) { /* 解析失败走兜底 */ }
+  }
+  const method = item.paymentMethod || item.payment_method
+  if (!method) return []
+  const paid = parseFloat(item.paidAmount ?? item.paid_amount) || 0
+  return [{ method, amount: paid }]
 }
 
 function getItemPaymentTagType(item) {
@@ -341,12 +453,32 @@ async function handleEnterpriseAudit() {
   }})
 }
 
+/** 关闭企业审核（回退至未审核） */
+async function handleEnterpriseAuditClose() {
+  uni.showModal({ title: '提示', content: '确认关闭企业审核？关闭后订单回退至未审核状态。', success: async (res) => {
+    if (res.confirm) {
+      try { await enterpriseAudit(orderId.value, 'close'); uni.showToast({ title: '已关闭企业审核', icon: 'success' }); loadDetail() }
+      catch (e) { console.error('关闭企业审核失败:', e) }
+    }
+  }})
+}
+
 /** 财务审核，弹出确认框后调用财务审核接口，成功后刷新详情 */
 async function handleFinanceAudit() {
   uni.showModal({ title: '提示', content: '确认财务审核通过?', success: async (res) => {
     if (res.confirm) {
       try { await financeAudit(orderId.value); uni.showToast({ title: '审核成功', icon: 'success' }); loadDetail() }
       catch (e) { console.error('审核失败:', e) }
+    }
+  }})
+}
+
+/** 关闭财务审核（回退至企业已审） */
+async function handleFinanceAuditClose() {
+  uni.showModal({ title: '提示', content: '确认关闭财务审核？关闭后订单回退至企业已审状态。', success: async (res) => {
+    if (res.confirm) {
+      try { await financeAudit(orderId.value, 'close'); uni.showToast({ title: '已关闭财务审核', icon: 'success' }); loadDetail() }
+      catch (e) { console.error('关闭财务审核失败:', e) }
     }
   }})
 }
@@ -365,6 +497,7 @@ onMounted(() => {
   const options = pages[pages.length - 1].options || {}
   orderId.value = options.id ? parseInt(options.id) : null
   detailMode.value = options.type || 'order'
+  loadPaymentMethods()
 
   uni.setNavigationBarTitle({
     title: detailMode.value === 'operation' ? '操作详情' : '订单详情'
@@ -421,7 +554,30 @@ page { background-color: #F5F7FA; }
   &.status-1 { background: #E8F0FE; color: #3D6DF7; }
   &.status-2 { background: #E8FFEA; color: #00B42A; }
   &.status-4 { background: #F2F3F5; color: #86909C; }
+  &.status-refund { background: #FFF7E8; color: #FF7D00; }
 }
+
+/* 审核状态徽标 */
+.audit-badge {
+  padding: 4rpx 16rpx;
+  border-radius: 6rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+  &.passed { background: #E8FFEA; color: #00B42A; }
+  &.pending { background: #FFF7E8; color: #FF7D00; }
+}
+
+/* 金额行内的实付/欠款 */
+.paid-label { margin-left: 16rpx; }
+.paid-value { color: #00B42A !important; }
+.owed-value { color: #F53F3F !important; }
+
+/* 品项付款明细行 */
+.payment-detail-line { align-items: flex-start; }
+.payment-detail-lines { flex: 1; display: flex; flex-direction: column; gap: 6rpx; }
+.payment-detail-line-item { display: flex; align-items: center; justify-content: flex-end; gap: 12rpx; }
+.pd-method { font-size: 22rpx; color: #FF7D00; background: #FFF7E8; border-radius: 16rpx; padding: 2rpx 14rpx; }
+.pd-amount { font-size: 24rpx; color: #1D2129; font-weight: 500; }
 
 .info-body {
   display: flex;
@@ -447,6 +603,14 @@ page { background-color: #F5F7FA; }
   &.amount-row {
     margin-top: 4rpx;
     padding-top: 8rpx;
+  }
+
+  /* 实付/欠款行：金额自然排布不被 flex:1 拉伸挤压 */
+  &.pay-row {
+    .value {
+      flex: none;
+      font-weight: 600;
+    }
   }
 
   &.photo-row {

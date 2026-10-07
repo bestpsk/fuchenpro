@@ -145,7 +145,7 @@
 
           <!-- 姓名 -->
           <view class="form-item">
-            <view class="form-label">姓名 <text class="required">*</text></view>
+            <view class="form-label"><text class="required">*</text>姓名</view>
             <input
               class="form-input"
               type="text"
@@ -759,7 +759,7 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 
   .required {
     color: #F53F3F;
-    margin-left: 4rpx;
+    margin-right: 4rpx;
   }
 }
 

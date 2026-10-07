@@ -372,6 +372,7 @@ import { listOperation, addOperation } from '@/api/business/operationRecord'
 import { getOwedPackages } from '@/api/business/repayment'
 import { listEmployeeConfig } from '@/api/business/employeeConfig'
 import { useUserStore } from '@/store/modules/user'
+import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import upload from '@/utils/upload'
 import { useScrollHeight } from '@/utils/useScrollHeight'
 import { checkPermi } from '@/utils/permission'
@@ -788,9 +789,10 @@ async function loadOwedPackages() {
   }
 }
 
+/** 付款方式名称：统一从字典 biz_payment_method 加载 */
+const { loadPaymentMethods, getPaymentMethodName: dictPaymentMethodName } = usePaymentMethod()
 function getPaymentMethodName(method) {
-  const map = { cash: '现金', card: '耗卡', gift: '赠送' }
-  return map[method] || method || ''
+  return dictPaymentMethodName(method) || ''
 }
 
 const pages = getCurrentPages()
@@ -804,6 +806,7 @@ enterpriseName.value = decodeURIComponent(options.enterpriseName || '')
 uni.setNavigationBarTitle({ title: '选择操作项目' })
 
 loadPackages()
+loadPaymentMethods()
 </script>
 
 <style lang="scss" scoped>

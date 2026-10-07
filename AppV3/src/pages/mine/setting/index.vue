@@ -52,6 +52,18 @@
         </view>
       </view>
       <!-- #endif -->
+      <!-- 一键下线（仅 system:config:edit 权限可见，系统维护时使用） -->
+      <view class="list-cell list-cell-arrow" v-if="checkPermi('system:config:edit')" @click="handleOffline">
+        <view class="menu-item-box">
+          <view class="setting-icon" style="background-color: #FDEDED">
+            <u-icon name="error-circle" size="18" color="#F53F3F" />
+          </view>
+          <view class="menu-item-content">
+            <text>一键下线</text>
+            <text class="menu-item-desc">系统维护时使用</text>
+          </view>
+        </view>
+      </view>
     </view>
     <view class="item-box" @click="handleLogout">
       <text>退出登录</text>
@@ -76,6 +88,8 @@ import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store/modules/user'
 import { useMenuStore } from '@/store/modules/menu'
 import { getConfigKey, getWelcomeSlogan, setWelcomeSlogan } from '@/api/system/config'
+import { takeOffline } from '@/api/system/offline'
+import { checkPermi } from '@/utils/permission'
 import { useFullscreen } from '@/utils/fullscreen'
 
 const userStore = useUserStore()
@@ -192,6 +206,28 @@ function cleanCache() {
 
 function handleFullscreen() {
   toggleFullscreen()
+}
+
+/**
+ * 一键下线（仅 system:config:edit 权限可见）
+ * 二次确认后调用下线接口，成功后本App后续业务请求将被引导至伪装离线页，
+ * 恢复需通过部署配置中的后门链接（携带密钥）
+ */
+function handleOffline() {
+  uni.showModal({
+    title: '一键下线',
+    content: '下线后所有用户将无法访问系统，需通过后门链接恢复，确认下线？',
+    confirmColor: '#F53F3F',
+    success: function (res) {
+      if (res.confirm) {
+        takeOffline().then(() => {
+          uni.showToast({ title: '系统已下线，其他进程最迟60秒内生效', icon: 'none', duration: 3000 })
+        }).catch(() => {
+          uni.showToast({ title: '下线失败，请重试', icon: 'none' })
+        })
+      }
+    }
+  })
 }
 
 function handleLogout() {

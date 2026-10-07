@@ -27,6 +27,9 @@
               <el-option label="2星及以上" value="2" />
               <el-option label="1星及以上" value="1" />
             </el-select>
+            <el-select v-model="filterTags" placeholder="客户标签" multiple clearable collapse-tags collapse-tags-tooltip style="flex: 1; min-width: 120px" @change="loadCustomerList">
+              <el-option v-for="dict in biz_customer_tag" :key="dict.value" :label="dict.label" :value="dict.value" />
+            </el-select>
             <el-button v-if="currentEnterpriseId && storeOptions.length === 0" type="primary" plain icon="Plus" @click="handleQuickAddStore" v-hasPermi="['business:store:add']">创建门店</el-button>
           </div>
         </el-col>
@@ -87,9 +90,13 @@
           <el-tabs v-model="activeTab">
             <el-tab-pane label="开单" name="order">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px">
-                <div style="display: flex; align-items: center">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
                   <span class="stat-label">套餐名称</span>
-                  <el-input v-model="orderPackageName" placeholder="请输入套餐名称" clearable style="width: 240px; margin-left: 8px" />
+                  <el-input v-model="orderPackageName" placeholder="请输入套餐名称" clearable style="width: 240px" />
+                  <span class="stat-label">开单时间</span>
+                  <el-date-picker v-model="orderTime" type="datetime" placeholder="选择开单时间" value-format="YYYY-MM-DD HH:mm:ss" style="width: 200px" :disabled="!allowTimeModify" />
+                  <span class="stat-label">门店成交人</span>
+                  <el-input v-model="orderStoreDealer" placeholder="请输入门店成交人" clearable style="width: 200px" />
                 </div>
                 <el-button v-if="canAddOrderItem" type="primary" plain icon="Plus" @click="addOrderItemRow" v-hasPermi="['business:sales:add']">添加品项</el-button>
               </div>
@@ -104,36 +111,48 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="付款方式" min-width="120">
+                <el-table-column label="次数" min-width="80">
                   <template #default="scope">
-                    <el-select v-model="scope.row.paymentMethod" @change="onItemPaymentMethodChange(scope.$index)" style="width: 100%">
-                      <el-option v-for="dict in biz_payment_method" :key="dict.value" :label="dict.label" :value="dict.value" />
-                    </el-select>
+                    <el-input-number v-model="scope.row.quantity" :min="1" :disabled="!packageQuantityEditable" controls-position="right" style="width: 100%" @change="onQuantityChange(scope.$index)" />
                   </template>
                 </el-table-column>
-                <el-table-column label="次数" min-width="100">
+                <el-table-column label="单次价" min-width="90" align="center">
                   <template #default="scope">
-                    <el-input-number v-model="scope.row.quantity" :min="1" :disabled="!packageQuantityEditable" controls-position="right"  style="width: 100%" />
+                    <span style="font-size: 14px">{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="成交金额" min-width="140">
+                <el-table-column label="成交金额" min-width="110">
                   <template #default="scope">
-                    <el-input-number v-model="scope.row.dealAmount" :min="0" :precision="2" controls-position="right" style="width: 100%" :disabled="!packageDealAmountEditable || scope.row.paymentMethod === 'gift'" />
+                    <el-input-number v-model="scope.row.dealAmount" :min="0" :precision="2" controls-position="right" style="width: 100%" :disabled="!packageDealAmountEditable || scope.row.paymentMethod === 'gift'" @change="onDealAmountChange(scope.$index)" />
                   </template>
                 </el-table-column>
-                <el-table-column label="单次价" min-width="100" align="center">
+                <el-table-column label="付款方式" min-width="260">
                   <template #default="scope">
-                    <span>{{ scope.row.quantity > 0 ? (scope.row.dealAmount / scope.row.quantity).toFixed(2) : '0.00' }}</span>
+                    <div class="payment-details-cell">
+                      <div v-for="(detail, dIdx) in scope.row.paymentDetails" :key="dIdx" class="payment-detail-row">
+                        <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; min-width: 40px; text-align: center">{{ getPaymentMethodName(detail.method) }}</el-tag>
+                        <el-input-number v-model="detail.amount" :min="0" :precision="2" :controls="false" placeholder="金额" style="width: 130px" @change="onPaymentDetailChange(scope.$index)" />
+                        <el-button link type="danger" icon="Delete" @click="scope.row.paymentDetails.splice(dIdx, 1); onPaymentDetailChange(scope.$index)" v-if="scope.row.paymentDetails.length > 1" />
+                        <el-dropdown v-if="dIdx === scope.row.paymentDetails.length - 1 && getAvailableMethods(scope.row).length > 0" trigger="click" @command="(m) => addPaymentMethod(scope.$index, m)">
+                          <el-button link type="primary" icon="Plus">添加</el-button>
+                          <template #dropdown>
+                            <el-dropdown-menu>
+                              <el-dropdown-item v-for="m in getAvailableMethods(scope.row)" :key="m.value" :command="m.value">{{ m.label }}</el-dropdown-item>
+                            </el-dropdown-menu>
+                          </template>
+                        </el-dropdown>
+                      </div>
+                    </div>
                   </template>
                 </el-table-column>
-                <el-table-column label="实付金额" min-width="140">
+                <el-table-column label="实付" min-width="90" align="right">
                   <template #default="scope">
-                    <el-input-number v-model="scope.row.paidAmount" :min="0" :precision="2" controls-position="right" style="width: 100%" :disabled="!packagePaidAmountEditable || scope.row.paymentMethod === 'gift'" />
+                    <span style="color: #67c23a; font-weight: 500; font-size: 14px">{{ getDetailPaidAmount(scope.row).toFixed(2) }}</span>
                   </template>
                 </el-table-column>
-                <el-table-column label="欠款金额" min-width="100" align="center">
+                <el-table-column label="欠款" min-width="90" align="right" v-if="allowOwed">
                   <template #default="scope">
-                    <span>{{ (scope.row.dealAmount - scope.row.paidAmount).toFixed(2) }}</span>
+                    <span :style="{color: getDetailOwedAmount(scope.row) > 0 ? '#f56c6c' : '#909399', fontWeight: getDetailOwedAmount(scope.row) > 0 ? 600 : 400, fontSize: '14px'}">{{ getDetailOwedAmount(scope.row).toFixed(2) }}</span>
                   </template>
                 </el-table-column>
                 <el-table-column label="操作" width="65" align="center">
@@ -142,10 +161,6 @@
                   </template>
                 </el-table-column>
               </el-table>
-              <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px">
-                <span class="stat-label" style="font-size:13px; white-space:nowrap">门店成交人</span>
-                <el-input v-model="orderStoreDealer" placeholder="请输入门店成交人" clearable style="flex:1" size="small" />
-              </div>
               <div style="margin-top: 12px; background: var(--el-fill-color-lighter); padding: 12px; border-radius: 4px">
                 <div style="margin-bottom: 6px; font-size:13px">备注</div>
                 <el-input v-model="orderCustomerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈..." size="small" />
@@ -153,7 +168,7 @@
               <el-row style="margin-top: 12px; text-align: right; background: var(--el-fill-color-lighter); padding: 10px 16px; border-radius: 4px">
                 <el-col :span="24">
                   <span style="margin-right: 12px">合计: <b style="color: #409eff">{{ totalDealAmount }}</b> 元</span>
-                  <el-button type="primary" @click="submitOrder" v-hasPermi="['business:sales:add']">提交订单</el-button>
+                  <el-button type="primary" :loading="orderSubmitting" @click="submitOrder" v-hasPermi="['business:sales:add']">提交订单</el-button>
                 </el-col>
               </el-row>
             </el-tab-pane>
@@ -261,7 +276,7 @@
                     <el-input v-model="operationForm.remark" type="textarea" :rows="2" />
                   </el-form-item>
                   <el-form-item style="text-align: right">
-                    <el-button type="primary" @click="submitOperation('0')" v-hasPermi="['business:sales:operation']">提交持卡操作</el-button>
+                    <el-button type="primary" :loading="operationSubmitting" @click="submitOperation('0')" v-hasPermi="['business:sales:operation']">提交持卡操作</el-button>
                   </el-form-item>
                 </el-form>
               </el-drawer>
@@ -325,7 +340,7 @@
                     <el-input v-model="trialForm.remark" type="textarea" :rows="2" />
                   </el-form-item>
                   <el-form-item>
-                    <el-button type="warning" @click="submitOperation('1')" v-hasPermi="['business:sales:operation']">提交体验操作</el-button>
+                    <el-button type="warning" :loading="operationSubmitting" @click="submitOperation('1')" v-hasPermi="['business:sales:operation']">提交体验操作</el-button>
                     <el-button @click="trialDrawerVisible = false">取消</el-button>
                   </el-form-item>
                 </el-form>
@@ -393,9 +408,10 @@
                   <el-table-column label="操作人" prop="creatorUserName" min-width="100" />
                   <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip />
                   <el-table-column label="创建时间" prop="createTime" min-width="160" />
-                  <el-table-column label="操作" width="80" align="center" fixed="right">
+                  <el-table-column label="操作" width="140" align="center" fixed="right">
                     <template #default="scope">
                       <el-button v-if="scope.row.status === '0'" v-hasPermi="['business:sales:repaymentAudit']" type="success" size="small" link @click="handleAuditRepayment(scope.row.repaymentId)">审核</el-button>
+                      <el-button v-if="scope.row.status === '0'" v-hasPermi="['business:sales:repaymentCancel']" type="danger" size="small" link @click="handleCancelRepayment(scope.row)">取消</el-button>
                     </template>
                   </el-table-column>
                 </el-table>
@@ -741,7 +757,7 @@ import { searchCustomer, addCustomer, updateCustomer, getCustomer, uploadCustome
 import { addSalesOrder, listSalesOrder } from "@/api/business/salesOrder"
 import { getPackageByCustomer } from "@/api/business/customerPackage"
 import { addOperation, listOperation } from "@/api/business/operationRecord"
-import { getOwedPackages, addRepayment, listRepayment, auditRepayment } from "@/api/business/repayment"
+import { getOwedPackages, addRepayment, listRepayment, auditRepayment, cancelRepayment } from "@/api/business/repayment"
 import { listArchive, addArchive, deleteArchive } from "@/api/business/customerArchive"
 import { searchCardItem } from "@/api/business/cardItem"
 import { listUser } from "@/api/system/user"
@@ -759,6 +775,10 @@ const currentCustomer = ref(null)
 const activeTab = ref('order')
 const customerKeyword = ref('')
 const filterSatisfaction = ref(null)
+const filterTags = ref([])
+const orderTime = ref('')
+const allowOwed = ref(true)
+const allowTimeModify = ref(true)
 const showTrialForm = ref(false)
 const operationDrawerVisible = ref(false)
 const trialDrawerVisible = ref(false)
@@ -808,6 +828,8 @@ const owedPackageList = ref([])
 const repaymentRecordList = ref([])
 const repayDialogVisible = ref(false)
 const repaySubmitting = ref(false)
+const orderSubmitting = ref(false)
+const operationSubmitting = ref(false)
 const repayForm = ref({
   packageId: null, packageNo: '', packageName: '',
   orderId: null, orderNo: '', owedAmount: 0,
@@ -859,20 +881,28 @@ onMounted(() => {
   operationForm.value.operatorUserId = userStore.id
   operationForm.value.operatorUserName = userStore.nickName || ''
   loadSalesConfig()
+  // 设置默认开单时间为当前时间
+  const now = new Date()
+  const pad = (n) => String(n).padStart(2, '0')
+  orderTime.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
 })
 
 async function loadSalesConfig() {
   try {
-    const [qtyRes, dealRes, paidRes] = await Promise.all([
+    const [qtyRes, dealRes, paidRes, owedRes, timeRes] = await Promise.all([
       getConfigKey('biz.sales.packageQuantityEditable'),
       getConfigKey('biz.sales.packageDealAmountEditable'),
-      getConfigKey('biz.sales.packagePaidAmountEditable')
+      getConfigKey('biz.sales.packagePaidAmountEditable'),
+      getConfigKey('biz.sales.allowOwed'),
+      getConfigKey('biz.sales.allowTimeModify')
     ])
     packageQuantityEditable.value = qtyRes.data !== 'false'
     packageDealAmountEditable.value = dealRes.data !== 'false'
     packagePaidAmountEditable.value = paidRes.data !== 'false'
+    allowOwed.value = owedRes.data !== 'false'
+    allowTimeModify.value = timeRes.data !== 'false'
   } catch (e) {
-    // 读取失败时使用默认值（全部可编辑）
+    // 读取失败时使用默认值（全部可编辑，允许欠款）
   }
 }
 
@@ -930,7 +960,8 @@ function handleStoreChange() {
 }
 
 function loadCustomerList() {
-  searchCustomer(customerKeyword.value, currentEnterpriseId.value, currentStoreId.value, '', filterSatisfaction.value).then(res => {
+  const tagStr = filterTags.value && filterTags.value.length > 0 ? filterTags.value.join(',') : ''
+  searchCustomer(customerKeyword.value, currentEnterpriseId.value, currentStoreId.value, '', filterSatisfaction.value, tagStr).then(res => {
     customerList.value = res.data || []
   })
 }
@@ -959,8 +990,27 @@ function handleSelectCustomer(item) {
 
 function addOrderItemRow() {
   orderItems.value.push({
-    cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paidAmount: 0, paymentMethod: 'cash'
+    cardItemId: null, productName: '', quantity: 1, dealAmount: 0, unitPrice: 0,
+    paymentMethod: 'cash', paymentDetails: [{ method: 'cash', amount: 0 }]
   })
+}
+
+function onPaymentDetailChange(index) {
+  const item = orderItems.value[index]
+  const paid = getDetailPaidAmount(item)
+  if (!allowOwed.value && item.dealAmount > paid) {
+    if (item.paymentDetails.length > 0) {
+      item.paymentDetails[0].amount = (parseFloat(item.paymentDetails[0].amount) || 0) + (item.dealAmount - paid)
+    }
+  }
+}
+
+function getDetailPaidAmount(item) {
+  return (item.paymentDetails || []).reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0)
+}
+
+function getDetailOwedAmount(item) {
+  return (parseFloat(item.dealAmount) || 0) - getDetailPaidAmount(item)
 }
 
 function handleCardItemFocus() {
@@ -985,6 +1035,8 @@ function onCardItemSelect(index, cardItemId) {
     item.productName = ''
     item.quantity = 1
     item.dealAmount = 0
+    item.unitPrice = 0
+    item.paymentDetails = [{ method: 'cash', amount: 0 }]
     return
   }
   const cardItem = cardItemOptions.value.find(c => c.cardItemId === cardItemId)
@@ -992,22 +1044,36 @@ function onCardItemSelect(index, cardItemId) {
     item.cardItemId = cardItemId
     item.productName = cardItem.cardItemName
     item.quantity = cardItem.defaultQuantity || 1
-    item.dealAmount = cardItem.suggestedPrice || 0
-    item.paidAmount = item.dealAmount
+    item.dealAmount = parseFloat(cardItem.suggestedPrice) || 0
+    // 计算单次价 = 成交金额 / 次数
+    item.unitPrice = item.quantity > 0 ? Math.round(item.dealAmount / item.quantity * 100) / 100 : 0
+    // 同步默认现金付款金额
+    if (item.paymentDetails.length > 0) {
+      item.paymentDetails[0].amount = item.dealAmount
+    } else {
+      item.paymentDetails = [{ method: 'cash', amount: item.dealAmount }]
+    }
   }
 }
 
 function onItemPaymentMethodChange(index) {
   if (orderItems.value[index].paymentMethod === 'gift') {
     orderItems.value[index].dealAmount = 0
-    orderItems.value[index].paidAmount = 0
+    orderItems.value[index].paymentDetails = [{ method: 'gift', amount: 0 }]
   }
 }
 
 function submitOrder() {
+  if (orderSubmitting.value) return
   if (orderItems.value.length === 0) return proxy.$modal.msgWarning('请添加品项')
   const hasEmpty = orderItems.value.some(i => !i.productName)
   if (hasEmpty) return proxy.$modal.msgWarning('请选择品项')
+
+  // 欠款校验
+  if (!allowOwed.value) {
+    const hasOwed = orderItems.value.some(i => getDetailOwedAmount(i) > 0.01)
+    if (hasOwed) return proxy.$modal.msgWarning('系统配置不允许欠款，请检查实付金额')
+  }
 
   const ent = enterpriseOptions.value.find(e => e.enterpriseId === currentEnterpriseId.value)
   const store = storeOptions.value.find(s => s.storeId === currentStoreId.value)
@@ -1022,19 +1088,34 @@ function submitOrder() {
     packageName: orderPackageName.value,
     storeDealer: orderStoreDealer.value,
     customerFeedback: orderCustomerFeedback.value,
+    orderTime: orderTime.value || '',
     remark: '',
-    items: orderItems.value
+    items: orderItems.value.map(i => ({
+      cardItemId: i.cardItemId,
+      productName: i.productName,
+      quantity: parseInt(i.quantity) || 1,
+      dealAmount: parseFloat(i.dealAmount) || 0,
+      paidAmount: getDetailPaidAmount(i),
+      paymentMethod: i.paymentDetails[0]?.method || 'cash',
+      paymentDetails: i.paymentDetails.filter(d => parseFloat(d.amount) > 0)
+    }))
   }
+  orderSubmitting.value = true
   addSalesOrder(data).then(() => {
     proxy.$modal.msgSuccess('开单成功')
     orderItems.value = []
     orderCustomerFeedback.value = ''
     orderStoreDealer.value = ''
     orderPackageName.value = ''
+    orderTime.value = ''
     loadPackageList()
     loadOrderRecords()
     loadCustomerList()
     loadArchiveList()
+  }).catch(() => {
+    proxy.$modal.msgError('开单失败，请重试')
+  }).finally(() => {
+    orderSubmitting.value = false
   })
 }
 
@@ -1068,9 +1149,6 @@ function handleOperationItemSelect(selection, pkg) {
   selectedOperationItems.value = [...existingItems, ...newItems]
   showTrialForm.value = false
   trialDrawerVisible.value = false
-  if (selectedOperationItems.value.length > 0) {
-    operationDrawerVisible.value = true
-  }
 }
 
 function calcItemConsumeAmount(index) {
@@ -1105,12 +1183,14 @@ function handleTrialOperatorChange(userId) {
 }
 
 function submitOperation(operationType) {
+  if (operationSubmitting.value) return
   const ent = enterpriseOptions.value.find(e => e.enterpriseId === currentEnterpriseId.value)
   const store = storeOptions.value.find(s => s.storeId === currentStoreId.value)
 
   if (operationType === '0') {
     if (selectedOperationItems.value.length === 0) return proxy.$modal.msgWarning('请选择操作品项')
 
+    operationSubmitting.value = true
     const batchId = 'OB' + new Date().toISOString().replace(/[-T:.Z]/g, '').substring(0, 14) + String(Math.floor(Math.random() * 10000)).padStart(4, '0')
     const promises = selectedOperationItems.value.map(item => {
       const data = {
@@ -1145,6 +1225,10 @@ function submitOperation(operationType) {
       loadPackageList()
       loadOperationRecords()
       loadArchiveList()
+    }).catch(() => {
+      proxy.$modal.msgError('持卡操作提交失败，请重试')
+    }).finally(() => {
+      operationSubmitting.value = false
     })
   } else {
     if (!trialForm.value.productName) return proxy.$modal.msgWarning('请输入操作项目')
@@ -1167,12 +1251,17 @@ function submitOperation(operationType) {
       storeId: currentStoreId.value,
       remark: trialForm.value.remark
     }
+    operationSubmitting.value = true
     addOperation(data).then(() => {
       proxy.$modal.msgSuccess('体验操作提交成功')
       showTrialForm.value = false
       trialDrawerVisible.value = false
       loadOperationRecords()
       loadArchiveList()
+    }).catch(() => {
+      proxy.$modal.msgError('体验操作提交失败，请重试')
+    }).finally(() => {
+      operationSubmitting.value = false
     })
   }
 }
@@ -1312,9 +1401,56 @@ function handleAuditRepayment(repaymentId) {
   }).catch(() => {})
 }
 
+function handleCancelRepayment(row) {
+  proxy.$modal.confirm('确认取消该还款记录？取消后不可恢复。').then(() => {
+    cancelRepayment(row.repaymentId).then(() => {
+      proxy.$modal.msgSuccess('取消成功')
+      loadOwedPackages()
+      loadRepaymentRecords()
+      loadPackageList()
+    })
+  }).catch(() => {})
+}
+
 function getPaymentMethodName(method) {
-  const map = { cash: '现金', wechat: '微信', alipay: '支付宝', bank: '银行卡' }
+  const map = { cash: '现金', card: '耗卡', gift: '赠送' }
   return map[method] || method || '-'
+}
+
+function getPaymentMethodTagType(method) {
+  const map = { cash: 'warning', card: 'success', gift: 'info' }
+  return map[method] || 'info'
+}
+
+function getAvailableMethods(item) {
+  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
+  return (biz_payment_method.value || []).filter(m => !selectedMethods.includes(m.value))
+}
+
+function addPaymentMethod(index, method) {
+  orderItems.value[index].paymentDetails.push({ method, amount: 0 })
+}
+
+function onDealAmountChange(index) {
+  const item = orderItems.value[index]
+  // 成交金额变更时，反向计算单次价 = 成交金额 / 次数
+  const qty = parseInt(item.quantity) || 1
+  item.unitPrice = Math.round((parseFloat(item.dealAmount) || 0) / qty * 100) / 100
+  // 同步默认现金付款金额（仅单现金付款方式时）
+  if (item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+    item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+  }
+}
+
+function onQuantityChange(index) {
+  const item = orderItems.value[index]
+  // 次数变更时，成交金额 = 单次价 × 次数
+  const qty = parseInt(item.quantity) || 1
+  item.dealAmount = Math.round((parseFloat(item.unitPrice) || 0) * qty * 100) / 100
+  // 同步默认现金付款金额（仅单现金付款方式时）
+  if (item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+    item.paymentDetails[0].amount = item.dealAmount
+  }
 }
 
 function getRepaymentStatusName(status) {
@@ -1592,7 +1728,28 @@ function submitQuickStore() {
   display: flex;
   align-items: center;
   gap: 4px;
-  flex-shrink: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+.customer-tags :deep(> div) {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 4px;
+  max-width: 100%;
+}
+.payment-details-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.payment-detail-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
 }
 .customer-tags :deep(.el-tag) {
   border-radius: 10px;

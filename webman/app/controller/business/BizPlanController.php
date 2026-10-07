@@ -68,6 +68,29 @@ class BizPlanController
         return AjaxResult::success($result, '新增成功');
     }
 
+    // 剩余额度处理：退款完结（记录退款金额=剩余额度×折扣率）/ 核销完结
+    public function handleRemaining(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:edit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $planId = intval($request->post('planId', 0));
+        $action = (string) $request->post('action', '');
+        $remark = (string) $request->post('remark', '');
+        if ($planId <= 0) {
+            return AjaxResult::error('参数错误');
+        }
+        try {
+            $result = $this->planService->handleRemaining($planId, $action, $remark, $request->loginUser);
+            $msg = $action === 'REFUND'
+                ? '退款完结成功，退款金额' . $result['refund_amount'] . '元'
+                : '核销完结成功，剩余额度已作废';
+            return AjaxResult::success($result, $msg);
+        } catch (\Exception $e) {
+            return AjaxResult::error($e->getMessage());
+        }
+    }
+
     // 修改方案信息，已审核的方案不可修改
     public function edit(Request $request)
     {

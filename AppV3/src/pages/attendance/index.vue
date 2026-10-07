@@ -39,14 +39,14 @@
             <u-icon name="navigation" size="12" color="#52c41a" />
             距考勤点{{ formatDistance(distanceToWorkplace) }}
           </text>
-          <text class="loc-distance" v-if="clockType === '0' && userRule && userRule.work_start_time" style="color: #86909C;">
-            {{ userRule.work_start_time?.substring(0,5) }}-{{ userRule.work_end_time?.substring(0,5) }}
+          <text class="loc-distance" v-if="clockType === '0' && userRule && userRule.workStartTime" style="color: #86909C;">
+            {{ userRule.workStartTime?.substring(0,5) }}-{{ userRule.workEndTime?.substring(0,5) }}
           </text>
-          <text class="loc-distance loc-outside-hint" v-if="clockType === '1' && userRule && userRule.work_mode === '1'">
+          <text class="loc-distance loc-outside-hint" v-if="clockType === '1' && userRule && userRule.workMode === '1'">
             <u-icon name="clock" size="12" color="#3D6DF7" />
-            需工作{{ userRule.required_work_hours }}小时
+            需工作{{ userRule.requiredWorkHours }}小时
           </text>
-          <text class="loc-distance loc-outside-hint" v-if="clockType === '1' && (!userRule || userRule.work_mode !== '1')">
+          <text class="loc-distance loc-outside-hint" v-if="clockType === '1' && (!userRule || userRule.workMode !== '1')">
             <u-icon name="checkmark-circle" size="12" color="#3D6DF7" />
             已获取当前位置
           </text>
@@ -129,7 +129,7 @@
       
       <view class="clock-count-info">
         <text>已打卡 {{ todayRecord.clockCount || 0 }} 次</text>
-        <text v-if="userRule && userRule.work_mode === '1' && todayRecord.clockInTime && todayRecord.clockOutTime" style="margin-left: 16rpx; color: #3D6DF7;">
+        <text v-if="userRule && userRule.workMode === '1' && todayRecord.clockInTime && todayRecord.clockOutTime" style="margin-left: 16rpx; color: #3D6DF7;">
           工时 {{ calcWorkHours(todayRecord) }}小时
         </text>
       </view>
@@ -445,11 +445,11 @@ function handleLocationSuccess(lat, lng) {
   locationLoading.value = false
   locationError.value = false
 
-  if (userRule.value && userRule.value.work_latitude && userRule.value.work_longitude) {
+  if (userRule.value && userRule.value.workLatitude && userRule.value.workLongitude) {
     distanceToWorkplace.value = calculateDistance(
       lat, lng,
-      userRule.value.work_latitude,
-      userRule.value.work_longitude
+      userRule.value.workLatitude,
+      userRule.value.workLongitude
     )
   } else {
     distanceToWorkplace.value = null

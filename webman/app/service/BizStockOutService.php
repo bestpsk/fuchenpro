@@ -23,6 +23,14 @@ class BizStockOutService
         if (!empty($params['stock_out_no'])) {
             $query->where('stock_out_no', 'like', '%' . $params['stock_out_no'] . '%');
         }
+        // 关键字搜索：出库单号 或 企业名称（AppV3 列表搜索框）
+        if (!empty($params['keyword'])) {
+            $keyword = $params['keyword'];
+            $query->where(function ($q) use ($keyword) {
+                $q->where('stock_out_no', 'like', '%' . $keyword . '%')
+                    ->orWhere('enterprise_name', 'like', '%' . $keyword . '%');
+            });
+        }
         if (isset($params['stock_out_type']) && $params['stock_out_type'] !== '') {
             $query->where('stock_out_type', $params['stock_out_type']);
         }
@@ -99,6 +107,8 @@ class BizStockOutService
             $stockOut->items = array_map(function ($item) {
                 return [
                     'itemId' => $item['item_id'] ?? null,
+                    'prepareItemId' => $item['prepare_item_id'] ?? null,
+                    'planItemId' => $item['plan_item_id'] ?? null,
                     'productId' => $item['product_id'],
                     'productName' => $item['product_name'],
                     'spec' => $item['spec'],
@@ -223,6 +233,11 @@ class BizStockOutService
         if ($stockOut->status !== '0') {
             return false;
         }
+        // 备货生成的出库单明细与备货/方案明细存在数量占用与回滚关联，禁止在出库管理编辑
+        // （编辑会整表重建明细丢失 prepare_item_id/plan_item_id，导致备货回滚错位、方案明细不扣减可超量出库）
+        if ($stockOut->prepare_id) {
+            throw new \Exception('备货生成的出库单不能在出库管理修改，请删除后重新出库');
+        }
         $items = $data['items'] ?? [];
         unset($data['items']);
         $data['update_time'] = date('Y-m-d H:i:s');
@@ -254,68 +269,80 @@ class BizStockOutService
 
     public function deleteStockOutByIds($stockOutIds, $params = [])
     {
-        foreach ($stockOutIds as $id) {
-            $stockOut = BizStockOut::find($id);
-            if ($stockOut && $stockOut->status !== '0') {
-                return false;
-            }
-        }
-        return Db::transaction(function () use ($stockOutIds) {
-            // 回退备货明细已出数量（创建出库单时已增加，删除时需回退）
-            $stockOuts = BizStockOut::whereIn('stock_out_id', $stockOutIds)->get();
-            foreach ($stockOuts as $stockOut) {
-                if ($stockOut->prepare_id) {
-                    $items = BizStockOutItem::where('stock_out_id', $stockOut->stock_out_id)->get();
-                    foreach ($items as $item) {
-                        $prepareItem = \app\model\BizStockPrepareItem::where('prepare_id', $stockOut->prepare_id)
-                            ->where('product_id', $item->product_id)
-                            ->first();
-                        if ($prepareItem) {
-                            $qty = intval($item->quantity);
-                            $itemAmount = bcmul($qty, floatval($prepareItem->sale_price), 2);
-                            \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_quantity', $qty);
-                            \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_quantity', $qty);
-                            \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_amount', $itemAmount);
-                            \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_amount', $itemAmount);
+        try {
+            return Db::transaction(function () use ($stockOutIds) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双删导致备货明细双回滚）
+                $stockOuts = BizStockOut::whereIn('stock_out_id', $stockOutIds)->lockForUpdate()->get();
+                foreach ($stockOuts as $stockOut) {
+                    if ($stockOut->status !== '0') {
+                        throw new \Exception('已确认的出库单不可删除');
+                    }
+                }
+                // 回退备货明细已出数量（创建出库单时已增加，删除时需回退）
+                foreach ($stockOuts as $stockOut) {
+                    if ($stockOut->prepare_id) {
+                        $items = BizStockOutItem::where('stock_out_id', $stockOut->stock_out_id)->get();
+                        foreach ($items as $item) {
+                            // 优先按出库明细记录的备货明细行ID精确回滚；存量旧单（无 prepare_item_id）按货品兜底匹配
+                            if (!empty($item->prepare_item_id)) {
+                                $prepareItem = \app\model\BizStockPrepareItem::where('item_id', $item->prepare_item_id)
+                                    ->where('prepare_id', $stockOut->prepare_id)
+                                    ->first();
+                            } else {
+                                $prepareItem = \app\model\BizStockPrepareItem::where('prepare_id', $stockOut->prepare_id)
+                                    ->where('product_id', $item->product_id)
+                                    ->first();
+                            }
+                            if ($prepareItem) {
+                                $qty = intval($item->quantity);
+                                $itemAmount = bcmul($qty, floatval($prepareItem->sale_price), 2);
+                                \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_quantity', $qty);
+                                \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_quantity', $qty);
+                                \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_amount', $itemAmount);
+                                \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_amount', $itemAmount);
+                            }
                         }
                     }
                 }
-            }
-            BizStockOutItem::whereIn('stock_out_id', $stockOutIds)->delete();
+                BizStockOutItem::whereIn('stock_out_id', $stockOutIds)->delete();
             return BizStockOut::whereIn('stock_out_id', $stockOutIds)->delete();
-        });
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
+        }
     }
 
     public function confirmStockOut($stockOutId, $params = [])
     {
-        $stockOut = BizStockOut::find($stockOutId);
-        if (!$stockOut) {
-            return ['success' => false, 'msg' => '出库单不存在'];
-        }
-        if ($stockOut->status !== '0') {
-            return ['success' => false, 'msg' => '出库单已确认，请勿重复操作'];
-        }
-        $items = BizStockOutItem::where('stock_out_id', $stockOutId)->get();
-        if ($items->isEmpty()) {
-            return ['success' => false, 'msg' => '出库单明细为空'];
-        }
         try {
-            Db::transaction(function () use ($stockOutId, $stockOut, $items, $params) {
-            $warehouseId = $stockOut->warehouse_id;
-            // 如果出库单未指定仓库，从确认参数中获取
-            if (empty($warehouseId) && !empty($params['warehouse_id'])) {
-                $warehouseId = $params['warehouse_id'];
-                $stockOut->warehouse_id = $warehouseId;
-                $stockOut->save();
-            }
-            if (empty($warehouseId)) {
-                throw new \Exception('出库单未指定仓库，请先选择出库仓库');
-            }
-            // 仓库权限校验：非管理员只能确认授权仓库的出库单，防止跨公司误操作
-            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
-            if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
-                throw new \Exception('您没有该仓库的操作权限，无法确认出库');
-            }
+            Db::transaction(function () use ($stockOutId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双确认导致库存/批次双扣减）
+                $stockOut = BizStockOut::where('stock_out_id', $stockOutId)->lockForUpdate()->first();
+                if (!$stockOut) {
+                    throw new \Exception('出库单不存在');
+                }
+                if ($stockOut->status !== '0') {
+                    throw new \Exception('出库单已确认，请勿重复操作');
+                }
+                $items = BizStockOutItem::where('stock_out_id', $stockOutId)->get();
+                if ($items->isEmpty()) {
+                    throw new \Exception('出库单明细为空');
+                }
+                $warehouseId = $stockOut->warehouse_id;
+                // 如果出库单未指定仓库，从确认参数中获取
+                if (empty($warehouseId) && !empty($params['warehouse_id'])) {
+                    $warehouseId = $params['warehouse_id'];
+                    $stockOut->warehouse_id = $warehouseId;
+                    $stockOut->save();
+                }
+                if (empty($warehouseId)) {
+                    throw new \Exception('出库单未指定仓库，请先选择出库仓库');
+                }
+                // 仓库权限校验：非管理员只能确认授权仓库的出库单，防止跨公司误操作
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法确认出库');
+                }
                 foreach ($items as $item) {
                     $itemQuantity = intval($item->quantity);
                     $inventory = BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
@@ -379,6 +406,11 @@ class BizStockOutService
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
 
+                // ship_type=0（无需物流）确认后直接完成，需同步更新备货主表（与发货走同一逻辑，否则备货已出数量永不累加）
+                if ($newStatus === '3' && $stockOut->prepare_id) {
+                    $this->updatePrepareOnShip($stockOut);
+                }
+
                 // 确认出库时更新方案明细剩余数量（从发货/确认收货移至此处，避免遗漏）
                 if ($stockOut->plan_id) {
                     $this->updatePlanShippedAmount($stockOut);
@@ -392,167 +424,155 @@ class BizStockOutService
 
     public function cancelConfirmStockOut($stockOutId, $params = [])
     {
-        $stockOut = BizStockOut::find($stockOutId);
-        if (!$stockOut) {
-            return ['success' => false, 'msg' => '出库单不存在'];
-        }
-        if ($stockOut->status !== '1' && !($stockOut->status === '3' && $stockOut->ship_type === '0')) {
-            return ['success' => false, 'msg' => '该出库单无法取消确认'];
-        }
-
-        $items = BizStockOutItem::where('stock_out_id', $stockOutId)->get();
-        $warehouseId = $stockOut->warehouse_id;
-        if (empty($warehouseId)) {
-            return ['success' => false, 'msg' => '出库单未指定仓库'];
-        }
-        Db::transaction(function () use ($stockOutId, $stockOut, $items, $warehouseId) {
-            foreach ($items as $item) {
-                $actualQty = intval($item->quantity);
-
-                // 按LIFO原则回退批次shipped_quantity：有效期降序（后扣的先回退）
-                $batches = \app\model\BizStockInItem::where('product_id', $item->product_id)
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereRaw('shipped_quantity > 0')
-                    ->orderBy('expiry_date', 'desc')
-                    ->orderBy('item_id', 'desc')
-                    ->lockForUpdate()
-                    ->get();
-
-                $remainingToRestore = $actualQty;
-                foreach ($batches as $batch) {
-                    if ($remainingToRestore <= 0) break;
-                    $canRestore = min($batch->shipped_quantity, $remainingToRestore);
-                    $batch->shipped_quantity -= $canRestore;
-                    $batch->save();
-                    $remainingToRestore -= $canRestore;
+        try {
+            Db::transaction(function () use ($stockOutId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双取消导致库存双恢复）
+                $stockOut = BizStockOut::where('stock_out_id', $stockOutId)->lockForUpdate()->first();
+                if (!$stockOut) {
+                    throw new \Exception('出库单不存在');
+                }
+                if ($stockOut->status !== '1' && !($stockOut->status === '3' && $stockOut->ship_type === '0')) {
+                    throw new \Exception('该出库单无法取消确认');
                 }
 
-                // 恢复库存总数量
-                BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->increment('quantity', $actualQty, [
-                    'last_stock_out_time' => date('Y-m-d H:i:s'),
+                $items = BizStockOutItem::where('stock_out_id', $stockOutId)->get();
+                $warehouseId = $stockOut->warehouse_id;
+                if (empty($warehouseId)) {
+                    throw new \Exception('出库单未指定仓库');
+                }
+                // 仓库权限校验：非管理员只能取消确认授权仓库的出库单（取消会恢复库存，与确认出库同等管控）
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法取消确认');
+                }
+                foreach ($items as $item) {
+                    $actualQty = intval($item->quantity);
+
+                    // 按LIFO原则回退批次shipped_quantity：有效期降序（后扣的先回退）
+                    $batches = \app\model\BizStockInItem::where('product_id', $item->product_id)
+                        ->where('warehouse_id', $warehouseId)
+                        ->whereRaw('shipped_quantity > 0')
+                        ->orderBy('expiry_date', 'desc')
+                        ->orderBy('item_id', 'desc')
+                        ->lockForUpdate()
+                        ->get();
+
+                    $remainingToRestore = $actualQty;
+                    foreach ($batches as $batch) {
+                        if ($remainingToRestore <= 0) break;
+                        $canRestore = min($batch->shipped_quantity, $remainingToRestore);
+                        $batch->shipped_quantity -= $canRestore;
+                        $batch->save();
+                        $remainingToRestore -= $canRestore;
+                    }
+
+                    // 恢复库存总数量
+                    BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->increment('quantity', $actualQty, [
+                        'last_stock_out_time' => date('Y-m-d H:i:s'),
+                        'update_time' => date('Y-m-d H:i:s'),
+                    ]);
+
+                    // 更新最早有效期
+                    $earliestExpiry = \app\model\BizStockInItem::where('product_id', $item->product_id)
+                        ->where('warehouse_id', $warehouseId)
+                        ->whereRaw('quantity > shipped_quantity')
+                        ->whereNotNull('expiry_date')
+                        ->min('expiry_date');
+                    BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->update([
+                        'earliest_expiry' => $earliestExpiry,
+                        'update_time' => date('Y-m-d H:i:s'),
+                    ]);
+                }
+
+                // 回退方案已出数量（与 confirmStockOut 中的 updatePlanShippedAmount 反向操作）
+                if ($stockOut->plan_id) {
+                    $planId = $stockOut->plan_id;
+                    $totalAmount = floatval($stockOut->total_amount);
+                    $plan = \app\model\BizPlan::find($planId);
+                    if ($plan) {
+                        \app\model\BizPlan::where('plan_id', $planId)->decrement('shipped_amount', $totalAmount);
+                        \app\model\BizPlan::where('plan_id', $planId)->increment('remaining_amount', $totalAmount);
+                        // 如果方案之前因剩余为0被标记为已完成(3)，恢复为审核通过(2)
+                        $plan->refresh();
+                        if ($plan->audit_status === '3' && bccomp($plan->remaining_amount, 0, 2) > 0) {
+                            \app\model\BizPlan::where('plan_id', $planId)->update(['audit_status' => '2']);
+                        }
+                    }
+                    // 回退方案明细已出数量
+                    foreach ($items as $item) {
+                        if ($item->plan_item_id) {
+                            $qty = intval($item->quantity);
+                            \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->decrement('shipped_quantity', $qty);
+                            \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->increment('remaining_quantity', $qty);
+                        }
+                    }
+                }
+
+                // ship_type=0（无需物流）确认即完成的出库单，确认时已累加备货主表已出数量，取消确认需对称回滚
+                if ($stockOut->status === '3' && intval($stockOut->ship_type) === 0 && $stockOut->prepare_id) {
+                    $this->rollbackPrepareOnShip($stockOut);
+                }
+
+                // 备货明细占用跟随出库单生命周期：创建出库单时占用、删除出库单时释放；
+                // 取消确认后出库单仍为草稿，占用保持不变，此处不回滚备货明细（否则 remaining 虚增可超发）
+
+                BizStockOut::where('stock_out_id', $stockOutId)->update([
+                    'status' => '0',
+                    'ship_status' => '0',
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
-
-                // 更新最早有效期
-                $earliestExpiry = \app\model\BizStockInItem::where('product_id', $item->product_id)
-                    ->where('warehouse_id', $warehouseId)
-                    ->whereRaw('quantity > shipped_quantity')
-                    ->whereNotNull('expiry_date')
-                    ->min('expiry_date');
-                BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->update([
-                    'earliest_expiry' => $earliestExpiry,
-                    'update_time' => date('Y-m-d H:i:s'),
-                ]);
-            }
-
-            // 回退方案已出数量（与 confirmStockOut 中的 updatePlanShippedAmount 反向操作）
-            if ($stockOut->plan_id) {
-                $planId = $stockOut->plan_id;
-                $totalAmount = floatval($stockOut->total_amount);
-                $plan = \app\model\BizPlan::find($planId);
-                if ($plan) {
-                    \app\model\BizPlan::where('plan_id', $planId)->decrement('shipped_amount', $totalAmount);
-                    \app\model\BizPlan::where('plan_id', $planId)->increment('remaining_amount', $totalAmount);
-                    // 如果方案之前因剩余为0被标记为已完成(3)，恢复为审核通过(2)
-                    $plan->refresh();
-                    if ($plan->audit_status === '3' && bccomp($plan->remaining_amount, 0, 2) > 0) {
-                        \app\model\BizPlan::where('plan_id', $planId)->update(['audit_status' => '2']);
-                    }
-                }
-                // 回退方案明细已出数量
-                foreach ($items as $item) {
-                    if ($item->plan_item_id) {
-                        $qty = intval($item->quantity);
-                        \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->decrement('shipped_quantity', $qty);
-                        \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->increment('remaining_quantity', $qty);
-                    }
-                }
-            }
-
-            // 回退备货明细已出数量（与 createStockOutFromPrepare 中的操作反向）
-            if ($stockOut->prepare_id) {
-                foreach ($items as $item) {
-                    $prepareItem = \app\model\BizStockPrepareItem::where('prepare_id', $stockOut->prepare_id)
-                        ->where('product_id', $item->product_id)
-                        ->first();
-                    if ($prepareItem) {
-                        $qty = intval($item->quantity);
-                        $itemAmount = bcmul($qty, floatval($prepareItem->sale_price), 2);
-                        \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_quantity', $qty);
-                        \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_quantity', $qty);
-                        \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->decrement('shipped_amount', $itemAmount);
-                        \app\model\BizStockPrepareItem::where('item_id', $prepareItem->item_id)->increment('remaining_amount', $itemAmount);
-                    }
-                }
-            }
-
-            BizStockOut::where('stock_out_id', $stockOutId)->update([
-                'status' => '0',
-                'ship_status' => '0',
-                'update_time' => date('Y-m-d H:i:s'),
-            ]);
-        });
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
+        }
 
         return ['success' => true, 'msg' => '已取消确认'];
     }
 
     public function shipStockOut($stockOutId, $data)
     {
-        $stockOut = BizStockOut::find($stockOutId);
-        if (!$stockOut) {
-            return ['success' => false, 'msg' => '出库单不存在'];
-        }
-        if ($stockOut->status !== '1') {
-            return ['success' => false, 'msg' => '只有已确认待发货的出库单才能发货'];
-        }
-
-        $shipType = intval($data['ship_type'] ?? 1);
-        $updateData = [
-            'ship_type' => strval($shipType),
-            'ship_status' => '1',
-            'shipment_images' => $data['shipment_images'] ?? null,
-            'remark' => $data['remark'] ?? $stockOut->remark,
-            'update_time' => date('Y-m-d H:i:s'),
-        ];
-
-        if ($shipType === 1) {
-            $updateData['status'] = '3';
-            $updateData['shipment_date'] = date('Y-m-d H:i:s');
-        } else if ($shipType === 2) {
-            $updateData['status'] = '2';
-            $updateData['logistics_company'] = $data['logistics_company'] ?? null;
-            $updateData['logistics_no'] = $data['logistics_no'] ?? null;
-            $updateData['shipment_date'] = date('Y-m-d H:i:s');
-        }
-
         try {
-            Db::transaction(function () use ($stockOutId, $stockOut, $updateData, $shipType) {
+            Db::transaction(function () use ($stockOutId, $data) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双发货导致备货主表双倍累加）
+                $stockOut = BizStockOut::where('stock_out_id', $stockOutId)->lockForUpdate()->first();
+                if (!$stockOut) {
+                    throw new \Exception('出库单不存在');
+                }
+                if ($stockOut->status !== '1') {
+                    throw new \Exception('只有已确认待发货的出库单才能发货');
+                }
+                // 仓库权限校验：非管理员只能发货授权仓库的出库单
+                if (!empty($stockOut->warehouse_id)) {
+                    $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($data['login_user'] ?? null);
+                    if ($authorizedWhIds !== null && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法发货');
+                    }
+                }
+
+                $shipType = intval($data['ship_type'] ?? 1);
+                $updateData = [
+                    'ship_type' => strval($shipType),
+                    'ship_status' => '1',
+                    'shipment_images' => $data['shipment_images'] ?? null,
+                    'remark' => $data['remark'] ?? $stockOut->remark,
+                    'update_time' => date('Y-m-d H:i:s'),
+                ];
+
+                if ($shipType === 1) {
+                    $updateData['status'] = '3';
+                    $updateData['shipment_date'] = date('Y-m-d H:i:s');
+                } else if ($shipType === 2) {
+                    $updateData['status'] = '2';
+                    $updateData['logistics_company'] = $data['logistics_company'] ?? null;
+                    $updateData['logistics_no'] = $data['logistics_no'] ?? null;
+                    $updateData['shipment_date'] = date('Y-m-d H:i:s');
+                }
+
                 BizStockOut::where('stock_out_id', $stockOutId)->update($updateData);
 
                 // 发货时更新备货主表（实际出库）
                 if ($stockOut->prepare_id) {
-                    $prepare = \app\model\BizStockPrepare::find($stockOut->prepare_id);
-                    if ($prepare) {
-                        $shipQty = intval($stockOut->total_quantity);
-                        $shipAmount = floatval($stockOut->total_amount);
-                        $newShipped = intval($prepare->shipped_quantity) + $shipQty;
-                        $newRemaining = intval($prepare->remaining_quantity) - $shipQty;
-                        if ($newRemaining < 0) {
-                            throw new \Exception('备货单剩余数量不足，无法发货');
-                        }
-                        $newShippedAmount = bcadd(floatval($prepare->shipped_amount), $shipAmount, 2);
-                        $newRemainingAmount = bcsub(floatval($prepare->remaining_amount), $shipAmount, 2);
-                        $newStatus = $newRemaining <= 0 ? '2' : '1';
-
-                        \app\model\BizStockPrepare::where('prepare_id', $prepare->prepare_id)->update([
-                            'shipped_quantity' => $newShipped,
-                            'remaining_quantity' => $newRemaining,
-                            'shipped_amount' => $newShippedAmount,
-                            'remaining_amount' => $newRemainingAmount,
-                            'status' => $newStatus,
-                            'update_time' => date('Y-m-d H:i:s'),
-                        ]);
-                    }
+                    $this->updatePrepareOnShip($stockOut);
                 }
 
                 // 方案明细已在确认出库时更新，此处不再重复扣减
@@ -566,25 +586,37 @@ class BizStockOutService
 
     public function confirmReceipt($stockOutId, $params = [])
     {
-        $stockOut = BizStockOut::find($stockOutId);
-        if (!$stockOut) {
-            return ['success' => false, 'msg' => '出库单不存在'];
-        }
-        if ($stockOut->status !== '2') {
-            return ['success' => false, 'msg' => '只有已发货的出库单才能确认收货'];
-        }
+        try {
+            Db::transaction(function () use ($stockOutId, $params) {
+                // 锁定重读并校验状态（事务内加锁，与其他生命周期方法保持一致的并发安全范式）
+                $stockOut = BizStockOut::where('stock_out_id', $stockOutId)->lockForUpdate()->first();
+                if (!$stockOut) {
+                    throw new \Exception('出库单不存在');
+                }
+                if ($stockOut->status !== '2') {
+                    throw new \Exception('只有已发货的出库单才能确认收货');
+                }
+                // 仓库权限校验：非管理员只能确认收货授权仓库的出库单
+                if (!empty($stockOut->warehouse_id)) {
+                    $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                    if ($authorizedWhIds !== null && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法确认收货');
+                    }
+                }
 
-        $updateData = [
-            'status' => '3',
-            'ship_status' => '2',
-            'receipt_date' => date('Y-m-d H:i:s'),
-            'update_time' => date('Y-m-d H:i:s'),
-        ];
+                $updateData = [
+                    'status' => '3',
+                    'ship_status' => '2',
+                    'receipt_date' => date('Y-m-d H:i:s'),
+                    'update_time' => date('Y-m-d H:i:s'),
+                ];
 
-        Db::transaction(function () use ($stockOutId, $stockOut, $updateData) {
-            // 方案明细已在确认出库时更新，此处不再重复扣减
-            BizStockOut::where('stock_out_id', $stockOutId)->update($updateData);
-        });
+                // 方案明细已在确认出库时更新，此处不再重复扣减
+                BizStockOut::where('stock_out_id', $stockOutId)->update($updateData);
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
+        }
         return ['success' => true, 'msg' => '确认收货成功'];
     }
 
@@ -603,8 +635,8 @@ class BizStockOutService
             \app\model\BizPlan::where('plan_id', $planId)->decrement('remaining_amount', $totalAmount);
             $plan->refresh();
             if (bccomp($plan->remaining_amount, 0, 2) <= 0) {
+                // 保留负数剩余金额（超支记录），便于查阅超支多少与后续充值抵扣；仅标记方案已完成
                 \app\model\BizPlan::where('plan_id', $planId)->update([
-                    'remaining_amount' => 0,
                     'audit_status' => '3',
                     'update_time' => date('Y-m-d H:i:s')
                 ]);
@@ -618,6 +650,93 @@ class BizStockOutService
                 $qty = intval($item->quantity);
                 \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->increment('shipped_quantity', $qty);
                 \app\model\BizPlanItem::where('item_id', $item->plan_item_id)->decrement('remaining_quantity', $qty);
+            }
+        }
+    }
+
+    /**
+     * 更新备货主表已出数量/金额（实际出库时调用：发货 或 ship_type=0 确认即完成）
+     * 锁定备货行，防止同一备货单多张出库单并发时读改写覆盖
+     */
+    private function updatePrepareOnShip($stockOut)
+    {
+        $prepare = \app\model\BizStockPrepare::where('prepare_id', $stockOut->prepare_id)->lockForUpdate()->first();
+        if (!$prepare) {
+            return;
+        }
+        $shipQty = intval($stockOut->total_quantity);
+        $shipAmount = floatval($stockOut->total_amount);
+        $newShipped = intval($prepare->shipped_quantity) + $shipQty;
+        $newRemaining = intval($prepare->remaining_quantity) - $shipQty;
+        if ($newRemaining < 0) {
+            throw new \Exception('备货单剩余数量不足，无法完成出库');
+        }
+        $newShippedAmount = bcadd(floatval($prepare->shipped_amount), $shipAmount, 2);
+        $newRemainingAmount = bcsub(floatval($prepare->remaining_amount), $shipAmount, 2);
+        $newStatus = $newRemaining <= 0 ? '2' : '1';
+
+        \app\model\BizStockPrepare::where('prepare_id', $prepare->prepare_id)->update([
+            'shipped_quantity' => $newShipped,
+            'remaining_quantity' => $newRemaining,
+            'shipped_amount' => $newShippedAmount,
+            'remaining_amount' => $newRemainingAmount,
+            'status' => $newStatus,
+            'update_time' => date('Y-m-d H:i:s'),
+        ]);
+
+        // 订单备货出完：关联订单置已出库（不允许二次出库）
+        if ($newStatus === '2') {
+            $finishOrderIds = \app\model\BizStockPrepareOrder::where('prepare_id', $prepare->prepare_id)
+                ->pluck('order_id')->toArray();
+            if (!empty($finishOrderIds)) {
+                \app\model\BizSalesOrder::whereIn('order_id', $finishOrderIds)->where('prep_status', '1')->update([
+                    'prep_status' => '2',
+                    'update_time' => date('Y-m-d H:i:s'),
+                ]);
+            }
+        }
+    }
+
+    /**
+     * 回滚备货主表已出数量/金额（取消确认 ship_type=0 确认即完成的出库单时调用，与 updatePrepareOnShip 反向）
+     */
+    private function rollbackPrepareOnShip($stockOut)
+    {
+        $prepare = \app\model\BizStockPrepare::where('prepare_id', $stockOut->prepare_id)->lockForUpdate()->first();
+        if (!$prepare) {
+            return;
+        }
+        $shipQty = intval($stockOut->total_quantity);
+        $shipAmount = floatval($stockOut->total_amount);
+        // 历史数据兼容：取消时已出数量不足回滚（确认时未累加过的历史单据），跳过并记日志
+        if (intval($prepare->shipped_quantity) < $shipQty) {
+            \support\Log::warning("取消确认回滚备货主表跳过：备货已出数量不足，prepare_id:{$prepare->prepare_id}，已出:{$prepare->shipped_quantity}，需回滚:{$shipQty}");
+            return;
+        }
+        $newShipped = intval($prepare->shipped_quantity) - $shipQty;
+        $newRemaining = intval($prepare->remaining_quantity) + $shipQty;
+        $newShippedAmount = bcsub(floatval($prepare->shipped_amount), $shipAmount, 2);
+        $newRemainingAmount = bcadd(floatval($prepare->remaining_amount), $shipAmount, 2);
+        $newStatus = $newRemaining <= 0 ? '2' : '1';
+
+        \app\model\BizStockPrepare::where('prepare_id', $prepare->prepare_id)->update([
+            'shipped_quantity' => $newShipped,
+            'remaining_quantity' => $newRemaining,
+            'shipped_amount' => $newShippedAmount,
+            'remaining_amount' => $newRemainingAmount,
+            'status' => $newStatus,
+            'update_time' => date('Y-m-d H:i:s'),
+        ]);
+
+        // 备货由出完恢复为部分出库时，回退订单备货状态（prep_status 2→1，允许再次出库）
+        if ($newStatus === '1') {
+            $finishOrderIds = \app\model\BizStockPrepareOrder::where('prepare_id', $prepare->prepare_id)
+                ->pluck('order_id')->toArray();
+            if (!empty($finishOrderIds)) {
+                \app\model\BizSalesOrder::whereIn('order_id', $finishOrderIds)->where('prep_status', '2')->update([
+                    'prep_status' => '1',
+                    'update_time' => date('Y-m-d H:i:s'),
+                ]);
             }
         }
     }

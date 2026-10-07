@@ -97,7 +97,7 @@ class BizGoalProgressService
         switch ($goal->metric_type) {
             case '1': // 实收业绩
                 $q = Db::table('biz_sales_order')
-                    ->where('order_status', '1')
+                    ->where('order_status', '2')
                     ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                 $this->applyOwnerFilter($q, $ownerFilter, 'biz_sales_order');
                 return floatval($q->sum('paid_amount'));
@@ -119,7 +119,7 @@ class BizGoalProgressService
             case '4': // 品项件数
                 $q = Db::table('biz_order_item as oi')
                     ->join('biz_sales_order as o', 'oi.order_id', '=', 'o.order_id')
-                    ->where('o.order_status', '1')
+                    ->where('o.order_status', '2')
                     ->where('oi.card_item_id', $goal->card_item_id)
                     ->whereBetween('o.create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                 $this->applyOwnerFilter($q, $ownerFilter, 'o');
@@ -128,7 +128,7 @@ class BizGoalProgressService
             case '5': // 品项金额
                 $q = Db::table('biz_order_item as oi')
                     ->join('biz_sales_order as o', 'oi.order_id', '=', 'o.order_id')
-                    ->where('o.order_status', '1')
+                    ->where('o.order_status', '2')
                     ->where('oi.card_item_id', $goal->card_item_id)
                     ->whereBetween('o.create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                 $this->applyOwnerFilter($q, $ownerFilter, 'o');
@@ -136,7 +136,7 @@ class BizGoalProgressService
 
             case '6': // 到店客次
                 $q = Db::table('biz_sales_order')
-                    ->where('order_status', '1')
+                    ->where('order_status', '2')
                     ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
                 $this->applyOwnerFilter($q, $ownerFilter, 'biz_sales_order');
                 return floatval($q->distinct()->count('customer_id'));
@@ -149,7 +149,7 @@ class BizGoalProgressService
 
             case '8': // 活跃门店数
                 $orderStores = Db::table('biz_sales_order')
-                    ->where('order_status', '1')
+                    ->where('order_status', '2')
                     ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
                     ->whereNotNull('store_id');
                 $this->applyOwnerFilter($orderStores, $ownerFilter, 'biz_sales_order');
@@ -170,7 +170,7 @@ class BizGoalProgressService
     private function countCommonStores($goal, $startDate, $endDate)
     {
         $ownerFilter = $this->getOwnerFilter($goal);
-        $orderQ = Db::table('biz_sales_order')->where('order_status', '1')
+        $orderQ = Db::table('biz_sales_order')->where('order_status', '2')
             ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])->whereNotNull('store_id');
         $this->applyOwnerFilter($orderQ, $ownerFilter, 'biz_sales_order');
         $orderStores = $orderQ->distinct()->pluck('store_id')->toArray();
@@ -370,13 +370,13 @@ class BizGoalProgressService
             ->where('status', '0')
             ->orderBy('goal_id', 'desc');
 
-        // 有 periodType 时，补本月日期过滤（对齐 getPersonalDailyView 逻辑）
+        // 有 periodType 时，过滤"周期覆盖今天"的目标（年度/季度目标 start_date 在月初范围之外，不能用当月过滤）
         // periodType 为空时不过滤周期类型（兼容 Web 端"全部"Tab）
         if ($periodType !== null && $periodType !== '') {
-            $monthStart = date('Y-m-01');
-            $monthEnd = date('Y-m-t');
+            $today = date('Y-m-d');
             $query->where('period_type', $periodType)
-                  ->whereBetween('start_date', [$monthStart, $monthEnd]);
+                  ->where('start_date', '<=', $today)
+                  ->where('end_date', '>=', $today);
         }
 
         $deptGoals = $query->get();

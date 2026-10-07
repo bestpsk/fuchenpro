@@ -58,7 +58,7 @@
 
     <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
 
-    <el-dialog :title="dialogTitle" v-model="open" width="1300px" append-to-body>
+    <el-dialog :title="dialogTitle" v-model="open" width="1450px" append-to-body>
       <el-form ref="stockCheckRef" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="8">
@@ -120,7 +120,7 @@
               <span v-else>{{ getSpecLabel(scope.row.spec) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="差异数量" min-width="120" align="center">
+          <el-table-column label="差异数量" min-width="150" align="center">
             <template #default="scope">
               <span :style="{ color: scope.row.diffQuantity > 0 ? '#67C23A' : scope.row.diffQuantity < 0 ? '#F56C6C' : '' }">{{ formatDiffQuantity(scope.row) }}</span>
             </template>

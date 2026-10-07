@@ -51,23 +51,57 @@ export function delSalesOrder(id) {
 }
 
 /**
- * 企业审核销售订单，审核通过后订单进入财务审核阶段
+ * 企业审核销售订单（支持开启和关闭，关闭即回退）
  * @param {string|number} orderId - 订单ID
+ * @param {string} action - 'open'开启审核 / 'close'关闭审核回退
  * @returns {Promise<void>}
  */
-export function enterpriseAudit(orderId) {
-  return request({ url: '/business/sales/enterpriseAudit', method: 'post', data: { orderId } })
+export function enterpriseAudit(orderId, action = 'open') {
+  return request({ url: '/business/sales/enterpriseAudit', method: 'post', data: { orderId, action } })
 }
 
 /**
- * 财务审核销售订单，审核通过后订单完成确认
+ * 财务审核销售订单（支持开启和关闭，关闭即取消财务审核回退至企业已审）
  * @param {string|number} orderId - 订单ID
+ * @param {string} action - 'open'开启审核 / 'close'关闭审核回退
  * @returns {Promise<void>}
  */
-export function financeAudit(orderId) {
-  return request({ url: '/business/sales/financeAudit', method: 'post', data: { orderId } })
+export function financeAudit(orderId, action = 'open') {
+  return request({ url: '/business/sales/financeAudit', method: 'post', data: { orderId, action } })
 }
 
 export function cancelOrder(orderId) {
   return request({ url: '/business/sales/cancel', method: 'post', data: { orderId } })
+}
+
+/** 重新开单（基于已退款的订单复制，单号-R{n}递增） */
+export function reorder(orderId) {
+  return request({ url: '/business/sales/reorder', method: 'post', data: { orderId } })
+}
+
+// ==================== 退单流程 ====================
+
+/** 退单换算预览（已收金额/已消耗价值/默认退款额与品项消耗明细） */
+export function calcRefund(orderId) {
+  return request({ url: '/business/sales/refund/calc', method: 'get', params: { orderId } })
+}
+
+/** 申请退单 */
+export function applyRefund(data) {
+  return request({ url: '/business/sales/refund/apply', method: 'post', data })
+}
+
+/** 退单企业审核（一审） */
+export function refundEnterpriseAudit(refundId) {
+  return request({ url: '/business/sales/refund/enterpriseAudit', method: 'post', data: { refundId } })
+}
+
+/** 退单财务审核（终审，可微调最终退款额） */
+export function refundFinanceAudit(refundId, finalAmount) {
+  return request({ url: '/business/sales/refund/financeAudit', method: 'post', data: { refundId, finalAmount } })
+}
+
+/** 撤回退单申请 */
+export function cancelRefund(refundId) {
+  return request({ url: '/business/sales/refund/cancel', method: 'post', data: { refundId } })
 }

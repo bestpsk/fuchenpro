@@ -5,6 +5,7 @@
     width="920px"
     append-to-body
     :close-on-click-modal="false"
+    :lock-scroll="false"
     @close="handleClose"
   >
     <el-form ref="goalRef" :model="form" :rules="rules" label-width="100px" v-loading="loading">
@@ -41,6 +42,7 @@
               check-strictly
               filterable
               clearable
+              default-expand-all
               style="width: 100%"
               @change="(val) => handleDeptChange(val)"
             />
@@ -175,10 +177,12 @@
         </el-col>
         <el-col :span="8">
           <el-form-item label="目标值" prop="targetValue">
+            <!-- 目标值调整须走"调整"入口留痕（/goal/adjust），编辑弹窗中只读 -->
             <el-input-number
               v-model="form.targetValue"
               :min="0"
               :precision="2"
+              :disabled="!!goalId"
               controls-position="right"
               style="width: 100%"
             />
@@ -446,7 +450,7 @@ function handleMetricTypeChange(val) {
 
 /* ============ 远程选项加载 ============ */
 function loadUserOptions(keyword = '') {
-  listUser({ nickName: keyword, status: '0', pageNum: 1, pageSize: 50 }).then(res => {
+  return listUser({ nickName: keyword, status: '0', pageNum: 1, pageSize: 50 }).then(res => {
     userOptions.value = res.rows || []
   })
 }
@@ -500,6 +504,8 @@ function reset() {
   periodYear.value = ''
   periodQuarter.value = null
   periodMonth.value = ''
+  // 默认归属层级为部门，预加载部门树（否则首次点击归属对象下拉为空）
+  loadDeptOptions()
   proxy.resetForm('goalRef')
 }
 
@@ -508,18 +514,38 @@ function getGoalInfo(goalId) {
   loading.value = true
   getGoal(goalId).then(res => {
     const data = res.data
-    form.value = data
+    // 后端返回的类型字段为字符串（如 "2"），与表单选项的数字类型不匹配会导致下拉/单选无法回显，统一转为数字
+    form.value = {
+      ...data,
+      goalId: data.goalId != null ? Number(data.goalId) : undefined,
+      ownerType: data.ownerType != null ? Number(data.ownerType) : undefined,
+      ownerId: data.ownerId != null ? Number(data.ownerId) : undefined,
+      periodType: data.periodType != null ? Number(data.periodType) : undefined,
+      metricType: data.metricType != null ? Number(data.metricType) : undefined,
+      cardItemId: data.cardItemId != null ? Number(data.cardItemId) : undefined,
+      targetValue: data.targetValue != null ? Number(data.targetValue) : 0
+    }
     // 反向同步周期辅助值，便于再次编辑
     syncPeriodFromData()
     // 按归属类型预加载选项，保证回显下拉有数据
     if (form.value.ownerType === 2) {
       loadDeptOptions()
     } else if (form.value.ownerType === 4) {
-      loadUserOptions('')
+      loadUserOptions('').then(() => {
+        // 确保当前归属用户在选项中，避免其不在前50条时下拉回显为裸 ID
+        if (form.value.ownerId != null) {
+          const exists = userOptions.value.some(u => Number(u.userId) === Number(form.value.ownerId))
+          if (!exists && form.value.ownerName) {
+            userOptions.value.push({ userId: form.value.ownerId, nickName: form.value.ownerName, userName: form.value.ownerName })
+          }
+        }
+      })
     }
     if (form.value.metricType === 4 || form.value.metricType === 5) {
       loadCardItemOptions('')
     }
+  }).catch(() => {
+    proxy.$modal.msgError('获取目标信息失败，请重试')
   }).finally(() => {
     loading.value = false
   })
@@ -542,11 +568,13 @@ function syncPeriodFromData() {
   // 自定义周期 dateRange 由 computed 自动映射，无需处理
 }
 
-/* ============ watch goalId ============ */
-watch(() => props.goalId, (val) => {
-  if (val) {
-    getGoalInfo(val)
-  } else {
+/* ============ watch visible/goalId ============ */
+// 同时监听弹窗打开与目标ID：父组件关闭弹窗时不清空 goalId，
+// 仅监听 goalId 会导致"关闭后再次编辑同一目标"时 watch 不触发、表单空白
+watch(() => [props.visible, props.goalId], ([visible, goalId]) => {
+  if (visible && goalId) {
+    getGoalInfo(goalId)
+  } else if (!visible || !goalId) {
     reset()
   }
 }, { immediate: true })

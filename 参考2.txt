@@ -1,0 +1,147 @@
+系统需要支持一键下线功能。下线后所有用户访问任何业务页面都看到一个伪装成域名未绑定或服务器默认页的静态HTML页面，HTTP状态码200，不返回任何业务数据，不暴露系统名称。管理员可以通过一个隐藏的后门路径携带密钥重新上线。整个方案要尽量减少服务器压力，不能每次请求都查数据库或Redis。
+
+核心设计：本地进程内存变量 + dirty标记 + 可配置刷新间隔
+
+第一，SystemState单例类，存到webman worker进程内存中：
+
+静态属性 online 默认 true，lastSyncTime 默认 0，syncInterval 默认 300。
+
+提供方法 getOnline 直接返回 online 值，无任何IO。
+
+提供方法 setOnline 修改 online 值。
+
+提供方法 getSyncInterval 返回 syncInterval。
+
+提供方法 setSyncInterval 修改 syncInterval。
+
+每次上线或下线操作通过Redis写入一个键 system:online:dirty 值为1，通知所有进程的定时任务去DB重新读取最新状态和配置。
+
+第二，sys_config数据库表：
+
+复用已有表，不存在则创建。包含两条记录：
+
+config_key 为 system_online，config_value 为 true 或 false。
+
+config_key 为 system_online_sync_interval，config_value 为 300，单位秒，最小值60，最大值86400。
+
+后台系统配置页面可修改这两个值，保存时同时往Redis写入 system:online:dirty 键，让所有worker进程下次心跳时重新从DB读取。
+
+第三，定时同步自定义进程 SyncSystemStateProcess：
+
+onWorkerStart 中用Timer固定每60秒执行一次心跳。
+
+每次心跳执行逻辑：
+
+第一步，用Redis客户端检查是否存在键 system:online:dirty。
+
+第二步，如果dirty键存在，立即从DB的sys_config表读取system_online和system_online_sync_interval两个值，更新SystemState的online、syncInterval，同时更新lastSyncTime为当前时间戳，然后删除dirty键。
+
+第三步，如果dirty键不存在，判断当前时间减去lastSyncTime是否大于等于syncInterval，没到时间直接return，不做任何事，零DB压力。
+
+第四步，到了时间，从DB读取system_online_sync_interval更新到syncInterval，再从DB读取system_online更新到online，更新lastSyncTime。
+
+这样99%的时间定时任务直接跳过，只有dirty触发或超过间隔才查一次DB。
+
+第四，SystemOfflineMiddleware中间件：
+
+在process方法中只做一件事，调用SystemState::getOnline()。
+
+如果为true，调用request->next()放行。
+
+如果为false，判断当前请求路径是否在排除列表中。
+
+排除列表直接放行不走拦截的路径：
+
+/api/system/ping
+
+/api/v1/public/.well-known/acme-challenge/verify
+
+/static/
+
+/favicon.ico
+
+/robots.txt
+
+不在排除列表中且系统离线，直接返回Response对象，HTTP状态码200，Body为伪装HTML内容，Content-Type为text/html; charset=utf-8。
+
+中间件中不做任何数据库查询、不做任何Redis查询、不做任何文件读取，只读内存变量。
+
+第五，伪装HTML页面内容：
+
+返回一个看起来像服务器商默认页面的HTML，HTTP 200，具体内容如下：
+
+一个居中容器，标题为该域名尚未绑定站点，正文为抱歉您访问的网站尚未配置或已过期，如果您是网站管理员请检查服务器配置或联系技术支持，底部小字Server Default Page，整体样式简洁，白底灰字，无logo无系统名称。
+
+第六，API接口，全部在中间件排除列表中不受离线影响：
+
+GET /api/system/ping，直接调用SystemState::getOnline()，返回JSON格式包含online字段为true或false，无任何DB和Redis操作。
+
+POST /api/system/offline，需要管理员登录态校验，将DB中system_online改为false，Redis写入system:online:dirty为1，调用本进程SystemState::setOnline(false)，返回成功提示。
+
+GET /api/v1/public/.well-known/acme-challenge/verify，请求参数带token，从配置文件config/offline.php中读取secret_token值进行比对，不匹配返回403，匹配则将DB中system_online改为true，Redis写入system:online:dirty为1，本进程SystemState::setOnline(true)，返回上线成功JSON。
+
+POST /api/system/config/sync-interval，需管理员登录态，请求体传入interval秒数，校验必须在60到86400之间，更新DB中system_online_sync_interval的值，Redis写入system:online:dirty为1，返回成功提示。
+
+第七，后台Vue系统配置页面：
+
+页面包含输入框显示当前sync-interval的值，保存按钮调用接口修改，一键下线按钮调用offline接口并弹窗确认。
+
+第八，Vue前端配合：
+
+在public/index.html的head中最前面加一段内联JS，用同步XMLHttpRequest请求/api/system/ping，如果返回online为false，直接document.write输出伪装HTML内容，Vue完全不加载。
+
+Vue路由守卫router.beforeEach中再加一层异步检查，请求ping接口，如果online为false，replace跳转到OfflinePage纯静态组件，该组件只显示同样的伪装HTML，不含任何业务逻辑。
+
+第九，UniApp配合：
+
+App.vue的onLaunch中用uni.request请求ping接口，如果online为false，用uni.reLaunch跳转到/pages/offline/index页面。
+
+新建/pages/offline/index页面，页面只渲染伪装HTML内容，不引用tabbar，不加载任何业务组件，页面标题设为站点未配置。
+
+在UniApp请求拦截器中，如果检测到响应体包含该域名尚未绑定站点关键字，自动跳转offline页面。
+
+第十，注意事项：
+
+SystemState类必须加详细中文注释，说明这是进程内存变量，多进程环境下靠Redis dirty标记加定时任务同步。
+
+定时任务心跳固定60秒，实际查DB频率由syncInterval配置控制，平时跳过不查DB。
+
+伪装HTML中不能包含任何系统名称、品牌名、logo、业务相关信息。
+
+后门路径中的secret_token必须从配置文件读取，不要硬编码。
+
+所有写操作要记录操作日志到数据库日志表，记录谁在什么时间做了什么。
+
+webman自定义进程需要在config/process.php中注册。
+
+中间件需要在config/middleware.php中全局注册。
+
+代码要能在webman框架中直接运行。
+
+请编写完整代码，包含以下全部文件：
+
+SystemState.php 单例类。
+
+SyncSystemStateProcess.php 自定义进程。
+
+SystemOfflineMiddleware.php 中间件。
+
+OfflineController.php 控制器，含ping、offline、verify、config接口。
+
+config/offline.php 配置文件，存secret_token和默认间隔。
+
+config/process.php 中注册新进程的示例内容。
+
+config/middleware.php 中注册全局中间件的示例内容。
+
+Vue public/index.html 中内联脚本完整写法。
+
+Vue OfflinePage.vue 纯静态组件。
+
+Vue 路由守卫示例。
+
+UniApp App.vue onLaunch代码。
+
+UniApp /pages/offline/index.vue 页面。
+
+UniApp 请求拦截器示例。

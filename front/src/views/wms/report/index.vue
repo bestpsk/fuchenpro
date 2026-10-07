@@ -18,7 +18,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getStockInSummary">查询</el-button>
-            <el-button type="warning" plain icon="Download" @click="handleExportStockIn">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExportStockIn" v-hasPermi="['wms:report:export']">导出</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="stockInData" border v-loading="stockInLoading" style="width: 100%">
@@ -56,7 +56,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getStockOutSummary">查询</el-button>
-            <el-button type="warning" plain icon="Download" @click="handleExportStockOut">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExportStockOut" v-hasPermi="['wms:report:export']">导出</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="stockOutData" border v-loading="stockOutLoading" style="width: 100%">
@@ -94,7 +94,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getTurnover">查询</el-button>
-            <el-button type="warning" plain icon="Download" @click="handleExportTurnover">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExportTurnover" v-hasPermi="['wms:report:export']">导出</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="turnoverData" border v-loading="turnoverLoading" style="width: 100%">
@@ -127,7 +127,7 @@
       <el-tab-pane label="货品收发存" name="flow">
         <el-form :inline="true" :model="flowQuery">
           <el-form-item label="货品">
-            <el-select v-model="flowQuery.productId" placeholder="搜索货品" filterable remote :remote-method="searchProductList" :loading="productLoading" style="width: 240px">
+            <el-select v-model="flowQuery.productId" placeholder="全部货品" clearable filterable remote :remote-method="searchProductList" :loading="productLoading" style="width: 240px">
               <el-option v-for="item in productOptions" :key="item.productId" :label="item.productName + '(' + item.productCode + ')'" :value="item.productId" />
             </el-select>
           </el-form-item>
@@ -141,10 +141,11 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getFlow">查询</el-button>
-            <el-button type="warning" plain icon="Download" @click="handleExportFlow">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExportFlow" v-hasPermi="['wms:report:export']">导出</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="flowData" border v-loading="flowLoading" style="width: 100%">
+          <el-table-column label="货品" prop="productName" min-width="140" show-overflow-tooltip />
           <el-table-column label="单号" prop="docNo" min-width="140" />
           <el-table-column label="日期" prop="flowDate" min-width="100" align="center" />
           <el-table-column label="类型" min-width="80" align="center">
@@ -180,7 +181,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getExpiryList">查询</el-button>
-            <el-button type="warning" plain icon="Download" @click="handleExportExpiry">导出</el-button>
+            <el-button type="warning" plain icon="Download" @click="handleExportExpiry" v-hasPermi="['wms:report:export']">导出</el-button>
           </el-form-item>
         </el-form>
         <el-table :data="expiryList" border v-loading="expiryLoading" style="width: 100%">
@@ -289,9 +290,10 @@ function getTurnover() {
 }
 
 function getFlow() {
-  if (!flowQuery.value.productId) return
+  // 货品可选：不选时查询全部货品的收发流水
   flowLoading.value = true
-  const params = { productId: flowQuery.value.productId }
+  const params = {}
+  if (flowQuery.value.productId) params.productId = flowQuery.value.productId
   if (flowQuery.value.warehouseId) params.warehouseId = flowQuery.value.warehouseId
   if (flowDateRange.value?.length === 2) { params.flowDateStart = flowDateRange.value[0]; params.flowDateEnd = flowDateRange.value[1] }
   productFlow(params).then(res => { flowData.value = res.data || []; flowLoading.value = false })
@@ -332,8 +334,9 @@ function handleExportTurnover() {
 }
 
 function handleExportFlow() {
-  if (!flowQuery.value.productId) return proxy.$modal.msgWarning('请先选择货品')
-  const params = { productId: flowQuery.value.productId }
+  // 货品可选：不选时导出全部货品的收发流水
+  const params = {}
+  if (flowQuery.value.productId) params.productId = flowQuery.value.productId
   if (flowQuery.value.warehouseId) params.warehouseId = flowQuery.value.warehouseId
   if (flowDateRange.value?.length === 2) { params.flowDateStart = flowDateRange.value[0]; params.flowDateEnd = flowDateRange.value[1] }
   proxy.download("wms/report/exportProductFlow", params, `货品收发存_${new Date().getTime()}.xlsx`)
@@ -353,6 +356,7 @@ function handleTabClick(tab) {
   if (tab.paneName === "stockIn" && stockInData.value.length === 0) getStockInSummary()
   else if (tab.paneName === "stockOut" && stockOutData.value.length === 0) getStockOutSummary()
   else if (tab.paneName === "turnover" && turnoverData.value.length === 0) getTurnover()
+  else if (tab.paneName === "flow" && flowData.value.length === 0) getFlow()
   else if (tab.paneName === "expiry" && expiryList.value.length === 0) getExpiryList()
 }
 

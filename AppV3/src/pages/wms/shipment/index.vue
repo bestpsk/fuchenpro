@@ -42,6 +42,7 @@
         <view v-for="item in stockOutList" :key="item.stockOutId" class="shipment-card" @click="goDetail(item)">
           <view class="card-header">
             <text class="shipment-no">{{ item.stockOutNo || '-' }}</text>
+            <view class="source-tag" :class="{ prepare: item.prepareId, plan: !item.prepareId && item.planId }">{{ getSourceLabel(item) }}</view>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
           </view>
           <view class="card-body">
@@ -68,7 +69,7 @@
           </view>
           <view class="card-actions" v-if="hasActions(item)" @click.stop>
             <view v-if="canConfirm(item)" class="action-tag confirm" @click.stop="handleConfirm(item)">确认出库</view>
-            <view v-if="String(item.status) === '1'" class="action-tag cancel" @click.stop="handleCancelConfirm(item)">取消确认</view>
+            <view v-if="canCancelConfirm(item)" class="action-tag cancel" @click.stop="handleCancelConfirm(item)">取消确认</view>
             <view v-if="canShip(item)" class="action-tag ship" @click.stop="handleShip(item)">发货</view>
             <view v-if="canConfirmReceipt(item)" class="action-tag receipt" @click.stop="handleConfirmReceipt(item)">确认收货</view>
             <view v-if="canEdit(item)" class="action-tag edit" @click.stop="goEdit(item)">编辑</view>
@@ -183,6 +184,7 @@ const showFilter = ref(false)
 const showShipPopup = ref(false)
 const showLogisticsView = ref(false)
 const currentShipItem = ref(null)
+const shipSubmitting = ref(false)
 const shipForm = ref({ logisticsCompany: '', logisticsNo: '', shipTypeIndex: 1, shipmentImages: [], remark: '' })
 const showConfirmWarehousePicker = ref(false)
 const confirmWarehouseList = ref([])
@@ -233,11 +235,17 @@ function formatTime(time) {
 }
 
 function canConfirm(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:confirm') }
+function getSourceLabel(item) {
+  if (item.prepareId) return '备货出库'
+  if (item.planId) return '方案出货'
+  return '手动创建'
+}
+function canCancelConfirm(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:confirm') }
 function canShip(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:ship') }
 function canConfirmReceipt(item) { return String(item.status) === '2' && checkPermi('wms:stockOut:receipt') }
-function canEdit(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:edit') }
+function canEdit(item) { return String(item.status) === '0' && !item.prepareId && checkPermi('wms:stockOut:edit') }
 function canDelete(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:remove') }
-function hasActions(item) { return canConfirm(item) || canShip(item) || canConfirmReceipt(item) || canEdit(item) || canDelete(item) }
+function hasActions(item) { return canConfirm(item) || canCancelConfirm(item) || canShip(item) || canConfirmReceipt(item) || canEdit(item) || canDelete(item) }
 
 async function getList(isRefresh = false) {
   if (loading.value) return
@@ -247,7 +255,7 @@ async function getList(isRefresh = false) {
     const params = { pageNum: queryParams.pageNum, pageSize: queryParams.pageSize }
     if (queryParams.status !== '' && queryParams.status !== undefined) params.status = queryParams.status
     if (queryParams.shipType !== '' && queryParams.shipType !== undefined) params.shipType = queryParams.shipType
-    if (queryParams.keyword) { params.stockOutNo = queryParams.keyword; params.enterpriseName = queryParams.keyword }
+    if (queryParams.keyword) params.keyword = queryParams.keyword
     if (currentWarehouseId.value) params.warehouseId = currentWarehouseId.value
     const response = await listStockOut(params)
     const data = response.data || response
@@ -255,7 +263,12 @@ async function getList(isRefresh = false) {
     const total = data.total || 0
     stockOutList.value = isRefresh ? list : [...stockOutList.value, ...list]
     loadStatus.value = stockOutList.value.length >= total ? 'nomore' : 'loadmore'
-  } catch (e) { console.error('获取出库列表失败:', e); loadStatus.value = 'error' }
+  } catch (e) {
+    console.error('获取出库列表失败:', e)
+    // 加载失败回退 pageNum（loadMore 已先自增），避免下次上拉跳页漏数据
+    if (!isRefresh && queryParams.pageNum > 1) { queryParams.pageNum--; loadStatus.value = 'loadmore' }
+    else loadStatus.value = 'error'
+  }
   finally { loading.value = false; refreshing.value = false }
 }
 
@@ -328,12 +341,13 @@ function handleCancelConfirm(item) {
   uni.showModal({
     title: '提示',
     content: '确认取消出库？取消后将恢复库存',
-    success: (res) => {
+    success: async (res) => {
       if (res.confirm) {
-        cancelConfirmStockOut(item.stockOutId).then(() => {
+        try {
+          await cancelConfirmStockOut(item.stockOutId)
           uni.showToast({ title: '取消确认成功', icon: 'success' })
-          getList()
-        })
+          getList(true)
+        } catch (e) { console.error('取消确认失败:', e) }
       }
     }
   })
@@ -347,10 +361,12 @@ function handleShip(item) {
 }
 
 async function confirmShip() {
+  if (shipSubmitting.value) return
   if (shipForm.value.shipTypeIndex === 1) {
     if (!shipForm.value.logisticsCompany.trim()) { uni.showToast({ title: '请选择物流公司', icon: 'none' }); return }
     if (!shipForm.value.logisticsNo.trim()) { uni.showToast({ title: '请输入物流单号', icon: 'none' }); return }
   }
+  shipSubmitting.value = true
   try {
     await shipStockOut(currentShipItem.value.stockOutId, {
       ship_type: String(shipForm.value.shipTypeIndex + 1),
@@ -363,6 +379,7 @@ async function confirmShip() {
     showShipPopup.value = false
     getList(true)
   } catch (e) { console.error('发货失败:', e) }
+  finally { shipSubmitting.value = false }
 }
 
 function handleConfirmReceipt(item) {
@@ -518,6 +535,10 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
 .shipment-no { font-size: 28rpx; font-weight: 600; color: #1D2129; flex: 1; margin-right: 16rpx; }
+.source-tag { padding: 4rpx 12rpx; border-radius: 8rpx; font-size: 20rpx; flex-shrink: 0; margin-right: 12rpx; background: #F2F3F5; color: #86909C;
+  &.prepare { background: #E8F3FF; color: #165DFF; }
+  &.plan { background: #E8FFEA; color: #00B42A; }
+}
 .status-badge { padding: 4rpx 16rpx; border-radius: 20rpx; font-size: 22rpx; font-weight: 500; flex-shrink: 0;
   &.status-0 { background: #FFF7E8; color: #FF7D00; }
   &.status-1 { background: #E8F0FE; color: #3D6DF7; }

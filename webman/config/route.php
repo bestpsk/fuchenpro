@@ -214,7 +214,13 @@ Route::get('/business/sales/{orderId}', [app\controller\business\BizSalesOrderCo
 Route::post('/business/sales/enterpriseAudit', [app\controller\business\BizSalesOrderController::class, 'enterpriseAudit']);
 Route::post('/business/sales/financeAudit', [app\controller\business\BizSalesOrderController::class, 'financeAudit']);
 Route::post('/business/sales/cancel', [app\controller\business\BizSalesOrderController::class, 'cancel']);
+Route::post('/business/sales/reorder', [app\controller\business\BizSalesOrderController::class, 'reorder']);
 Route::post('/business/sales/export', [app\controller\business\BizSalesOrderController::class, 'export']);
+Route::get('/business/sales/refund/calc', [app\controller\business\BizSalesOrderController::class, 'refundCalc']);
+Route::post('/business/sales/refund/apply', [app\controller\business\BizSalesOrderController::class, 'refundApply']);
+Route::post('/business/sales/refund/enterpriseAudit', [app\controller\business\BizSalesOrderController::class, 'refundEnterpriseAudit']);
+Route::post('/business/sales/refund/financeAudit', [app\controller\business\BizSalesOrderController::class, 'refundFinanceAudit']);
+Route::post('/business/sales/refund/cancel', [app\controller\business\BizSalesOrderController::class, 'refundCancel']);
 
 Route::get('/business/package/list', [app\controller\business\BizCustomerPackageController::class, 'list']);
 Route::get('/business/package/byCustomer', [app\controller\business\BizCustomerPackageController::class, 'getByCustomer']);
@@ -251,6 +257,13 @@ Route::post('/business/stockPrepare/createStockOut', [app\controller\business\Bi
 Route::post('/business/stockPrepare/createFromPlan', [app\controller\business\BizStockPrepareController::class, 'createFromPlan']);
 Route::post('/business/stockPrepare/export', [app\controller\business\BizStockPrepareController::class, 'export']);
 Route::put('/business/stockPrepare/cancel', [app\controller\business\BizStockPrepareController::class, 'cancel']);
+Route::put('/business/stockPrepare/submit', [app\controller\business\BizStockPrepareController::class, 'submit']);
+Route::put('/business/stockPrepare/enterpriseAudit', [app\controller\business\BizStockPrepareController::class, 'enterpriseAudit']);
+Route::put('/business/stockPrepare/financeAudit', [app\controller\business\BizStockPrepareController::class, 'financeAudit']);
+Route::put('/business/stockPrepare/updateProducts', [app\controller\business\BizStockPrepareController::class, 'updateProducts']);
+Route::put('/business/stockPrepare/updatePlanItems', [app\controller\business\BizStockPrepareController::class, 'updatePlanItems']);
+Route::put('/business/stockPrepare/updateOrders', [app\controller\business\BizStockPrepareController::class, 'updateOrders']);
+Route::put('/business/stockPrepare/debtQuickAdjust', [app\controller\business\BizStockPrepareController::class, 'debtQuickAdjust']);
 Route::delete('/business/stockPrepare/{prepareId}', [app\controller\business\BizStockPrepareController::class, 'delete']);
 
 Route::get('/business/archive/list', [app\controller\business\BizCustomerArchiveController::class, 'list']);
@@ -267,6 +280,7 @@ Route::put('/business/plan', [app\controller\business\BizPlanController::class, 
 Route::delete('/business/plan', [app\controller\business\BizPlanController::class, 'remove']);
 Route::get('/business/plan/{planId}', [app\controller\business\BizPlanController::class, 'getInfo']);
 Route::post('/business/plan/export', [app\controller\business\BizPlanController::class, 'export']);
+Route::post('/business/plan/remaining/handle', [app\controller\business\BizPlanController::class, 'handleRemaining']);
 
 // =============================================
 // 满意度回访模块路由
@@ -349,6 +363,13 @@ Route::put('/admin/feedback/handle', [app\controller\admin\BizFeedbackController
 Route::delete('/admin/feedback', [app\controller\admin\BizFeedbackController::class, 'remove']);
 Route::get('/admin/feedback/{feedbackId}', [app\controller\admin\BizFeedbackController::class, 'getInfo']);
 Route::post('/admin/feedback/reply', [app\controller\admin\BizFeedbackController::class, 'reply']);
+
+Route::get('/admin/messageBoard/list', [app\controller\admin\BizMessageBoardController::class, 'list']);
+Route::post('/admin/messageBoard', [app\controller\admin\BizMessageBoardController::class, 'add']);
+Route::post('/admin/messageBoard/reply', [app\controller\admin\BizMessageBoardController::class, 'reply']);
+Route::delete('/admin/messageBoard/own', [app\controller\admin\BizMessageBoardController::class, 'removeOwn']);
+Route::delete('/admin/messageBoard', [app\controller\admin\BizMessageBoardController::class, 'remove']);
+Route::get('/admin/messageBoard/{messageId}', [app\controller\admin\BizMessageBoardController::class, 'getInfo']);
 
 Route::get('/system/appMenu/list', [app\controller\system\SysAppMenuController::class, 'list']);
 Route::get('/system/appMenu/grouped', [app\controller\system\SysAppMenuController::class, 'grouped']);
@@ -473,6 +494,8 @@ Route::post('/statistics/performance/exportDept', [app\controller\statistics\Per
 Route::post('/statistics/performance/exportUser', [app\controller\statistics\PerformanceStatsController::class, 'exportUserPerformance']);
 Route::post('/statistics/performance/exportEnterprise', [app\controller\statistics\PerformanceStatsController::class, 'exportEnterprisePerformance']);
 Route::post('/statistics/performance/exportStore', [app\controller\statistics\PerformanceStatsController::class, 'exportStorePerformance']);
+Route::get('/statistics/performance/cardItem', [app\controller\statistics\PerformanceStatsController::class, 'cardItemPerformance']);
+Route::post('/statistics/performance/exportCardItem', [app\controller\statistics\PerformanceStatsController::class, 'exportCardItemPerformance']);
 
 Route::get('/statistics/wms/inventorySummary', [app\controller\statistics\WmsStatsController::class, 'inventorySummary']);
 Route::get('/statistics/wms/slowMoving', [app\controller\statistics\WmsStatsController::class, 'slowMoving']);
@@ -631,8 +654,19 @@ Route::get('/goal/myGoals', [app\controller\goal\GoalController::class, 'myGoals
 Route::get('/goal/teamGoals', [app\controller\goal\GoalController::class, 'teamGoals']);
 Route::get('/goal/adjustLog', [app\controller\goal\GoalController::class, 'adjustLog']);
 Route::get('/goal/dailyDetail', [app\controller\goal\GoalController::class, 'dailyDetail']);
-Route::get('/goal/export', [app\controller\goal\GoalController::class, 'export']);
+Route::post('/goal/export', [app\controller\goal\GoalController::class, 'export']);
 Route::get('/goal/{goalId}', [app\controller\goal\GoalController::class, 'getInfo']);
+
+// =============================================
+// 系统一键下线（伪装默认页 + 后门密钥上线）
+// 路径均在 SystemOfflineMiddleware 排除列表中，离线状态仍可访问
+// =============================================
+Route::get('/api/system/ping', [app\controller\system\OfflineController::class, 'ping']);
+Route::post('/api/system/offline', [app\controller\system\OfflineController::class, 'offline']);
+Route::get('/api/v1/public/.well-known/acme-challenge/verify', [app\controller\system\OfflineController::class, 'verify']);
+// 后门短路径：/up?t=密钥 一键上线；无参数显示输入密钥页面（GET/POST 均可）
+Route::add(['GET', 'POST'], '/up', [app\controller\system\OfflineController::class, 'up']);
+Route::post('/api/system/config/sync-interval', [app\controller\system\OfflineController::class, 'syncInterval']);
 
 Route::any('/{path:.+}', function ($request, $path) {
     return json(['code' => 404, 'msg' => '接口不存在']);

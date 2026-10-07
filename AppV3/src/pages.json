@@ -9,12 +9,21 @@
   },
   "pages": [
     { "path": "pages/login", "style": { "navigationBarTitleText": "登录", "navigationBarBackgroundColor": "#FFFFFF", "navigationBarTextStyle": "black" } },
+    { "path": "pages/offline/index", "style": { "navigationBarTitleText": "站点未配置", "navigationBarBackgroundColor": "#ffffff", "navigationBarTextStyle": "black" } },
     { "path": "pages/register", "style": { "navigationBarTitleText": "注册", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/agreement/user", "style": { "navigationBarTitleText": "用户服务协议", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/agreement/privacy", "style": { "navigationBarTitleText": "隐私政策", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/index", "style": { "navigationBarTitleText": "赛诺美生", "navigationStyle": "custom" } },
-    { "path": "pages/work/index", "style": { "navigationBarTitleText": "工作台", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
-    { "path": "pages/mine/index", "style": { "navigationBarTitleText": "我的", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/work/index", "style": {
+      // #ifdef H5
+      "navigationStyle": "custom",
+      // #endif
+      "navigationBarTitleText": "工作台", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/mine/index", "style": {
+      // #ifdef H5
+      "navigationStyle": "custom",
+      // #endif
+      "navigationBarTitleText": "我的", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/mine/avatar/index", "style": { "navigationBarTitleText": "修改头像", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/mine/info/index", "style": { "navigationBarTitleText": "个人信息", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/mine/info/edit", "style": { "navigationBarTitleText": "编辑资料", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
@@ -59,6 +68,7 @@
     { "path": "pages/business/operation/index", "style": { "navigationBarTitleText": "项目操作", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/order/index", "style": { "navigationBarTitleText": "订单管理", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/order/detail", "style": { "navigationBarTitleText": "订单详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/business/order/edit", "style": { "navigationBarTitleText": "编辑订单", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/plan/index", "style": { "navigationBarTitleText": "方案管理", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/plan/form", "style": { "navigationBarTitleText": "方案信息", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/plan/detail", "style": { "navigationBarTitleText": "方案详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
@@ -70,6 +80,7 @@
     { "path": "pages/business/stockPrepare/selectOrder", "style": { "navigationBarTitleText": "选择订单备货", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/business/stockPrepare/selectPlan", "style": { "navigationBarTitleText": "选择方案备货", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/finance/planAudit/index", "style": { "navigationBarTitleText": "方案审核", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/finance/refundAudit/index", "style": { "navigationBarTitleText": "退单审核", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/finance/reimbursement/index", "style": { "navigationBarTitleText": "报销管理", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/finance/reimbursement/form", "style": { "navigationBarTitleText": "报销信息", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/finance/reimbursementReport/index", "style": { "navigationBarTitleText": "报销统计", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
@@ -101,6 +112,9 @@
     { "path": "pages/admin/feedback/form", "style": { "navigationBarTitleText": "提交反馈", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/admin/feedback/detail", "style": { "navigationBarTitleText": "反馈详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/admin/feedback/reply", "style": { "navigationBarTitleText": "回复反馈", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/admin/messageBoard/index", "style": { "navigationBarTitleText": "留言板", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/admin/messageBoard/form", "style": { "navigationBarTitleText": "发布留言", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/admin/messageBoard/detail", "style": { "navigationBarTitleText": "留言详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/statistics/index", "style": { "navigationBarTitleText": "数据统计", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/system/notice/index", "style": { "navigationBarTitleText": "通知公告", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/system/notice/detail", "style": { "navigationBarTitleText": "公告详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },

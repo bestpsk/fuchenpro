@@ -47,9 +47,10 @@ class BizCustomerController
         $storeId = $request->input('storeId');
         $hasDeal = $request->input('hasDeal');
         $satisfaction = $request->input('satisfaction');
+        $tag = $request->input('tag');
         $service = new BizCustomerService();
         $loginUser = $request->loginUser;
-        $result = $service->searchCustomer($keyword, $enterpriseId, $storeId, $hasDeal, $satisfaction, $loginUser);
+        $result = $service->searchCustomer($keyword, $enterpriseId, $storeId, $hasDeal, $satisfaction, $loginUser, $tag);
         return AjaxResult::success($result);
     }
 

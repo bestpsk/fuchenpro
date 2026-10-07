@@ -86,6 +86,12 @@ service.interceptors.request.use(config => {
 
 // 响应拦截器：统一处理业务错误码和网络异常
 service.interceptors.response.use(res => {
+    // 系统离线检测（一键下线功能）：后端返回HTTP 200 + 伪装HTML（Content-Type为text/html），
+    // 正常业务响应为JSON对象，此处检测字符串关键字后硬跳离线页（location.href避免SPA路由依赖）
+    if (typeof res.data === 'string' && res.data.includes('尚未绑定站点')) {
+      location.href = '/offline'
+      return Promise.reject(new Error('系统已下线'))
+    }
     const code = res.data.code || 200
     const msg = errorCode[code] || res.data.msg || errorCode['default']
     if (import.meta.env.DEV) console.log('[response]', res.config.url, 'code:', code, 'data:', JSON.stringify(res.data).substring(0, 200))

@@ -17,7 +17,7 @@ class BizRepaymentRecord extends Model
         'repayment_no', 'customer_id', 'customer_name',
         'package_id', 'package_no', 'package_name',
         'order_id', 'order_no',
-        'repayment_order_id', 'repayment_order_no',
+        'repayment_order_id',
         'repayment_amount', 'repayment_type', 'payment_method',
         'status', 'remark',
         'enterprise_id', 'enterprise_name',

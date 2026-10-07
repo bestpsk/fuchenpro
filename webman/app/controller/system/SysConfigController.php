@@ -41,13 +41,40 @@ class SysConfigController
         return AjaxResult::success($config);
     }
 
-    // 根据参数键名查询参数值（公共接口，登录即可访问）
-    // 用于销售配置、地图Key、考勤配置等业务参数的读取，不需要 system:config:list 权限
-    // 敏感配置（密码/密钥）不存于 sys_config 表，不存在通过此接口泄露的风险
+    // 根据参数键名查询参数值（登录即可访问）
+    // 仅允许白名单内的公开业务参数（地图Key、销售/考勤开关、APP关于/FAQ等客户端可见参数）
+    // 其余参数（含 sys.security.initPassword 初始密码）需对应权限才能读取
     public function getConfigKey(Request $request)
     {
         $parts = explode('/', $request->path());
         $configKey = end($parts);
+
+        // 公开业务参数白名单
+        $publicKeys = [
+            'sys.amap.jsKey',
+            'sys.amap.securityJsCode',
+            'sys.amap.webServiceKey',
+            'biz.sales.packageQuantityEditable',
+            'biz.sales.packageDealAmountEditable',
+            'biz.sales.packagePaidAmountEditable',
+            'biz.sales.allowOwed',
+            'biz.sales.allowTimeModify',
+            'biz.attendance.allowManualAddress',
+            'app.faq.content',
+            'app.about.name',
+            'app.about.email',
+            'app.about.copyright',
+        ];
+
+        // 初始/重置密码等敏感参数需用户管理权限才可读取
+        if ($configKey === 'sys.security.initPassword') {
+            if (PermissionService::lacksPermi($request->loginUser, 'system:user:list')) {
+                return json(['code' => 403, 'msg' => '没有操作权限']);
+            }
+        } elseif (!in_array($configKey, $publicKeys, true)) {
+            return json(['code' => 403, 'msg' => '参数不存在或无权访问']);
+        }
+
         $service = new SysConfigService();
         return AjaxResult::success('', $service->selectConfigByKey($configKey));
     }

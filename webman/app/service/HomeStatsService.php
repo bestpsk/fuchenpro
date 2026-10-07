@@ -177,16 +177,17 @@ class HomeStatsService
 
         // 合并3次 BizOrderItem JOIN 查询为1次分组聚合查询（原为 cashAmount/cardAmount/giftCount 各一次）
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $start)
             ->where('biz_sales_order.create_time', '<=', $end)
-            ->whereIn('biz_order_item.payment_method', ['cash', 'card', 'gift'])
-            ->selectRaw('biz_order_item.payment_method, COALESCE(SUM(biz_order_item.deal_amount), 0) as total_amount, COUNT(*) as item_count')
-            ->groupBy('biz_order_item.payment_method')
+            ->whereIn('p.method', ['cash', 'card', 'gift'])
+            ->selectRaw('p.method, COALESCE(SUM(p.amount), 0) as total_amount, COUNT(DISTINCT biz_order_item.item_id) as item_count')
+            ->groupBy('p.method')
             ->get()
-            ->keyBy('payment_method');
+            ->keyBy('method');
 
         $cashAmount = floatval($paymentStats->get('cash')->total_amount ?? 0);
         $cardAmount = floatval($paymentStats->get('card')->total_amount ?? 0);

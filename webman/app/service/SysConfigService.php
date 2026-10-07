@@ -32,6 +32,10 @@ class SysConfigService
         if (!empty($params['config_type'])) {
             $query->where('config_type', $params['config_type']);
         }
+        // 排除指定键名的参数（如参数配置页隐藏安全配置项，由安全配置页统一管理）
+        if (!empty($params['exclude_keys']) && is_array($params['exclude_keys'])) {
+            $query->whereNotIn('config_key', $params['exclude_keys']);
+        }
 
         $pageNum = intval($params['page_num'] ?? 1);
         $pageSize = intval($params['page_size'] ?? 10);

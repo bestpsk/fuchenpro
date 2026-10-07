@@ -57,7 +57,7 @@ class BizWmsHelper
                 ->orderBy($primaryKey, 'desc')
                 ->first();
             if ($last) {
-                $seq = intval(substr($last->{$noField}, -3)) + 1;
+                $seq = intval(substr($last->{$noField}, strlen($prefix))) + 1;
                 Redis::set($key, $seq);
                 Redis::expire($key, 86400);
             }

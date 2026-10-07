@@ -83,7 +83,7 @@ const fullscreenIcon = computed(() => isFullscreen.value ? 'list' : 'grid')
 const fullscreenLabel = computed(() => isFullscreen.value ? '退出全屏' : '全屏模式')
 
 const actionList = [
-  { title: '在线客服', icon: 'chat', path: '', iconColor: '#3D6DF7', bgColor: '#EBF0FF' },
+  { title: '留言板', icon: 'chat', path: '/pages/admin/messageBoard/index', iconColor: '#3D6DF7', bgColor: '#EBF0FF' },
   { title: '问题反馈', icon: 'edit-pen', path: '/pages/admin/feedback/index', iconColor: '#5B8FF9', bgColor: '#EAF1FF' },
   { title: '专业资料', icon: 'file-text', path: '/pages/train/index', iconColor: '#2DA8A8', bgColor: '#E6F7F7' },
   { title: '企业小报', icon: 'home', path: '/pages/admin/about/index', iconColor: '#6C5CE7', bgColor: '#EDE8FF' }
@@ -137,7 +137,7 @@ page {
 
 .header-section {
   background: linear-gradient(180deg, #3D6DF7 0%, #5B8FF9 100%);
-  padding: 60rpx 30rpx 110rpx;
+  padding: calc(60rpx + env(safe-area-inset-top)) 30rpx 110rpx;
   color: white;
 }
 

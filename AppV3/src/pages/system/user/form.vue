@@ -84,7 +84,7 @@
       <view class="form-field" @click="mode !== 'view' && (showRolePicker = true)">
         <view class="field-input-box">
           <u-icon name="account" size="18" color="#86909C"></u-icon>
-          <input class="field-input" :value="selectedRoleNames" placeholder="角色（可多选）" placeholder-class="field-placeholder" disabled :disabledColor="'#fff'" />
+          <input class="field-input" :value="selectedRoleNames" placeholder="* 角色（可多选）" placeholder-class="field-placeholder" disabled :disabledColor="'#fff'" />
           <u-icon v-if="mode !== 'view'" name="arrow-right" size="14" color="#C9CDD4"></u-icon>
         </view>
       </view>
@@ -359,6 +359,7 @@ async function getDeptTree() {
 async function submitForm() {
   if (!form.nickName) { uni.showToast({ title: '请输入用户姓名', icon: 'none' }); return }
   if (!form.deptId) { uni.showToast({ title: '请选择归属部门', icon: 'none' }); return }
+  if (!form.roleIds || form.roleIds.length === 0) { uni.showToast({ title: '请选择角色', icon: 'none' }); return }
   if (!form.phonenumber) { uni.showToast({ title: '请输入手机号码', icon: 'none' }); return }
   if (!/^1[3-9]\d{9}$/.test(form.phonenumber)) { uni.showToast({ title: '手机号格式不正确', icon: 'none' }); return }
   if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { uni.showToast({ title: '邮箱格式不正确', icon: 'none' }); return }

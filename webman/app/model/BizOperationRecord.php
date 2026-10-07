@@ -14,7 +14,7 @@ class BizOperationRecord extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'operation_type', 'customer_id', 'customer_name', 'package_id', 'package_no', 'operation_batch_id', 'package_item_id',
+        'operation_type', 'customer_id', 'customer_name', 'package_id', 'package_no', 'operation_batch_id', 'order_id', 'package_item_id', 'return_order_id',
         'product_name', 'operation_quantity', 'consume_amount', 'trial_price',
         'customer_feedback', 'satisfaction',
         'before_photo', 'after_photo', 'operator_user_id', 'operator_user_name',

@@ -212,4 +212,53 @@ class PerformanceStatsController
         $excelUtil->setFields($fields);
         return $excelUtil->exportExcel($list, '门店业绩统计');
     }
+
+    // 按卡项统计业绩
+    public function cardItemPerformance(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'statistics:performance:list')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $startDate = $request->input('startDate');
+        $endDate = $request->input('endDate');
+
+        if (!$startDate || !$endDate) {
+            return AjaxResult::error('请选择日期范围');
+        }
+
+        $result = PerformanceStatsService::getCardItemPerformance($request->loginUser, $startDate, $endDate);
+        return AjaxResult::success($result);
+    }
+
+    // 导出卡项业绩
+    public function exportCardItemPerformance(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'statistics:performance:list')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $startDate = $request->input('startDate');
+        $endDate = $request->input('endDate');
+
+        if (!$startDate || !$endDate) {
+            return AjaxResult::error('请选择日期范围');
+        }
+
+        $result = PerformanceStatsService::getCardItemPerformance($request->loginUser, $startDate, $endDate);
+        $list = is_array($result) ? $result : ($result->toArray() ?? []);
+
+        $fields = [
+            'cardItemName' => ['name' => '卡项名称', 'sort' => 1],
+            'dealCustomerCount' => ['name' => '成交客数', 'cellType' => 'numeric', 'sort' => 2],
+            'dealAmount' => ['name' => '成交金额', 'cellType' => 'numeric', 'sort' => 3],
+            'paidAmount' => ['name' => '实付金额', 'cellType' => 'numeric', 'sort' => 4],
+            'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 5],
+            'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 6],
+            'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 7],
+            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 8],
+            'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 9],
+        ];
+        $excelUtil = new ExcelUtil();
+        $excelUtil->setFields($fields);
+        return $excelUtil->exportExcel($list, '卡项业绩统计');
+    }
 }

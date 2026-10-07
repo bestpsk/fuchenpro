@@ -56,7 +56,11 @@ class BizCustomerArchiveController
         }
         $archiveIds = array_map('intval', array_filter($archiveIds));
         $service = new BizCustomerArchiveService();
-        $result = $service->deleteArchiveByIds($archiveIds);
+        try {
+            $result = $service->deleteArchiveByIds($archiveIds);
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage());
+        }
         if ($result) {
             return AjaxResult::success('删除成功');
         }

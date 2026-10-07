@@ -52,6 +52,13 @@ const request = (options) => {
       header: options.header,
       dataType: 'json',
       success: (res) => {
+        // 系统离线检测（一键下线功能）：后端返回HTTP 200 + 伪装HTML（text/html），
+        // 正常业务响应为JSON对象，检测到字符串关键字时reLaunch到伪装离线页
+        if (typeof res.data === 'string' && res.data.includes('尚未绑定站点')) {
+          uni.reLaunch({ url: '/pages/offline/index' })
+          reject(new Error('系统已下线'))
+          return
+        }
         const code = res.statusCode === 200 ? (res.data.code || 200) : res.statusCode
         const msg = errorCode[code] || res.data.msg || errorCode['default']
         if (code === 401) {

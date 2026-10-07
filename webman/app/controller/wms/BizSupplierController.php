@@ -101,6 +101,9 @@ class BizSupplierController
     // 导出供货商数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:supplier:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizSupplierService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;

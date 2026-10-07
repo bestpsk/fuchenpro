@@ -50,6 +50,12 @@ class BizCustomerArchiveService
     // 手动新增客户档案，自动将plan_items和photos数组转为JSON
     public function insertArchive($data)
     {
+        if (empty($data['customer_id'])) {
+            throw new \Exception('客户ID不能为空');
+        }
+        if (!BizCustomer::where('customer_id', $data['customer_id'])->exists()) {
+            throw new \Exception('客户不存在');
+        }
         $data['create_time'] = date('Y-m-d H:i:s');
         if (empty($data['archive_date'])) $data['archive_date'] = date('Y-m-d');
         if (isset($data['plan_items']) && is_array($data['plan_items'])) {
@@ -64,6 +70,10 @@ class BizCustomerArchiveService
     // 根据ID批量删除客户档案
     public function deleteArchiveByIds($archiveIds)
     {
+        $archiveIds = array_values(array_filter(array_map('intval', (array)$archiveIds)));
+        if (empty($archiveIds)) {
+            throw new \Exception('请选择要删除的档案');
+        }
         return BizCustomerArchive::whereIn('archive_id', $archiveIds)->delete();
     }
 
@@ -221,7 +231,8 @@ class BizCustomerArchiveService
             if (!empty($recordModel->remark)) {
                 $existing->remark = trim(($existing->remark ?? '') . '; ' . $recordModel->remark, '; ');
             }
-            $existing->source_id = $recordModel->record_id;
+            // 优先用订单ID定位，便于取消/编辑订单时精确删除；历史无订单记录回退 record_id
+            $existing->source_id = $recordModel->order_id ?? $recordModel->record_id;
             if (!$existing->enterprise_name && $enterpriseName) $existing->enterprise_name = $enterpriseName;
             if (!$existing->store_name && $storeName) $existing->store_name = $storeName;
             $existing->plan_items = json_encode($existingItems, JSON_UNESCAPED_UNICODE);
@@ -241,7 +252,8 @@ class BizCustomerArchiveService
             'archive_date' => $archiveDate,
             'archive_type' => $recordModel->operation_type === '1' ? 'after_sales' : 'sales',
             'source_type' => '1',
-            'source_id' => $recordModel->record_id,
+            // 优先用订单ID定位，便于取消/编辑订单时精确删除；历史无订单记录回退 record_id
+            'source_id' => $recordModel->order_id ?? $recordModel->record_id,
             'plan_items' => json_encode([$newItem], JSON_UNESCAPED_UNICODE),
             'amount' => $newAmount,
             'satisfaction' => $recordModel->satisfaction ?? null,

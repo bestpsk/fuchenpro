@@ -24,6 +24,19 @@
           <input class="package-name-input" type="text" v-model="orderPackageName" placeholder="请输入套餐名称" />
         </view>
 
+        <view class="package-name-section">
+          <view class="section-title-row">
+            <u-icon name="clock" size="16" color="#3D6DF7"></u-icon>
+            <text class="section-label">开单时间</text>
+          </view>
+          <view class="time-picker-row" :class="{ 'time-disabled': !allowTimeModify }" @click="allowTimeModify && (showTimePicker = true)">
+            <text class="time-display">{{ orderTime || '点击选择时间' }}</text>
+            <u-icon name="lock" size="14" color="#86909C" v-if="!allowTimeModify"></u-icon>
+            <u-icon name="arrow-right" size="14" color="#86909C" v-else></u-icon>
+          </view>
+        </view>
+        <u-datetime-picker v-model="orderTimeValue" :show="showTimePicker" mode="datetime" @confirm="onTimeConfirm" @cancel="showTimePicker = false" />
+
         <view class="items-section">
           <view class="section-header">
             <view class="section-title-row">
@@ -53,13 +66,23 @@
                 <input class="form-input" type="text" v-model="item.productName" placeholder="搜索卡项" @focus="openCardItemSearch(index)" readonly />
                 <u-icon name="search" size="16" color="#86909C" @click="openCardItemSearch(index)"></u-icon>
               </view>
-              <view class="form-row">
+              <view class="form-row payment-details-section">
                 <text class="form-label">付款方式</text>
-                <view class="item-payment-methods">
-                  <view v-for="method in orderPaymentMethods" :key="method.value"
-                    class="method-tag" :class="{ active: item.paymentMethod === method.value }"
-                    @click="selectItemPaymentMethod(index, method.value)">
-                    <text>{{ method.label }}</text>
+                <view class="payment-details-list">
+                  <view v-for="(detail, dIdx) in item.paymentDetails" :key="dIdx" class="payment-detail-item">
+                    <view class="detail-method-tag" :class="'tag-' + detail.method">
+                      <text>{{ getPaymentMethodName(detail.method) }}</text>
+                    </view>
+                    <input class="detail-amount-input" type="digit" v-model="detail.amount" placeholder="0.00" @input="calcItemAuto(index)" />
+                    <view class="detail-delete" @click="item.paymentDetails.splice(dIdx, 1); calcItemAuto(index)" v-if="item.paymentDetails.length > 1">
+                      <u-icon name="close" size="12" color="#F56C6C"></u-icon>
+                    </view>
+                  </view>
+                  <view class="add-detail-row" v-if="getAvailableMethods(item).length > 0">
+                    <view class="add-detail-btn" v-for="m in getAvailableMethods(item)" :key="m.value" @click="addPaymentMethod(index, m.value)">
+                      <u-icon name="plus-circle" size="11" color="#3D6DF7"></u-icon>
+                      <text class="add-detail-text">{{ m.label }}</text>
+                    </view>
                   </view>
                 </view>
               </view>
@@ -69,19 +92,19 @@
               </view>
               <view class="form-row">
                 <text class="form-label">成交金额</text>
-                <input class="form-input" type="digit" v-model="item.dealAmount" placeholder="0.00" @input="calcItemAuto(index)" :disabled="!packageDealAmountEditable || item.paymentMethod === 'gift'" />
+                <input class="form-input" type="digit" v-model="item.dealAmount" placeholder="0.00" @input="onDealAmountInput(index)" :disabled="!packageDealAmountEditable" />
               </view>
               <view class="form-row readonly">
                 <text class="form-label">单次价</text>
                 <text class="form-value auto-hint">¥{{ calcUnitPrice(item) }}</text>
               </view>
-              <view class="form-row">
-                <text class="form-label">实付金额</text>
-                <input class="form-input" type="digit" v-model="item.paidAmount" placeholder="0.00" @input="calcItemAuto(index)" :disabled="!packagePaidAmountEditable || item.paymentMethod === 'gift'" />
-              </view>
-              <view class="form-row readonly">
-                <text class="form-label">欠款金额</text>
-                <text class="form-value owed">¥{{ calcOwedAmount(item) }}</text>
+              <view class="form-row readonly amount-summary-row">
+                <text class="form-label">实付/欠款</text>
+                <view class="amount-summary-values">
+                  <text class="amount-paid">¥{{ getDetailPaidAmount(item).toFixed(2) }}</text>
+                  <text class="amount-divider" v-if="allowOwed">/</text>
+                  <text class="amount-owed" v-if="allowOwed" :class="{ 'has-owed': getDetailOwedAmount(item) > 0 }">¥{{ getDetailOwedAmount(item).toFixed(2) }}</text>
+                </view>
               </view>
             </view>
           </view>
@@ -113,14 +136,22 @@
         <view class="dealer-section">
           <view class="section-title-row">
             <u-icon name="account" size="16" color="#3D6DF7"></u-icon>
-            <text class="section-label">门店管理</text>
+            <text class="section-label">门店成交人</text>
           </view>
-          <input class="dealer-input" type="text" v-model="orderStoreDealer" placeholder="请输入门店管理（选填）" />
+          <input class="dealer-input" type="text" v-model="orderStoreDealer" placeholder="请输入门店成交人（选填）" />
         </view>
 
         <view class="remark-section">
           <view class="section-title-row">
             <u-icon name="chat" size="16" color="#86909C"></u-icon>
+            <text class="section-label">顾客反馈</text>
+          </view>
+          <u-textarea v-model="orderCustomerFeedback" placeholder="请输入顾客反馈（选填）" count :maxlength="500" height="70" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
+        </view>
+
+        <view class="remark-section">
+          <view class="section-title-row">
+            <u-icon name="edit-pen" size="16" color="#86909C"></u-icon>
             <text class="section-label">备注</text>
           </view>
           <u-textarea v-model="orderRemark" placeholder="请输入备注（选填）" count :maxlength="500" height="80" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
@@ -442,6 +473,7 @@ import { addSalesOrder, listSalesOrder } from '@/api/business/salesOrder'
 import { getOwedPackages, addRepayment, listRepayment, auditRepayment, cancelRepayment } from '@/api/business/repayment'
 import { searchCardItem, listCardItem } from '@/api/business/cardItem'
 import { getConfigKey } from '@/api/system/config'
+import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import { checkPermi } from '@/utils/permission'
 
 const currentTab = ref(0)
@@ -463,14 +495,20 @@ const enterpriseName = ref('')
 
 const orderPackageName = ref('')
 const orderItems = ref([
-  { cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paidAmount: 0, paymentMethod: 'cash' }
+  { cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: 0 }] }
 ])
 const orderRemark = ref('')
+const orderCustomerFeedback = ref('')
 const orderStoreDealer = ref('')
+const orderTime = ref('')
+const orderTimeValue = ref(Date.now())
+const showTimePicker = ref(false)
 
 const packageQuantityEditable = ref(true)
 const packageDealAmountEditable = ref(true)
 const packagePaidAmountEditable = ref(true)
+const allowOwed = ref(true)
+const allowTimeModify = ref(true)
 
 const showCardItemSearch = ref(false)
 const cardItemSearchIndex = ref(-1)
@@ -504,8 +542,8 @@ function getFrequentCardItems(limit = 20) {
 
 /** 所有品项成交金额合计 */
 const totalDealAmount = computed(() => orderItems.value.reduce((sum, item) => sum + (parseFloat(item.dealAmount) || 0), 0))
-/** 所有品项实付金额合计 */
-const totalPaidAmount = computed(() => orderItems.value.reduce((sum, item) => sum + (parseFloat(item.paidAmount) || 0), 0))
+/** 所有品项实付金额合计（付款明细之和，与品项显示及提交口径一致） */
+const totalPaidAmount = computed(() => orderItems.value.reduce((sum, item) => sum + getDetailPaidAmount(item), 0))
 /** 所有品项欠款金额合计（成交-实付） */
 const totalOwedAmount = computed(() => totalDealAmount.value - totalPaidAmount.value)
 
@@ -517,20 +555,13 @@ function calcUnitPrice(item) {
   return (deal / qty).toFixed(2)
 }
 
-/** 计算品项欠款金额：成交金额-实付金额，最小为0 */
-function calcOwedAmount(item) {
-  const deal = parseFloat(item.dealAmount) || 0
-  const paid = parseFloat(item.paidAmount) || 0
-  return Math.max(0, deal - paid).toFixed(2)
-}
-
 /** 触发品项金额响应式更新（computed自动重算） */
 function calcItemAuto(index) {
 }
 
 /** 添加一个空白品项行 */
 function addOrderItemRow() {
-  orderItems.value.push({ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paidAmount: 0, paymentMethod: 'cash' })
+  orderItems.value.push({ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentMethod: 'cash', paymentDetails: [{ method: 'cash', amount: 0 }] })
 }
 
 async function openCardItemSearch(index) {
@@ -582,11 +613,17 @@ async function doSearchCardItem() {
 function selectCardItem(cardItem) {
   const index = cardItemSearchIndex.value
   if (index >= 0 && index < orderItems.value.length) {
-    orderItems.value[index].cardItemId = cardItem.cardItemId
-    orderItems.value[index].productName = cardItem.cardItemName
-    orderItems.value[index].quantity = cardItem.defaultQuantity || 1
-    orderItems.value[index].dealAmount = cardItem.suggestedPrice || 0
-    orderItems.value[index].paidAmount = orderItems.value[index].dealAmount
+    const item = orderItems.value[index]
+    item.cardItemId = cardItem.cardItemId
+    item.productName = cardItem.cardItemName
+    item.quantity = cardItem.defaultQuantity || 1
+    item.dealAmount = cardItem.suggestedPrice || 0
+    // 选卡项后同步默认现金付款金额=成交金额
+    if (item.paymentDetails && item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+      item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+    } else {
+      item.paymentDetails = [{ method: 'cash', amount: parseFloat(item.dealAmount) || 0 }]
+    }
   }
   // 记录使用频次
   updateCardItemFrequency(cardItem.cardItemId, cardItem.cardItemName)
@@ -598,28 +635,10 @@ function removeOrderItem(index) {
   orderItems.value.splice(index, 1)
 }
 
-/** 支付方式选项 */
-const paymentMethods = ref([
-  { label: '现金', value: 'cash' },
-  { label: '微信', value: 'wechat' },
-  { label: '支付宝', value: 'alipay' },
-  { label: '银行卡', value: 'bank' }
-])
+/** 支付方式选项：统一从字典 biz_payment_method 加载（与 Web 端一致），还款抽屉与开单品项共用 */
+const { paymentMethods, loadPaymentMethods, getPaymentMethodName: dictPaymentMethodName } = usePaymentMethod()
 const selectedPaymentMethod = ref('cash')
-
-const orderPaymentMethods = ref([
-  { label: '现金', value: 'cash' },
-  { label: '耗卡', value: 'card' },
-  { label: '赠送', value: 'gift' }
-])
-
-function selectItemPaymentMethod(index, value) {
-  orderItems.value[index].paymentMethod = value
-  if (value === 'gift') {
-    orderItems.value[index].dealAmount = 0
-    orderItems.value[index].paidAmount = 0
-  }
-}
+const orderPaymentMethods = paymentMethods
 
 const showRepayPopup = ref(false)
 const selectedPackage = ref(null)
@@ -780,7 +799,7 @@ function closeRepayDetailPopup() {
 function openRepayPopup(pkg) {
   selectedPackage.value = pkg
   repayAmount.value = ''
-  selectedPaymentMethod.value = 'cash'
+  selectedPaymentMethod.value = paymentMethods.value[0]?.value || 'cash'
   repayRemark.value = ''
   showRepayPopup.value = true
 }
@@ -848,10 +867,18 @@ async function submitOrder() {
     return
   }
 
-  const hasInvalidAmount = validItems.some(i => i.paymentMethod !== 'gift' && (parseFloat(i.dealAmount) || 0) <= 0)
+  const hasInvalidAmount = validItems.some(i => (parseFloat(i.dealAmount) || 0) <= 0)
   if (hasInvalidAmount) {
     uni.showToast({ title: '请填写成交金额', icon: 'none' })
     return
+  }
+  // 欠款校验
+  if (!allowOwed.value) {
+    const hasOwed = validItems.some(i => getDetailOwedAmount(i) > 0.01)
+    if (hasOwed) {
+      uni.showToast({ title: '系统配置不允许欠款，实付必须等于成交金额', icon: 'none' })
+      return
+    }
   }
 
   submitting.value = true
@@ -866,14 +893,17 @@ async function submitOrder() {
       orderStatus: '0',
       packageName: orderPackageName.value,
       storeDealer: orderStoreDealer.value,
+      orderTime: orderTime.value || '',
       remark: orderRemark.value,
+      customerFeedback: orderCustomerFeedback.value,
       items: validItems.map(i => ({
         cardItemId: i.cardItemId,
         productName: i.productName,
         quantity: parseInt(i.quantity) || 1,
         dealAmount: parseFloat(i.dealAmount) || 0,
-        paidAmount: parseFloat(i.paidAmount) || 0,
-        paymentMethod: i.paymentMethod || 'cash'
+        paidAmount: getDetailPaidAmount(i),
+        paymentMethod: i.paymentDetails[0]?.method || 'cash',
+        paymentDetails: i.paymentDetails.filter(d => parseFloat(d.amount) > 0)
       }))
     })
 
@@ -885,9 +915,11 @@ async function submitOrder() {
     }
 
     orderPackageName.value = ''
-    orderItems.value = [{ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paidAmount: 0 }]
+    orderItems.value = [{ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: 0 }] }]
     orderRemark.value = ''
+    orderCustomerFeedback.value = ''
     orderStoreDealer.value = ''
+    orderTime.value = ''
   } catch (e) {
     console.error('开单失败:', e)
     uni.showToast({ title: '开单失败: ' + (e.message || '未知错误'), icon: 'none' })
@@ -903,8 +935,7 @@ function getOrderStatusName(status) {
 }
 
 function getPaymentMethodName(method) {
-  const map = { cash: '现金', card: '耗卡', gift: '赠送', wechat: '微信', alipay: '支付宝', bank: '银行卡' }
-  return map[method] || method || '-'
+  return dictPaymentMethodName(method) || '-'
 }
 
 /** 格式化时间为YYYY-MM-DD HH:mm */
@@ -923,21 +954,66 @@ onMounted(() => {
   enterpriseName.value = decodeURIComponent(options.enterpriseName || '')
   loadCustomer()
   loadSalesConfig()
+  loadPaymentMethods()
+  // 设置默认开单时间为当前时间
+  const now = new Date()
+  const pad = n => String(n).padStart(2, '0')
+  orderTime.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
+  orderTimeValue.value = now.getTime()
 })
 
 async function loadSalesConfig() {
   try {
-    const [qtyRes, dealRes, paidRes] = await Promise.all([
+    const [qtyRes, dealRes, paidRes, owedRes, timeRes] = await Promise.all([
       getConfigKey('biz.sales.packageQuantityEditable'),
       getConfigKey('biz.sales.packageDealAmountEditable'),
-      getConfigKey('biz.sales.packagePaidAmountEditable')
+      getConfigKey('biz.sales.packagePaidAmountEditable'),
+      getConfigKey('biz.sales.allowOwed'),
+      getConfigKey('biz.sales.allowTimeModify')
     ])
     packageQuantityEditable.value = qtyRes.data !== 'false'
     packageDealAmountEditable.value = dealRes.data !== 'false'
     packagePaidAmountEditable.value = paidRes.data !== 'false'
+    allowOwed.value = owedRes.data !== 'false'
+    allowTimeModify.value = timeRes.data !== 'false'
   } catch (e) {
     // 读取失败时使用默认值
   }
+}
+
+function onTimeConfirm(e) {
+  const ts = Number(e.value)
+  const d = new Date(ts)
+  const pad = n => String(n).padStart(2, '0')
+  orderTime.value = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  showTimePicker.value = false
+}
+
+function getDetailPaidAmount(item) {
+  return (item.paymentDetails || []).reduce((sum, d) => sum + (parseFloat(d.amount) || 0), 0)
+}
+function getDetailOwedAmount(item) {
+  return (parseFloat(item.dealAmount) || 0) - getDetailPaidAmount(item)
+}
+
+function getAvailableMethods(item) {
+  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
+  return (orderPaymentMethods.value || []).filter(m => !selectedMethods.includes(m.value))
+}
+
+function addPaymentMethod(index, method) {
+  if (!orderItems.value[index].paymentDetails) {
+    orderItems.value[index].paymentDetails = []
+  }
+  orderItems.value[index].paymentDetails.push({ method, amount: 0 })
+}
+
+function onDealAmountInput(index) {
+  const item = orderItems.value[index]
+  if (item.paymentDetails && item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
+    item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+  }
+  calcItemAuto(index)
 }
 </script>
 
@@ -976,6 +1052,61 @@ page { background-color: #F5F6F8; }
 .item-form { display: flex; flex-direction: column; gap: 8rpx; }
 .form-row { display: flex; align-items: center; gap: 12rpx; min-height: 56rpx; background: #FAFBFC; border-radius: 6rpx; padding: 0 12rpx; }
 .form-row.readonly { }
+
+/* 付款明细拆分样式 */
+.payment-details-section { flex-direction: column; align-items: stretch; padding: 12rpx; }
+.payment-details-list { flex: 1; }
+.payment-detail-item {
+  display: flex; align-items: center; gap: 8rpx;
+  padding: 8rpx 12rpx; background: #F7F8FA;
+  border-radius: 8rpx; margin-bottom: 6rpx;
+}
+.detail-method-tag {
+  padding: 4rpx 14rpx; border-radius: 20rpx;
+  font-size: 22rpx; font-weight: 500;
+  min-width: 60rpx; text-align: center;
+  background: #E8F0FE; color: #3D6DF7; /* 字典新增方式的默认配色 */
+}
+.detail-method-tag.tag-cash { background: #FFF7E8; color: #FF7D00; }
+.detail-method-tag.tag-card { background: #E8FFEA; color: #00B42A; }
+.detail-method-tag.tag-gift { background: #F2F3F5; color: #86909C; }
+.detail-amount-input {
+  flex: 1; height: 48rpx; padding: 0 16rpx; background: #fff;
+  border-radius: 6rpx; font-size: 26rpx; border: 1rpx solid #E5E6EB;
+  text-align: right;
+}
+.detail-delete {
+  width: 36rpx; height: 36rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: #FFF1F0; border-radius: 50%;
+}
+.add-detail-row {
+  display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 4rpx;
+}
+.add-detail-btn {
+  display: flex; align-items: center; gap: 4rpx;
+  padding: 6rpx 12rpx; background: #fff;
+  border: 1rpx dashed #3D6DF7; border-radius: 20rpx;
+}
+.add-detail-text { font-size: 22rpx; color: #3D6DF7; }
+
+/* 实付/欠款合并行样式 */
+.amount-summary-row { background: #FAFBFC; }
+.amount-summary-values {
+  flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: 8rpx;
+}
+.amount-paid { font-size: 28rpx; font-weight: 700; color: #00B42A; }
+.amount-divider { color: #C9CDD4; font-size: 24rpx; }
+.amount-owed { font-size: 28rpx; font-weight: 700; color: #86909C; }
+.amount-owed.has-owed { color: #F53F3F; }
+
+/* 开单时间选择器样式 */
+.time-picker-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16rpx 24rpx; background: #F7F8FA; border-radius: 8rpx; margin-top: 12rpx;
+}
+.time-picker-row.time-disabled { opacity: 0.6; }
+.time-display { font-size: 28rpx; color: #1D2129; }
 .form-label { font-size: 24rpx; color: #86909C; width: 120rpx; min-width: 120rpx; white-space: nowrap; }
 .form-input { flex: 1; height: 56rpx; background: #F7F8FA; border-radius: 6rpx; padding: 0 16rpx; font-size: 26rpx; color: #1D2129; text-align: right; box-sizing: border-box; }
 .form-value { flex: 1; font-size: 26rpx; color: #1D2129; font-weight: 500; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 4rpx; }

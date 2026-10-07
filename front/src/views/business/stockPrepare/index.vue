@@ -24,6 +24,11 @@
           <el-option v-for="dict in biz_stock_prepare_status" :key="dict.value" :label="dict.label" :value="dict.value" />
         </el-select>
       </el-form-item>
+      <el-form-item label="审核状态" prop="auditStatus" v-if="queryParams.prepareType !== 'plan'">
+        <el-select v-model="queryParams.auditStatus" placeholder="请选择审核状态" clearable style="width: 160px">
+          <el-option v-for="dict in biz_prepare_audit_status" :key="dict.value" :label="dict.label" :value="dict.value" />
+        </el-select>
+      </el-form-item>
       <el-form-item>
         <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
         <el-button icon="Refresh" @click="resetQuery">重置</el-button>
@@ -97,11 +102,21 @@
           <dict-tag :options="biz_stock_prepare_status" :value="scope.row.status" />
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="240" align="center">
+      <el-table-column label="审核状态" min-width="100" align="center">
+        <template #default="scope">
+          <dict-tag v-if="scope.row.auditStatus && scope.row.auditStatus !== '0'" :options="biz_prepare_audit_status" :value="scope.row.auditStatus" />
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="300" align="center" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleDetail(scope.row)">详情</el-button>
-          <el-button link type="primary" icon="Sell" @click="handleStockOut(scope.row)" v-if="scope.row.status !== '2' && scope.row.status !== '3'" v-hasPermi="['business:stockPrepare:createStockOut']">出库</el-button>
-          <el-button link type="danger" icon="CircleClose" @click="handleCancel(scope.row)" v-if="scope.row.status === '0'">取消</el-button>
+          <el-button link type="primary" icon="Edit" @click="scope.row.planId ? handleEditPlanPrepare(scope.row) : handleEditProducts(scope.row)" v-if="scope.row.status === '0' && scope.row.auditStatus === '0'" v-hasPermi="['business:stockPrepare:edit']">编辑</el-button>
+          <el-button link type="primary" icon="Promotion" @click="handleSubmit(scope.row)" v-if="scope.row.status === '0' && scope.row.auditStatus === '0'" v-hasPermi="['business:stockPrepare:edit']">提交审核</el-button>
+          <el-button link type="warning" icon="Stamp" @click="handleEnterpriseAudit(scope.row)" v-if="scope.row.status === '0' && scope.row.auditStatus === '1'" v-hasPermi="['business:stockPrepare:enterpriseAudit']">企业审核</el-button>
+          <el-button link type="warning" icon="Stamp" @click="handleFinanceAudit(scope.row)" v-if="scope.row.status === '0' && scope.row.auditStatus === '3'" v-hasPermi="['business:stockPrepare:financeAudit']">财务审核</el-button>
+          <el-button link type="primary" icon="Sell" @click="handleStockOut(scope.row)" v-if="scope.row.status !== '2' && scope.row.status !== '3' && scope.row.auditStatus === '4'" v-hasPermi="['business:stockPrepare:createStockOut']">出库</el-button>
+          <el-button link type="danger" icon="CircleClose" @click="handleCancel(scope.row)" v-if="scope.row.status === '0' && scope.row.auditStatus === '0'" v-hasPermi="['business:stockPrepare:edit']">取消</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-if="scope.row.status === '3'" v-hasPermi="['business:stockPrepare:remove']">删除</el-button>
         </template>
       </el-table-column>
@@ -109,10 +124,57 @@
 
     <pagination v-show="total > 0" :total="total" v-model:page="queryParams.pageNum" v-model:limit="queryParams.pageSize" @pagination="getList" />
 
-    <el-dialog title="备货详情" v-model="detailOpen" width="1400px" append-to-body>
+    <el-dialog title="备货详情" v-model="detailOpen" width="1500px" append-to-body>
+      <el-alert v-if="!detailData.planId && Number(detailData.totalDebtAmount) > 0" type="warning" :closable="false" style="margin-bottom: 8px"
+        :title="'当前勾选订单存在未结清欠款合计 ' + detailData.totalDebtAmount + ' 元，涉及货品约 ' + (detailData.debtAffectQuantity || 0) + ' 支，请确认实际发货数量'" />
+      <div v-if="!detailData.planId && detailData.auditStatus === '0' && detailData.status === '0'" style="margin-bottom: 12px">
+        <el-button type="warning" plain icon="Scissor" @click="handleDebtAdjust('ratio')">按欠款比例扣减</el-button>
+        <el-button type="danger" plain icon="CircleClose" @click="handleDebtAdjust('no_ship')">欠款订单整单不发</el-button>
+        <el-button type="success" plain icon="Promotion" @click="handleDebtAdjust('ship_all')">忽略全部照发</el-button>
+      </div>
+      <el-descriptions :column="4" border size="small" style="margin-bottom: 12px">
+        <el-descriptions-item label="备货单号">{{ detailData.prepareNo }}</el-descriptions-item>
+        <el-descriptions-item label="企业名称">{{ detailData.enterpriseName }}</el-descriptions-item>
+        <el-descriptions-item label="审核状态">
+          <dict-tag v-if="detailData.auditStatus" :options="biz_prepare_audit_status" :value="detailData.auditStatus" />
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="出库状态">
+          <dict-tag :options="biz_stock_prepare_status" :value="detailData.status" />
+        </el-descriptions-item>
+        <el-descriptions-item label="涉及门店数">{{ detailData.storeCount || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="涉及订单数">{{ detailData.orderCount || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="理论总数量（拆）">{{ detailData.totalQuantity || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="实际发货总数（拆）">{{ detailData.totalActualQuantity || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="欠款汇总金额">
+          <span :style="{ color: Number(detailData.totalDebtAmount) > 0 ? '#f56c6c' : '' }">¥{{ detailData.totalDebtAmount || 0 }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="欠款对应货品数">{{ detailData.debtAffectQuantity || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="企业审核人">{{ detailData.enterpriseApproverName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="企业审核时间">{{ detailData.enterpriseApprovedAt || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="财务审核人">{{ detailData.financeApproverName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="财务审核时间">{{ detailData.financeApprovedAt || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="detailData.planId ? '调整原因' : '欠款处理决策'" :span="2" v-if="detailData.adjustReason">
+          <span style="color: #e6a23c;">{{ detailData.adjustReason }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="企业驳回原因" :span="2" v-if="detailData.enterpriseRejectReason">
+          <span style="color: #f56c6c;">{{ detailData.enterpriseRejectReason }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="财务驳回原因" :span="2" v-if="detailData.financeRejectReason">
+          <span style="color: #f56c6c;">{{ detailData.financeRejectReason }}</span>
+        </el-descriptions-item>
+      </el-descriptions>
       <el-tabs v-model="detailActiveTab">
         <el-tab-pane label="库存明细" name="items">
           <el-table :data="detailData.items" border size="small">
+            <el-table-column type="expand">
+              <template #default="scope">
+                <div style="padding: 8px 24px; color: #606266; font-size: 13px;">
+                  <div v-if="scope.row.adjustReason">调整原因：{{ scope.row.adjustReason }}</div>
+                  <div v-else style="color: #909399;">无调整（理论数量=实际数量）</div>
+                </div>
+              </template>
+            </el-table-column>
             <el-table-column label="货品名称" prop="productName" min-width="140" />
             <el-table-column label="单位(整)" min-width="80" align="center">
               <template #default="scope">
@@ -132,21 +194,30 @@
             </el-table-column>
             <el-table-column label="出货价(整)" prop="mainSalePrice" min-width="100" align="right" />
             <el-table-column label="出货价(拆)" prop="salePriceSpec" min-width="100" align="right" />
-            <el-table-column label="数量（整）" min-width="130" align="center">
+            <el-table-column label="理论数量（拆）" min-width="110" align="center">
               <template #default="scope">
-                {{ formatMainQty(scope.row.quantity, scope.row.packQty, scope.row.unit, scope.row.spec) }}
+                {{ scope.row.theoryQuantity ?? scope.row.quantity }}
+              </template>
+            </el-table-column>
+            <el-table-column label="实际数量（拆）" min-width="110" align="center">
+              <template #default="scope">
+                {{ scope.row.actualQuantity ?? scope.row.quantity }}
+              </template>
+            </el-table-column>
+            <el-table-column label="差异数量（拆）" min-width="110" align="center">
+              <template #default="scope">
+                <span :style="{ color: calcItemDiff(scope.row) !== 0 ? '#f56c6c' : '' }">{{ calcItemDiff(scope.row) }}</span>
               </template>
             </el-table-column>
             <el-table-column label="金额" prop="amount" min-width="100" align="right" />
-            <el-table-column label="已出库（整）" min-width="130" align="center">
+            <el-table-column label="已出库（拆）" min-width="110" align="center">
               <template #default="scope">
-                {{ formatMainQty(scope.row.shippedQuantity, scope.row.packQty, scope.row.unit, scope.row.spec) }}
+                {{ scope.row.shippedQuantity }}
               </template>
             </el-table-column>
-            <el-table-column label="已出库金额" prop="shippedAmount" min-width="100" align="right" />
-            <el-table-column label="待出库（整）" min-width="130" align="center">
+            <el-table-column label="待出库（拆）" min-width="110" align="center">
               <template #default="scope">
-                {{ formatMainQty(scope.row.remainingQuantity, scope.row.packQty, scope.row.unit, scope.row.spec) }}
+                {{ scope.row.remainingQuantity }}
               </template>
             </el-table-column>
             <el-table-column label="待出库金额" prop="remainingAmount" min-width="100" align="right" />
@@ -161,27 +232,45 @@
             <el-descriptions-item label="已出库金额">¥{{ detailData.shippedAmount || 0 }}</el-descriptions-item>
             <el-descriptions-item label="剩余可备金额">¥{{ detailData.remainingAmount || 0 }}</el-descriptions-item>
           </el-descriptions>
-          <el-table v-else :data="detailData.orders" border size="small">
-            <el-table-column label="订单编号" prop="orderNo" min-width="160" />
-            <el-table-column label="类别" prop="sourceType" min-width="80" align="center">
-              <template #default="scope">
-                {{ scope.row.sourceType === '0' ? '开单' : scope.row.sourceType === '1' ? '操作' : scope.row.sourceType === '2' ? '还款' : scope.row.sourceType === '3' ? '手动' : '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column label="客户姓名" prop="customerName" min-width="90" />
-            <el-table-column label="门店名称" prop="storeName" min-width="100" show-overflow-tooltip />
-            <el-table-column label="套餐名称" prop="packageName" min-width="120" show-overflow-tooltip />
-            <el-table-column label="成交金额" prop="dealAmount" min-width="90" align="right" />
-            <el-table-column label="实付金额" prop="paidAmount" min-width="90" align="right" />
-            <el-table-column label="欠款金额" prop="owedAmount" min-width="90" align="right" />
-            <el-table-column label="订单状态" prop="orderStatus" min-width="90" align="center">
-              <template #default="scope">
-                {{ scope.row.orderStatus === '0' ? '待确认' : scope.row.orderStatus === '1' ? '企业已审' : scope.row.orderStatus === '2' ? '财务已审' : scope.row.orderStatus === '3' ? '已取消' : '-' }}
-              </template>
-            </el-table-column>
-            <el-table-column label="开单员工" prop="creatorUserName" min-width="90" />
-            <el-table-column label="创建时间" prop="createTime" min-width="150" />
-          </el-table>
+          <template v-else>
+            <div style="margin-bottom: 8px; color: #606266; font-size: 13px;">
+              金额合计：订单 <b>¥{{ orderSnapshotSum('orderAmount') }}</b>，现金 <b style="color: #67c23a;">¥{{ orderSnapshotSum('cashAmount') }}</b>，耗卡 <b style="color: #e6a23c;">¥{{ orderSnapshotSum('consumedAmount') }}</b>，赠送 <b style="color: #909399;">¥{{ orderSnapshotSum('giftAmount') }}</b>，欠款 <b style="color: #f56c6c;">¥{{ orderSnapshotSum('debtAmount') }}</b>
+            </div>
+            <el-table :data="detailData.orders" border size="small">
+              <el-table-column type="expand">
+                <template #default="scope">
+                  <div style="padding: 8px 24px;">
+                    <div style="margin-bottom: 6px; color: #606266; font-weight: bold;">套餐品项明细</div>
+                    <el-table :data="scope.row.orderItems" border size="small">
+                      <el-table-column label="品项名称" prop="productName" min-width="140" />
+                      <el-table-column label="数量" prop="quantity" min-width="70" align="center" />
+                      <el-table-column label="单次价" prop="unitPrice" min-width="90" align="right" />
+                      <el-table-column label="成交金额" prop="dealAmount" min-width="90" align="right" />
+                      <el-table-column label="实付金额" prop="paidAmount" min-width="90" align="right" />
+                      <el-table-column label="欠款金额" prop="owedAmount" min-width="90" align="right" />
+                    </el-table>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="订单编号" prop="orderNo" min-width="150" />
+              <el-table-column label="客户姓名" prop="customerName" min-width="90" />
+              <el-table-column label="门店名称" prop="storeName" min-width="100" show-overflow-tooltip />
+              <el-table-column label="套餐名称" prop="packageName" min-width="110" show-overflow-tooltip />
+              <el-table-column label="订单金额" prop="orderAmount" min-width="90" align="right" />
+              <el-table-column label="现金" prop="cashAmount" min-width="80" align="right" />
+              <el-table-column label="耗卡" prop="consumedAmount" min-width="80" align="right" />
+              <el-table-column label="赠送" prop="giftAmount" min-width="80" align="right" />
+              <el-table-column label="欠款" prop="debtAmount" min-width="80" align="right" />
+              <el-table-column label="订单状态" prop="orderStatus" min-width="90" align="center">
+                <template #default="scope">
+                  <el-tag v-if="scope.row.orderStatusSnapshot === '5'" type="danger" size="small">已退单</el-tag>
+                  <span v-else>{{ scope.row.orderStatus === '2' ? '已完成' : scope.row.orderStatus === '5' ? '已退款' : '-' }}</span>
+                </template>
+              </el-table-column>
+              <el-table-column label="开单员工" prop="creatorUserName" min-width="90" />
+              <el-table-column label="创建时间" prop="createTime" min-width="150" />
+            </el-table>
+          </template>
         </el-tab-pane>
       </el-tabs>
     </el-dialog>
@@ -226,7 +315,7 @@
         </el-table-column>
         <el-table-column label="出货单价" min-width="120" align="center">
           <template #default="scope">
-            <el-input-number v-model="scope.row.outSalePrice" :precision="2" :min="0" size="small" style="width: 100%" @change="calcStockOutAmount(scope.$index)" />
+            <span>{{ Number(scope.row.outSalePrice || 0).toFixed(2) }}</span>
           </template>
         </el-table-column>
         <el-table-column label="金额" min-width="100" align="right">
@@ -240,7 +329,7 @@
         <span style="margin-left: 24px;">本次出库总金额：<b>¥{{ stockOutTotalAmount }}</b></span>
       </div>
       <template #footer>
-        <el-button type="primary" @click="submitStockOut">确 定</el-button>
+        <el-button type="primary" :loading="stockOutSubmitting" @click="submitStockOut">确 定</el-button>
         <el-button @click="stockOutOpen = false">取 消</el-button>
       </template>
     </el-dialog>
@@ -328,16 +417,29 @@
           <el-table-column label="单位类型" min-width="120">
             <template #default="scope">
               <el-select v-model="scope.row.unitType" @change="onStockPrepareUnitTypeChange(scope.$index)" style="width: 100%">
-                <el-option label="主单位-整" value="1" />
-                <el-option label="副单位-拆" value="2" />
+                <el-option label="主单位(整)" value="1" />
+                <el-option label="副单位(拆)" value="2" />
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="规格" prop="spec" min-width="80" align="center" />
-          <el-table-column label="出货价" prop="salePrice" min-width="90" align="right" />
-          <el-table-column label="数量" min-width="120" align="center">
+          <el-table-column label="换算/剩余" min-width="160" align="center">
             <template #default="scope">
-              <el-input-number v-model="scope.row.quantity" :min="1" controls-position="right" size="small" style="width: 100px" @change="onStockPrepareManualQuantityChange(scope.$index)" />
+              <div v-if="scope.row.packQty > 1" style="color: #909399; font-size: 12px;">
+                <div>1{{ getUnitLabel(scope.row.unit) }}={{ scope.row.packQty }}{{ getSpecLabel(scope.row.specKey) }}</div>
+                <div style="color: #67c23a;">剩余: 不限</div>
+              </div>
+              <div v-else style="color: #67c23a; font-size: 12px;">剩余: 不限</div>
+            </template>
+          </el-table-column>
+          <el-table-column label="规格" min-width="80" align="center">
+            <template #default="scope">
+              <span>{{ scope.row.unitType === '1' ? getUnitLabel(scope.row.unit) : getSpecLabel(scope.row.specKey) }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column label="出货价" prop="salePrice" min-width="90" align="right" />
+          <el-table-column label="本次备货数量" min-width="140" align="center">
+            <template #default="scope">
+              <el-input-number v-model="scope.row.quantity" :min="0" controls-position="right" size="small" style="width: 120px" @change="onStockPrepareManualQuantityChange(scope.$index)" />
             </template>
           </el-table-column>
           <el-table-column label="总价" min-width="100" align="right">
@@ -359,6 +461,9 @@
         <el-descriptions-item label="剩余可备货金额">
           <span :style="{ color: stockPrepareRemainingAmount < 0 ? '#f56c6c' : '#67c23a' }">¥{{ stockPrepareRemainingAmount.toFixed(2) }}</span>
         </el-descriptions-item>
+        <el-descriptions-item label="剩余预付款">
+          <span style="color: #e6a23c;">¥{{ stockPrepareRemainingPrepaid.toFixed(2) }}（{{ stockPreparePlan?.commissionRate || 0 }}%折扣）</span>
+        </el-descriptions-item>
       </el-descriptions>
       </div>
       <template #footer>
@@ -368,55 +473,281 @@
     </el-dialog>
 
     <!-- 订单备货对话框 -->
-    <el-dialog title="选择订单备货" v-model="orderPrepareOpen" width="900px" append-to-body>
+    <el-dialog :title="orderPrepareEditId ? '调整关联订单' : '订单备货'" v-model="orderPrepareOpen" width="1100px" append-to-body @closed="orderPrepareEditId = undefined">
       <el-form :inline="true" :model="orderQueryParams" style="margin-bottom: 12px">
+        <el-form-item label="企业">
+          <el-select v-model="orderQueryParams.enterpriseId" filterable remote :remote-method="searchOrderEnterpriseList" :loading="orderEnterpriseLoading" placeholder="请选择企业" clearable style="width: 180px" @change="handleOrderEnterpriseChange">
+            <el-option v-for="item in orderEnterpriseOptions" :key="item.enterpriseId" :label="item.enterpriseName" :value="item.enterpriseId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="门店">
+          <el-select v-model="orderQueryParams.storeId" filterable remote :remote-method="searchOrderStoreList" :loading="orderStoreLoading" placeholder="请选择门店" clearable style="width: 160px">
+            <el-option v-for="item in orderStoreOptions" :key="item.storeId" :label="item.storeName" :value="item.storeId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="下单时间">
+          <el-date-picker v-model="orderQueryParams.dateRange" type="daterange" value-format="YYYY-MM-DD" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" style="width: 240px" />
+        </el-form-item>
         <el-form-item label="订单编号">
-          <el-input v-model="orderQueryParams.orderNo" placeholder="请输入" clearable style="width: 160px" @keyup.enter="handleOrderQuery" />
+          <el-input v-model="orderQueryParams.orderNo" placeholder="请输入" clearable style="width: 150px" @keyup.enter="handleOrderQuery" />
         </el-form-item>
         <el-form-item label="客户名称">
-          <el-input v-model="orderQueryParams.customerName" placeholder="请输入" clearable style="width: 160px" @keyup.enter="handleOrderQuery" />
-        </el-form-item>
-        <el-form-item label="备货状态">
-          <el-radio-group v-model="orderQueryParams.prepareStatus" @change="handleOrderQuery">
-            <el-radio-button label="">全部</el-radio-button>
-            <el-radio-button label="unprepared">未备货</el-radio-button>
-            <el-radio-button label="prepared">已备货</el-radio-button>
-          </el-radio-group>
+          <el-input v-model="orderQueryParams.customerName" placeholder="请输入" clearable style="width: 130px" @keyup.enter="handleOrderQuery" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="Search" @click="handleOrderQuery">搜索</el-button>
           <el-button icon="Refresh" @click="resetOrderQuery">重置</el-button>
         </el-form-item>
       </el-form>
-      <el-table v-loading="orderLoading" :data="orderList" size="small" @selection-change="handleOrderSelectionChange" ref="orderTableRef">
-        <el-table-column type="selection" width="45" :selectable="canSelectOrder" />
+      <el-table v-loading="orderLoading" :data="orderList" size="small" @selection-change="handleOrderSelectionChange" ref="orderTableRef" row-key="orderId">
+        <el-table-column type="selection" width="45" :selectable="canSelectOrder" reserve-selection />
         <el-table-column label="订单编号" prop="orderNo" min-width="140" />
-        <el-table-column label="客户" prop="customerName" min-width="100" show-overflow-tooltip />
-        <el-table-column label="企业" prop="enterpriseName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="门店" prop="storeName" min-width="120" show-overflow-tooltip />
-        <el-table-column label="成交金额" prop="dealAmount" min-width="100" align="right" />
+        <el-table-column label="企业" prop="enterpriseName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="门店" prop="storeName" min-width="110" show-overflow-tooltip />
+        <el-table-column label="顾客" prop="customerName" min-width="90" show-overflow-tooltip />
+        <el-table-column label="套餐" prop="packageName" min-width="110" show-overflow-tooltip>
+          <template #default="scope">
+            {{ scope.row.packageName || '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="金额" prop="dealAmount" min-width="90" align="right" />
         <el-table-column label="备货状态" min-width="80" align="center">
           <template #default="scope">
             <el-tag v-if="scope.row.prepareStatus === '1'" type="info" size="small">已备货</el-tag>
             <el-tag v-else type="success" size="small">未备货</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" prop="createTime" min-width="160" />
+        <el-table-column label="下单时间" prop="createTime" min-width="160" />
       </el-table>
       <pagination v-show="orderTotal > 0" :total="orderTotal" v-model:page="orderQueryParams.pageNum" v-model:limit="orderQueryParams.pageSize" @pagination="getOrderList" />
       <template #footer>
         <div style="text-align: right">
-          <span style="float: left; line-height: 32px; color: #909399;">已选 {{ selectedOrderIds.length }} 单</span>
+          <span style="float: left; line-height: 32px; color: #909399;">
+            已选 {{ selectedOrderIds.length }} 单
+            <template v-if="orderPrepareEditId">（含原关联订单，调整后重新汇总）</template>
+          </span>
           <el-button @click="orderPrepareOpen = false">取 消</el-button>
-          <el-button type="primary" :disabled="selectedOrderIds.length === 0" :loading="batchPrepareLoading" @click="handleBatchPrepare">批量备货</el-button>
+          <el-button v-if="orderPrepareEditId" type="primary" :disabled="selectedOrderIds.length === 0" :loading="batchPrepareLoading" @click="handleUpdateOrders">确认调整</el-button>
+          <el-button v-else type="primary" :disabled="selectedOrderIds.length === 0" :loading="batchPrepareLoading" @click="handleBatchPrepare">生成备货单</el-button>
         </div>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑备货货品对话框（草稿状态） -->
+    <el-dialog title="编辑备货货品" v-model="editProductsOpen" width="1000px" append-to-body>
+      <el-alert type="info" :closable="false" style="margin-bottom: 12px"
+        title="理论数量由订单套餐自动汇总（只读）；实际数量为发货数量，可调整但不能超过理论数量；调整后请填写调整原因。" />
+      <el-table :data="editProductsItems" border size="small">
+        <el-table-column label="货品名称" prop="productName" min-width="140" />
+        <el-table-column label="单位(整)" min-width="70" align="center">
+          <template #default="scope">
+            <dict-tag :options="biz_product_unit" :value="scope.row.unit" />
+          </template>
+        </el-table-column>
+        <el-table-column label="换算" min-width="110" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.packQty > 1">1{{ getUnitLabel(scope.row.unit) }}={{ scope.row.packQty }}{{ getSpecLabel(scope.row.spec) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="出货价(拆)" prop="salePriceSpec" min-width="90" align="right" />
+        <el-table-column label="理论数量（拆）" min-width="100" align="center">
+          <template #default="scope">
+            {{ scope.row.theoryQuantity ?? scope.row.quantity }}
+          </template>
+        </el-table-column>
+        <el-table-column label="实际数量（拆）" min-width="140" align="center">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.actualQuantity" :min="0" :max="scope.row.theoryQuantity ?? scope.row.quantity" size="small" style="width: 120px" />
+          </template>
+        </el-table-column>
+        <el-table-column label="差异数量（拆）" min-width="100" align="center">
+          <template #default="scope">
+            <span :style="{ color: calcItemDiff(scope.row) !== 0 ? '#f56c6c' : '' }">{{ calcItemDiff(scope.row) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="调整原因" min-width="180">
+          <template #default="scope">
+            <el-input v-model="scope.row.adjustReason" placeholder="请输入调整原因" size="small" maxlength="200" />
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button type="success" plain icon="ShoppingCart" @click="handleEditOrders">调整关联订单</el-button>
+        <el-button @click="editProductsOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="editProductsSubmitting" @click="submitEditProducts">保 存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 编辑方案备货明细（草稿） -->
+    <el-dialog title="编辑方案备货" v-model="editPlanOpen" width="1100px" append-to-body>
+      <el-alert type="info" :closable="false" style="margin-bottom: 12px"
+        title="草稿状态下可调整备货数量、增删货品；备货总金额超过本单可用额度时需填写调整原因，提交审核后经企业审核、财务审核方可出库。" />
+      <el-descriptions :column="3" border size="small" style="margin-bottom: 12px">
+        <el-descriptions-item label="方案名称">{{ editPlanInfo.planName }}</el-descriptions-item>
+        <el-descriptions-item label="方案配赠金额">¥{{ editPlanInfo.giftAmount || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="已出库金额">¥{{ editPlanInfo.shippedAmount || 0 }}</el-descriptions-item>
+        <el-descriptions-item label="其他备货中金额">¥{{ (editPlanInfo.otherActiveAmount || 0).toFixed(2) }}</el-descriptions-item>
+        <el-descriptions-item label="本单可用额度">
+          <span :style="{ color: editPlanAvailable < 0 ? '#f56c6c' : '#67c23a' }">¥{{ editPlanAvailable.toFixed(2) }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="本次备货总金额">
+          <span :style="{ color: editPlanTotalAmount > editPlanAvailable ? '#f56c6c' : '' }">¥{{ editPlanTotalAmount.toFixed(2) }}</span>
+        </el-descriptions-item>
+      </el-descriptions>
+      <el-table :data="editPlanItems" border size="small">
+        <el-table-column label="货品名称" prop="productName" min-width="130" />
+        <el-table-column label="单位类型" min-width="110">
+          <template #default="scope">
+            <el-select v-model="scope.row.unitType" @change="onEditPlanUnitTypeChange(scope.$index)" style="width: 100%">
+              <el-option label="主单位(整)" value="1" />
+              <el-option label="副单位(拆)" value="2" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="换算" min-width="110" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.packQty > 1">1{{ getUnitLabel(scope.row.unit) }}={{ scope.row.packQty }}{{ getSpecLabel(scope.row.spec) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="规格" min-width="70" align="center">
+          <template #default="scope">
+            <span>{{ scope.row.unitType === '1' ? getUnitLabel(scope.row.unit) : getSpecLabel(scope.row.spec) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="配赠剩余" min-width="90" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.planRemaining !== undefined">{{ scope.row.planRemaining }}{{ getSpecLabel(scope.row.spec) }}</span>
+            <span v-else style="color: #909399;">不限</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="出货价" min-width="90" align="right">
+          <template #default="scope">
+            <span>{{ editPlanItemPrice(scope.row).toFixed(2) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="备货数量" min-width="140" align="center">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.quantity" :min="0" controls-position="right" size="small" style="width: 120px" />
+          </template>
+        </el-table-column>
+        <el-table-column label="金额" min-width="100" align="right">
+          <template #default="scope">
+            {{ editPlanItemAmount(scope.row) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="60" align="center">
+          <template #default="scope">
+            <el-button link type="danger" icon="Delete" @click="editPlanItems.splice(scope.$index, 1)" />
+          </template>
+        </el-table-column>
+      </el-table>
+      <div style="margin-top: 12px">
+        <el-button type="primary" icon="Plus" @click="addEditPlanManualItem">添加货品</el-button>
+      </div>
+      <el-table :data="editPlanManualItems" border size="small" style="margin-top: 10px" v-if="editPlanManualItems.length > 0">
+        <el-table-column label="货品名称" min-width="130">
+          <template #default="scope">
+            <el-select v-model="scope.row.productId" placeholder="选择货品" filterable remote :remote-method="searchProduct" @focus="() => searchProduct('')" @change="(val) => onEditPlanProductSelect(scope.$index, val)" style="width: 100%">
+              <el-option v-for="p in productOptions" :key="p.productId" :label="p.productName" :value="p.productId" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="单位类型" min-width="110">
+          <template #default="scope">
+            <el-select v-model="scope.row.unitType" @change="onEditPlanManualUnitTypeChange(scope.$index)" style="width: 100%">
+              <el-option label="主单位(整)" value="1" />
+              <el-option label="副单位(拆)" value="2" />
+            </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="换算" min-width="110" align="center">
+          <template #default="scope">
+            <span v-if="scope.row.packQty > 1">1{{ getUnitLabel(scope.row.unit) }}={{ scope.row.packQty }}{{ getSpecLabel(scope.row.spec) }}</span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="规格" min-width="70" align="center">
+          <template #default="scope">
+            <span>{{ scope.row.unitType === '1' ? getUnitLabel(scope.row.unit) : getSpecLabel(scope.row.spec) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="配赠剩余" min-width="90" align="center">
+          <template #default="scope">
+            <span style="color: #909399;">不限</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="出货价" min-width="90" align="right">
+          <template #default="scope">
+            <span>{{ editPlanItemPrice(scope.row).toFixed(2) }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="备货数量" min-width="130" align="center">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.quantity" :min="0" controls-position="right" size="small" style="width: 110px" />
+          </template>
+        </el-table-column>
+        <el-table-column label="金额" min-width="100" align="right">
+          <template #default="scope">
+            {{ editPlanItemAmount(scope.row) }}
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="60" align="center">
+          <template #default="scope">
+            <el-button link type="danger" icon="Delete" @click="editPlanManualItems.splice(scope.$index, 1)" />
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-form label-width="90px" style="margin-top: 12px" v-if="editPlanTotalAmount > editPlanAvailable">
+        <el-form-item label="调整原因" required>
+          <el-input v-model="editPlanAdjustReason" type="textarea" :rows="2" maxlength="500" show-word-limit
+            placeholder="备货总金额超过本单可用额度，请填写调整原因（如：余额不足以出单件货品，凑足配货金额补货）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editPlanOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="editPlanSubmitting" @click="submitEditPlanItems">保 存</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 审核对话框（通过/驳回） -->
+    <el-dialog :title="auditTitle" v-model="auditOpen" width="480px" append-to-body>
+      <el-form label-width="90px">
+        <el-form-item label="备货单号">{{ auditForm.prepareNo }}</el-form-item>
+        <el-form-item label="审核结果">
+          <el-radio-group v-model="auditForm.action">
+            <el-radio label="approve">通过</el-radio>
+            <el-radio label="reject">驳回</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="驳回原因" v-if="auditForm.action === 'reject'" required>
+          <el-input v-model="auditForm.reason" type="textarea" :rows="3" placeholder="请填写驳回原因（必填）" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="auditOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="auditSubmitting" @click="submitAudit">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 忽略全部照发确认对话框 -->
+    <el-dialog title="忽略全部照发" v-model="debtAdjustOpen" width="480px" append-to-body>
+      <el-form label-width="90px">
+        <el-form-item label="确认说明" required>
+          <el-input v-model="debtAdjustForm.reason" type="textarea" :rows="3" placeholder="如：已确认欠款订单仍全额发货，需跟进回款" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="debtAdjustOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="debtAdjustSubmitting" @click="submitDebtShipAll">确 定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup name="BusinessStockPrepare">
-import { listStockPrepare, getStockPrepare, createStockOutFromPrepare, createFromPlan, getActivePreparedAmount, orderListForPrepare, createFromOrder, batchCreateFromOrder, cancelPrepare, deleteStockPrepare } from "@/api/business/stockPrepare"
+import { listStockPrepare, getStockPrepare, createStockOutFromPrepare, createFromPlan, getActivePreparedAmount, orderListForPrepare, createFromOrder, batchCreateFromOrder, cancelPrepare, deleteStockPrepare, submitPrepare, enterpriseAuditPrepare, financeAuditPrepare, updatePrepareProducts, updatePlanItems, updatePrepareOrders, debtQuickAdjust } from "@/api/business/stockPrepare"
 import { searchEnterprise } from "@/api/business/enterprise"
 import { searchStore } from "@/api/business/store"
 import { listPlan, getPlan } from "@/api/business/plan"
@@ -424,7 +755,7 @@ import { listProduct } from "@/api/wms/product"
 import { useWarehouse } from '@/composables/useWarehouse'
 
 const { proxy } = getCurrentInstance()
-const { biz_stock_prepare_status, biz_product_unit, biz_product_spec } = useDict("biz_stock_prepare_status", "biz_product_unit", "biz_product_spec")
+const { biz_stock_prepare_status, biz_prepare_audit_status, biz_product_unit, biz_product_spec } = useDict("biz_stock_prepare_status", "biz_prepare_audit_status", "biz_product_unit", "biz_product_spec")
 const { currentWarehouseId, warehouseList, loadWarehouses } = useWarehouse()
 
 const stockPrepareList = ref([])
@@ -439,6 +770,7 @@ const stockOutDetails = ref([])
 const currentPrepareId = ref(undefined)
 const stockOutTableRef = ref(null)
 const stockOutWarehouseId = ref(null)
+const stockOutSubmitting = ref(false)
 
 const enterpriseOptions = ref([])
 const enterpriseLoading = ref(false)
@@ -477,8 +809,14 @@ const stockPrepareRemainingAmount = computed(() => {
   return giftAmount - stockPrepareActiveAmount.value - stockPrepareShippedAmount.value
 })
 
+// 剩余预付款 = 剩余可备货（配货口径）× 折扣率
+const stockPrepareRemainingPrepaid = computed(() => {
+  const rate = parseFloat(stockPreparePlan.value?.commissionRate) || 0
+  return Math.round(stockPrepareRemainingAmount.value * rate) / 100
+})
+
 const data = reactive({
-  queryParams: { pageNum: 1, pageSize: 10, enterpriseId: undefined, storeId: undefined, prepareNo: undefined, status: undefined, prepareType: '' }
+  queryParams: { pageNum: 1, pageSize: 10, enterpriseId: undefined, storeId: undefined, prepareNo: undefined, status: undefined, auditStatus: undefined, prepareType: '' }
 })
 const { queryParams } = toRefs(data)
 
@@ -582,6 +920,7 @@ function handleExport() {
 
 // ===== 订单备货相关 =====
 const orderPrepareOpen = ref(false)
+const orderPrepareEditId = ref(undefined)
 const orderLoading = ref(false)
 const orderList = ref([])
 const orderTotal = ref(0)
@@ -590,16 +929,143 @@ const orderQueryParams = reactive({
   pageSize: 10,
   orderNo: '',
   customerName: '',
-  prepareStatus: ''
+  prepareStatus: '',
+  enterpriseId: undefined,
+  storeId: undefined,
+  dateRange: []
 })
+const orderEnterpriseOptions = ref([])
+const orderEnterpriseLoading = ref(false)
+const orderStoreOptions = ref([])
+const orderStoreLoading = ref(false)
 const selectedOrderIds = ref([])
 const batchPrepareLoading = ref(false)
 const orderTableRef = ref(null)
 
+// 编辑货品（草稿）
+const editProductsOpen = ref(false)
+const editProductsItems = ref([])
+const editProductsSubmitting = ref(false)
+const editProductsPrepareId = ref(undefined)
+const editProductsRow = ref(null)
+
+// 编辑方案备货明细（草稿）
+const editPlanOpen = ref(false)
+const editPlanSubmitting = ref(false)
+const editPlanPrepareId = ref(undefined)
+const editPlanInfo = reactive({ planId: undefined, planName: '', giftAmount: 0, shippedAmount: 0, otherActiveAmount: 0, selfAmount: 0 })
+const editPlanItems = ref([])
+const editPlanManualItems = ref([])
+const editPlanAdjustReason = ref('')
+
+// 明细出货价：unitType=1 主单位价（副单位价×packQty），否则副单位价
+function editPlanItemPrice(row) {
+  const subPrice = parseFloat(row._subPrice ?? row.salePrice) || 0
+  const packQty = row.packQty || 1
+  return row.unitType === '1' && packQty > 1 ? Math.round(subPrice * packQty * 100) / 100 : subPrice
+}
+
+// 明细金额 = 出货价 × 数量
+function editPlanItemAmount(row) {
+  return (editPlanItemPrice(row) * (parseFloat(row.quantity) || 0)).toFixed(2)
+}
+
+// 本次备货总金额（原有明细 + 手动新增）
+const editPlanTotalAmount = computed(() => {
+  return [...editPlanItems.value, ...editPlanManualItems.value]
+    .reduce((sum, item) => sum + (editPlanItemPrice(item) * (parseFloat(item.quantity) || 0)), 0)
+})
+
+// 本单可用额度 = 配赠金额 - 已出库 - 其他备货中（本单自身占用加回）
+const editPlanAvailable = computed(() => {
+  return parseFloat(editPlanInfo.giftAmount) || 0
+    - (parseFloat(editPlanInfo.shippedAmount) || 0)
+    - (parseFloat(editPlanInfo.otherActiveAmount) || 0)
+})
+
+// 审核对话框
+const auditOpen = ref(false)
+const auditSubmitting = ref(false)
+const auditTitle = ref('备货审核')
+const auditForm = reactive({ prepareId: undefined, prepareNo: '', type: 'enterprise', action: 'approve', reason: '' })
+
+// 欠款快捷处理（忽略全部照发确认弹窗）
+const debtAdjustOpen = ref(false)
+const debtAdjustSubmitting = ref(false)
+const debtAdjustForm = reactive({ reason: '' })
+
+// 明细差异数量 = 理论 - 实际
+function calcItemDiff(row) {
+  return (row.theoryQuantity ?? row.quantity ?? 0) - (row.actualQuantity ?? row.quantity ?? 0)
+}
+
+function handleDebtAdjust(action) {
+  if (action === 'ship_all') {
+    debtAdjustForm.reason = ''
+    debtAdjustOpen.value = true
+    return
+  }
+  const tip = action === 'ratio'
+    ? '将按欠款金额占订单金额的比例扣减实际发货数量（实际数量=理论数量-应扣数量），是否继续？'
+    : '存在未结清欠款的订单所对应的货品将全部不发（实际数量=理论数量-欠款订单货品量），是否继续？'
+  proxy.$modal.confirm(tip).then(() => {
+    return debtQuickAdjust(detailData.value.prepareId, action)
+  }).then(() => {
+    proxy.$modal.msgSuccess('欠款处理已应用')
+    loadDetailData(detailData.value.prepareId)
+    getList()
+  }).catch(() => {})
+}
+
+function submitDebtShipAll() {
+  if (!debtAdjustForm.reason.trim()) {
+    proxy.$modal.msgWarning('请填写确认全额发货的说明')
+    return
+  }
+  debtAdjustSubmitting.value = true
+  debtQuickAdjust(detailData.value.prepareId, 'ship_all', debtAdjustForm.reason).then(() => {
+    proxy.$modal.msgSuccess('已忽略欠款，全部照发')
+    debtAdjustOpen.value = false
+    loadDetailData(detailData.value.prepareId)
+    getList()
+  }).finally(() => {
+    debtAdjustSubmitting.value = false
+  })
+}
+
+function searchOrderEnterpriseList(keyword) {
+  orderEnterpriseLoading.value = true
+  searchEnterprise(keyword).then(response => {
+    orderEnterpriseOptions.value = response.data || []
+  }).finally(() => {
+    orderEnterpriseLoading.value = false
+  })
+}
+
+function searchOrderStoreList(keyword) {
+  orderStoreLoading.value = true
+  searchStore(keyword, orderQueryParams.enterpriseId).then(response => {
+    orderStoreOptions.value = response.data || []
+  }).finally(() => {
+    orderStoreLoading.value = false
+  })
+}
+
+function handleOrderEnterpriseChange(val) {
+  orderQueryParams.storeId = undefined
+  orderStoreOptions.value = []
+  if (val) {
+    searchOrderStoreList('')
+  }
+}
+
 function handleOpenOrderPrepare() {
   resetOrderQuery()
   selectedOrderIds.value = []
+  orderTableRef.value?.clearSelection()
+  orderPrepareEditId.value = undefined
   orderPrepareOpen.value = true
+  searchOrderEnterpriseList('')
   getOrderList()
 }
 
@@ -613,11 +1079,21 @@ function resetOrderQuery() {
   orderQueryParams.orderNo = ''
   orderQueryParams.customerName = ''
   orderQueryParams.prepareStatus = ''
+  orderQueryParams.enterpriseId = undefined
+  orderQueryParams.storeId = undefined
+  orderQueryParams.dateRange = []
+  orderStoreOptions.value = []
 }
 
 function getOrderList() {
   orderLoading.value = true
-  orderListForPrepare(orderQueryParams).then(response => {
+  const params = { ...orderQueryParams }
+  if (params.dateRange && params.dateRange.length === 2) {
+    params.beginTime = params.dateRange[0]
+    params.endTime = params.dateRange[1]
+  }
+  delete params.dateRange
+  orderListForPrepare(params).then(response => {
     orderList.value = response.rows
     orderTotal.value = response.total
   }).finally(() => {
@@ -625,9 +1101,10 @@ function getOrderList() {
   })
 }
 
-// 已备货的行不可勾选
+// 已备货的行不可勾选（编辑模式下本单已关联订单可勾选）
 function canSelectOrder(row) {
-  return row.prepareStatus !== '1'
+  if (row.prepareStatus !== '1') return true
+  return orderPrepareEditId.value !== undefined && selectedOrderIds.value.includes(row.orderId)
 }
 
 function handleOrderSelectionChange(selection) {
@@ -636,7 +1113,7 @@ function handleOrderSelectionChange(selection) {
 
 function handleBatchPrepare() {
   if (selectedOrderIds.value.length === 0) return
-  proxy.$modal.confirm('确认为选中的 ' + selectedOrderIds.value.length + ' 个订单创建备货吗？').then(() => {
+  proxy.$modal.confirm('确认为选中的 ' + selectedOrderIds.value.length + ' 个订单生成备货单吗？').then(() => {
     batchPrepareLoading.value = true
     return batchCreateFromOrder(selectedOrderIds.value)
   }).then(response => {
@@ -655,15 +1132,283 @@ function handleBatchPrepare() {
   }).catch((err) => {
     // 只吞掉用户取消确认的异常，其他异常显示错误提示
     if (err !== 'cancel' && err !== 'close') {
-      proxy.$modal.msgError(err.message || '批量备货失败')
+      proxy.$modal.msgError(err.message || '生成备货单失败')
     }
   }).finally(() => {
     batchPrepareLoading.value = false
   })
 }
 
+// ===== 草稿编辑：货品实际数量 =====
+function handleEditProducts(row) {
+  editProductsPrepareId.value = row.prepareId
+  editProductsRow.value = row
+  getStockPrepare(row.prepareId).then(response => {
+    editProductsItems.value = (response.data.items || []).map(item => ({
+      ...item,
+      theoryQuantity: item.theoryQuantity ?? item.quantity,
+      actualQuantity: item.actualQuantity ?? item.quantity,
+      adjustReason: item.adjustReason || ''
+    }))
+    editProductsOpen.value = true
+  })
+}
+
+function submitEditProducts() {
+  const invalidItem = editProductsItems.value.find(item =>
+    item.actualQuantity !== (item.theoryQuantity ?? item.quantity) && !(item.adjustReason || '').trim())
+  if (invalidItem) {
+    proxy.$modal.msgWarning('货品【' + invalidItem.productName + '】实际数量与理论数量不一致，请填写调整原因')
+    return
+  }
+  const items = editProductsItems.value.map(item => ({
+    itemId: item.itemId,
+    actualQuantity: item.actualQuantity,
+    adjustReason: item.adjustReason
+  }))
+  editProductsSubmitting.value = true
+  updatePrepareProducts(editProductsPrepareId.value, items).then(() => {
+    proxy.$modal.msgSuccess('货品数量已更新')
+    editProductsOpen.value = false
+    getList()
+  }).finally(() => {
+    editProductsSubmitting.value = false
+  })
+}
+
+// ===== 草稿编辑：方案备货明细 =====
+function handleEditPlanPrepare(row) {
+  editPlanPrepareId.value = row.prepareId
+  editPlanManualItems.value = []
+  getStockPrepare(row.prepareId).then(response => {
+    const data = response.data
+    editPlanAdjustReason.value = data.adjustReason || ''
+    // 草稿无出库记录（后端已守卫），本单自身占用即备货总额
+    const selfAmount = parseFloat(data.totalAmount) || 0
+    editPlanInfo.planId = data.planId
+    editPlanInfo.planName = data.planName
+    editPlanInfo.giftAmount = 0
+    editPlanInfo.shippedAmount = 0
+    editPlanInfo.selfAmount = selfAmount
+    editPlanInfo.otherActiveAmount = 0
+    editPlanItems.value = (data.items || []).map(item => {
+      const packQty = Number(item.packQty) || 1
+      const unitType = String(item.unitType || '2')
+      // 存量 quantity 为副单位（最小单位），按单位类型换算为展示数量
+      const displayQty = unitType === '1' && packQty > 1
+        ? Math.floor((Number(item.quantity) || 0) / packQty)
+        : Number(item.quantity) || 0
+      return {
+        planItemId: item.planItemId || undefined,
+        productId: item.productId,
+        productName: item.productName,
+        unitType: unitType,
+        packQty: packQty,
+        unit: item.unit,
+        spec: item.spec,
+        _subPrice: parseFloat(item.salePrice) || 0,
+        quantity: displayQty
+      }
+    })
+    // 加载方案信息：配赠金额/已出库金额/配赠明细剩余数量（方案口径，避免与备货单同名字段混淆）
+    getPlan(data.planId).then(res => {
+      const plan = res.data
+      editPlanInfo.giftAmount = parseFloat(plan.giftAmount) || 0
+      editPlanInfo.shippedAmount = parseFloat(plan.shippedAmount) || 0
+      const planItemMap = {}
+      ;(plan.items || []).forEach(pi => { planItemMap[pi.planItemId] = Number(pi.remainingQuantity) || 0 })
+      editPlanItems.value.forEach(item => {
+        if (item.planItemId && planItemMap[item.planItemId] !== undefined) {
+          item.planRemaining = planItemMap[item.planItemId]
+        }
+      })
+    })
+    getActivePreparedAmount(data.planId).then(res2 => {
+      // 其他备货中金额 = 活跃备货总额 - 本单自身占用
+      const active = parseFloat(res2.data?.activePreparedAmount) || 0
+      editPlanInfo.otherActiveAmount = Math.max(0, active - selfAmount)
+    })
+    editPlanOpen.value = true
+  })
+}
+
+// 已有明细切换单位类型：数量按换算比例转换，避免金额跳变
+function onEditPlanUnitTypeChange(index) {
+  const item = editPlanItems.value[index]
+  const packQty = item.packQty || 1
+  if (packQty > 1) {
+    if (item.unitType === '1') {
+      item.quantity = Math.floor((parseFloat(item.quantity) || 0) / packQty)
+    } else {
+      item.quantity = (parseFloat(item.quantity) || 0) * packQty
+    }
+  }
+}
+
+function addEditPlanManualItem() {
+  editPlanManualItems.value.push({
+    productId: '',
+    unitType: '1',
+    unit: '',
+    spec: '',
+    packQty: 1,
+    _subPrice: 0,
+    quantity: 0
+  })
+}
+
+function onEditPlanProductSelect(index, productId) {
+  const product = productOptions.value.find(p => p.productId === productId)
+  if (!product) return
+  const item = editPlanManualItems.value[index]
+  item.productId = product.productId
+  item.productName = product.productName
+  item.packQty = product.packQty || 1
+  item.unit = product.unit
+  item.spec = product.spec
+  // 与后端口径一致：出货价统一用副单位价 salePriceSpec
+  item._subPrice = parseFloat(product.salePriceSpec) || 0
+}
+
+function onEditPlanManualUnitTypeChange() {
+  // 价格展示由 editPlanItemPrice 动态计算，无需额外处理
+}
+
+function submitEditPlanItems() {
+  const items = [...editPlanItems.value, ...editPlanManualItems.value]
+    .filter(item => item.productId && (parseFloat(item.quantity) || 0) > 0)
+  if (items.length === 0) {
+    proxy.$modal.msgWarning('请至少保留一个货品且数量大于0')
+    return
+  }
+  const overLimit = editPlanTotalAmount.value > editPlanAvailable.value
+  if (overLimit && !editPlanAdjustReason.value.trim()) {
+    proxy.$modal.msgWarning('备货总金额超过本单可用额度，请填写调整原因')
+    return
+  }
+  const submitItems = items.map(item => ({
+    planItemId: item.planItemId,
+    productId: item.productId,
+    unitType: item.unitType,
+    quantity: parseFloat(item.quantity) || 0
+  }))
+  editPlanSubmitting.value = true
+  updatePlanItems(editPlanPrepareId.value, submitItems, editPlanAdjustReason.value.trim()).then(() => {
+    proxy.$modal.msgSuccess('备货明细已更新')
+    editPlanOpen.value = false
+    getList()
+  }).finally(() => {
+    editPlanSubmitting.value = false
+  })
+}
+
+// ===== 草稿编辑：调整关联订单（复用订单备货对话框） =====
+function handleEditOrders() {
+  getStockPrepare(editProductsPrepareId.value).then(response => {
+    const data = response.data
+    editProductsOpen.value = false
+    orderPrepareEditId.value = editProductsPrepareId.value
+    selectedOrderIds.value = (data.orders || []).map(o => o.orderId)
+    orderPrepareOpen.value = true
+    searchOrderEnterpriseList('')
+    // 加载订单列表后预勾选本单已关联订单
+    getOrderList().then(() => {
+      nextTick(() => {
+        if (orderList.value.length > 0 && orderTableRef.value) {
+          orderList.value.forEach(row => {
+            if (selectedOrderIds.value.includes(row.orderId)) {
+              orderTableRef.value.toggleRowSelection(row, true)
+            }
+          })
+        }
+      })
+    })
+  })
+}
+
+function handleUpdateOrders() {
+  if (selectedOrderIds.value.length === 0) return
+  proxy.$modal.confirm('确认按当前勾选的 ' + selectedOrderIds.value.length + ' 个订单重新汇总备货明细吗？').then(() => {
+    batchPrepareLoading.value = true
+    return updatePrepareOrders(orderPrepareEditId.value, selectedOrderIds.value)
+  }).then(() => {
+    proxy.$modal.msgSuccess('关联订单已更新')
+    selectedOrderIds.value = []
+    orderPrepareOpen.value = false
+    editProductsOpen.value = false
+    getList()
+  }).catch((err) => {
+    if (err !== 'cancel' && err !== 'close') {
+      proxy.$modal.msgError(err.message || '更新关联订单失败')
+    }
+  }).finally(() => {
+    batchPrepareLoading.value = false
+  })
+}
+
+// ===== 提交审核 / 企业审核 / 财务审核 =====
+function handleSubmit(row) {
+  proxy.$modal.confirm('确认提交备货单「' + row.prepareNo + '」进行企业审核吗？').then(() => {
+    return submitPrepare(row.prepareId)
+  }).then(() => {
+    proxy.$modal.msgSuccess('已提交企业审核')
+    getList()
+  }).catch(() => {})
+}
+
+function handleEnterpriseAudit(row) {
+  auditForm.prepareId = row.prepareId
+  auditForm.prepareNo = row.prepareNo
+  auditForm.type = 'enterprise'
+  auditForm.action = 'approve'
+  auditForm.reason = ''
+  auditTitle.value = '备货单企业审核'
+  auditOpen.value = true
+}
+
+function handleFinanceAudit(row) {
+  auditForm.prepareId = row.prepareId
+  auditForm.prepareNo = row.prepareNo
+  auditForm.type = 'finance'
+  auditForm.action = 'approve'
+  auditForm.reason = ''
+  auditTitle.value = '备货单财务审核'
+  auditOpen.value = true
+}
+
+function submitAudit() {
+  if (auditForm.action === 'reject' && !auditForm.reason) {
+    proxy.$modal.msgWarning('请填写驳回原因')
+    return
+  }
+  auditSubmitting.value = true
+  const request = auditForm.type === 'enterprise'
+    ? enterpriseAuditPrepare(auditForm.prepareId, auditForm.action, auditForm.reason)
+    : financeAuditPrepare(auditForm.prepareId, auditForm.action, auditForm.reason)
+  request.then(response => {
+    proxy.$modal.msgSuccess(response.msg || '审核成功')
+    auditOpen.value = false
+    getList()
+  }).finally(() => {
+    auditSubmitting.value = false
+  })
+}
+
+// 详情订单金额快照合计
+function orderSnapshotSum(field) {
+  const orders = detailData.value.orders || []
+  const sum = orders.reduce((acc, o) => acc + (parseFloat(o[field]) || 0), 0)
+  return sum.toFixed(2)
+}
+
 function handleQuery() { queryParams.value.pageNum = 1; getList() }
 function resetQuery() { proxy.resetForm("queryRef"); handleQuery() }
+
+function loadDetailData(prepareId) {
+  getStockPrepare(prepareId).then(response => {
+    detailData.value = response.data
+  })
+}
 
 function handleDetail(row) {
   getStockPrepare(row.prepareId).then(response => {
@@ -700,14 +1445,22 @@ function handleStockOut(row) {
   getStockPrepare(row.prepareId).then(response => {
     stockOutDetails.value = (response.data.items || []).map(item => {
       const packQty = item.packQty || 1
-      const maxQty = packQty > 1 ? Math.floor(item.remainingQuantity / packQty) : item.remainingQuantity
-      const outSalePrice = item.mainSalePrice || 0
+      // 继承备货明细单位类型（方案备货支持副单位/拆零备货；订单备货明细默认主单位）
+      const unitType = String(item.unitType || '1')
+      const maxQty = unitType === '1' && packQty > 1
+        ? Math.floor(item.remainingQuantity / packQty)
+        : item.remainingQuantity
+      // 计价基准：备货明细快照拆单价（与后端出库计价一致）
+      const snapshotSpecPrice = Number(item.salePrice) || 0
+      const mainPrice = packQty > 1 ? snapshotSpecPrice * packQty : snapshotSpecPrice
+      const outSalePrice = unitType === '1' ? mainPrice : snapshotSpecPrice
       return {
         ...item,
-        unitType: '1',
+        unitType: unitType,
         outQuantity: maxQty,
         outSalePrice: outSalePrice,
-        _mainPrice: outSalePrice,
+        _mainPrice: mainPrice,
+        _specPrice: snapshotSpecPrice,
         outAmount: (maxQty * outSalePrice).toFixed(2)
       }
     })
@@ -730,7 +1483,7 @@ function onStockOutUnitTypeChange(index) {
   if (item.unitType === '1') {
     item.outSalePrice = item._mainPrice || 0
   } else {
-    item.outSalePrice = item.salePriceSpec || 0
+    item.outSalePrice = item._specPrice || 0
   }
   item.outQuantity = 0
   calcStockOutAmount(index)
@@ -742,6 +1495,7 @@ function calcStockOutAmount(index) {
 }
 
 function submitStockOut() {
+  if (stockOutSubmitting.value) return
   const items = stockOutDetails.value.filter(item => item.outQuantity > 0).map(item => ({
     itemId: item.itemId,
     unitType: item.unitType,
@@ -759,10 +1513,16 @@ function submitStockOut() {
     proxy.$modal.msgWarning("请选择出库仓库")
     return
   }
+  stockOutSubmitting.value = true
   createStockOutFromPrepare({ prepareId: currentPrepareId.value, items, warehouseId: stockOutWarehouseId.value }).then(() => {
     proxy.$modal.msgSuccess("出库单创建成功")
     stockOutOpen.value = false
     getList()
+  }).catch(() => {
+    // 失败保留弹窗与已填数量，便于修改后重试
+    proxy.$modal.msgError("出库失败，请重试")
+  }).finally(() => {
+    stockOutSubmitting.value = false
   })
 }
 
@@ -886,6 +1646,8 @@ function onStockPrepareProductSelect(index, productId) {
     item.unitType = '1'
     item._mainPrice = product.salePrice || 0
     item.salePrice = product.salePrice || 0
+    item.unit = product.unit
+    item.specKey = product.spec
     item.unitLabel = getUnitLabel(product.unit)
     item.specLabel = getSpecLabel(product.spec)
     onStockPrepareUnitTypeChange(index)
@@ -956,6 +1718,8 @@ function addStockPrepareManualItem() {
     productId: '',
     unitType: '1',
     spec: '',
+    unit: '',
+    specKey: '',
     salePrice: 0,
     packQty: 1,
     quantity: 0,

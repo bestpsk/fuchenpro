@@ -56,7 +56,7 @@ class BizRepaymentController
             return AjaxResult::error('客户ID不能为空');
         }
         $service = new BizRepaymentService();
-        $list = $service->selectOwedPackageList($customerId);
+        $list = $service->selectOwedPackageList($customerId, $request->loginUser);
         return AjaxResult::success($list);
     }
 
@@ -118,7 +118,7 @@ class BizRepaymentController
         }
     }
 
-    // 取消还款记录，仅未审核的记录可取消
+    // 取消还款记录（待审核/已审核均可取消，已审核的会级联回滚套餐欠款并取消还款订单）
     public function cancel(Request $request)
     {
         if (PermissionService::lacksPermi($request->loginUser, 'business:sales:repaymentCancel')) { return json(['code' => 403, 'msg' => '没有操作权限']); }
@@ -126,14 +126,18 @@ class BizRepaymentController
         if (!$repaymentId) {
             return AjaxResult::error('还款ID不能为空');
         }
-        
+
         $service = new BizRepaymentService();
-        $result = $service->cancelRepayment($repaymentId);
-        
+        try {
+            $result = $service->cancelRepayment($repaymentId);
+        } catch (\Throwable $e) {
+            return AjaxResult::error('取消失败：' . $e->getMessage());
+        }
+
         if ($result) {
             return AjaxResult::success('取消成功');
         } else {
-            return AjaxResult::error('取消失败，该记录可能已被审核或不存在');
+            return AjaxResult::error('取消失败，该记录可能已被取消或不存在');
         }
     }
 }

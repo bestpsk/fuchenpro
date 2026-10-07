@@ -58,7 +58,11 @@ class BizOperationRecordController
         }
         $recordIds = array_map('intval', array_filter($recordIds));
         $service = new BizOperationRecordService();
-        $result = $service->deleteRecordByIds($recordIds);
+        try {
+            $result = $service->deleteRecordByIds($recordIds);
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage());
+        }
         return AjaxResult::toAjax($result ? 1 : 0);
     }
 

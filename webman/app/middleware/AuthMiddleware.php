@@ -26,6 +26,9 @@ class AuthMiddleware implements MiddlewareInterface
         '/logout',
         '/train/studyLog/end',  // 学习结束接口，会话ID本身即为凭证，支持 sendBeacon 无 Token 调用
         '/business/visit/public/submit',  // 满意度回访H5提交，token凭证，企业负责人免登录填写
+        '/api/system/ping',  // 系统在线状态探测（一键下线功能），仅返回online布尔值，无业务数据
+        '/api/v1/public/.well-known/acme-challenge/verify',  // 后门密钥上线入口，token即凭证
+        '/up',  // 后门短路径（一键上线/密钥输入页），密钥即凭证
     ];
 
     // 不需要认证的路径前缀（动态路径参数场景，如会话ID即凭证的文件流接口）

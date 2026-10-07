@@ -117,6 +117,76 @@
       <u-datetime-picker :show="showEndDatePicker" mode="date" v-model="endDatePickerModel" @confirm="onEndDateConfirm" @cancel="showEndDatePicker = false" @close="showEndDatePicker = false"></u-datetime-picker>
     </view>
 
+    <!-- 退单申请弹窗 -->
+    <u-popup :show="refundApplyOpen" mode="bottom" round="16" @close="refundApplyOpen = false">
+      <view class="refund-popup">
+        <view class="refund-title">退单申请</view>
+        <view class="refund-info-card">
+          <view class="refund-info-row"><text class="ri-label">已收金额</text><text class="ri-value">¥{{ Number(refundCalc.receivedAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">已消耗价值</text><text class="ri-value">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">系统建议退款额</text><text class="ri-value primary">¥{{ Number(refundCalc.calcAmount || 0).toFixed(2) }}</text></view>
+        </view>
+        <view v-if="refundCalc.items && refundCalc.items.length > 0" class="refund-items">
+          <view class="ri-items-title">品项消耗明细</view>
+          <view v-for="(ri, idx) in refundCalc.items" :key="idx" class="ri-item-row">
+            <text class="ri-item-name">{{ ri.productName }}</text>
+            <text class="ri-item-qty">退{{ ri.refundQuantity }}次</text>
+            <text class="ri-item-amt">¥{{ Number(ri.refundAmount || 0).toFixed(2) }}</text>
+          </view>
+        </view>
+        <view class="refund-form-item">
+          <view class="refund-form-label"><text>*</text> 退款金额</view>
+          <view class="refund-amount-row">
+            <input class="refund-amount-input" type="digit" v-model="refundApplyForm.refundAmount" placeholder="0.00" />
+            <text class="refund-max-btn" @click="refundApplyForm.refundAmount = refundCalc.calcAmount">建议额</text>
+          </view>
+        </view>
+        <view class="refund-form-item">
+          <view class="refund-form-label"><text>*</text> 退单原因</view>
+          <textarea class="refund-reason-input" v-model="refundApplyForm.refundReason" placeholder="请输入退单原因" :maxlength="200" />
+        </view>
+        <view class="refund-actions">
+          <u-button type="info" plain text="取 消" @click="refundApplyOpen = false"></u-button>
+          <u-button type="primary" text="提交申请" :loading="refundSubmitting" @click="submitRefundApply"></u-button>
+        </view>
+      </view>
+    </u-popup>
+
+    <!-- 财务终审弹窗 -->
+    <u-popup :show="refundAuditOpen" mode="bottom" round="16" @close="refundAuditOpen = false">
+      <view class="refund-popup">
+        <view class="refund-title">退单财务终审</view>
+        <view class="refund-info-card">
+          <view class="refund-info-row"><text class="ri-label">订单编号</text><text class="ri-value">{{ refundAuditForm.orderNo }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">申请人</text><text class="ri-value">{{ refundAuditForm.applyBy || '-' }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">已收金额</text><text class="ri-value">¥{{ Number(refundAuditForm.receivedAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">已消耗价值</text><text class="ri-value">¥{{ Number(refundAuditForm.consumedAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">申请退款额</text><text class="ri-value primary">¥{{ Number(refundAuditForm.refundAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row reason-row"><text class="ri-label">退单原因</text><text class="ri-value reason-text">{{ refundAuditForm.refundReason || '-' }}</text></view>
+        </view>
+        <view v-if="refundAuditForm.items && refundAuditForm.items.length > 0" class="refund-items">
+          <view class="ri-items-title">品项消耗明细</view>
+          <view v-for="(ri, idx) in refundAuditForm.items" :key="idx" class="ri-item-row">
+            <text class="ri-item-name">{{ ri.productName }}</text>
+            <text class="ri-item-qty">退{{ ri.refundQuantity }}次</text>
+            <text class="ri-item-amt">¥{{ Number(ri.refundAmount || 0).toFixed(2) }}</text>
+          </view>
+        </view>
+        <view class="refund-form-item">
+          <view class="refund-form-label"><text>*</text> 最终退款金额</view>
+          <view class="refund-amount-row">
+            <input class="refund-amount-input" type="digit" v-model="refundAuditForm.finalAmount" placeholder="0.00" />
+            <text class="refund-max-btn" @click="refundAuditForm.finalAmount = refundAuditForm.refundAmount">申请额</text>
+          </view>
+        </view>
+        <view class="refund-warn">退款生效后订单立即终结、套餐作废，不可恢复！</view>
+        <view class="refund-actions">
+          <u-button type="info" plain text="取 消" @click="refundAuditOpen = false"></u-button>
+          <u-button type="error" text="确认退款生效" :loading="refundAuditSubmitting" @click="submitRefundFinanceAudit"></u-button>
+        </view>
+      </view>
+    </u-popup>
+
     <scroll-view scroll-y class="list-scroll" @scrolltolower="loadMore" refresher-enabled :refresher-triggered="refreshing" @refresherrefresh="onPullDownRefresh">
       <view v-if="orderList.length > 0" class="card-list">
         <view v-for="item in orderList" :key="item.order_id || item.orderId" class="order-card" @click="goDetail(item)">
@@ -126,7 +196,7 @@
               <u-tag :text="getSourceTypeLabel(item)" size="mini" :type="getSourceTagType(item)" />
               <u-tag v-if="getPaymentMethodLabel(item)" :text="getPaymentMethodLabel(item)" size="mini" :type="getPaymentMethodTagType(item)" />
             </view>
-            <view class="status-tag" :class="'status-' + (item.order_status ?? item.orderStatus ?? item.status)">{{ getOrderStatusName(item.order_status ?? item.orderStatus ?? item.status) }}</view>
+            <view class="status-tag" :class="getStatusTagClass(item)">{{ getStatusTagText(item) }}</view>
           </view>
           <view class="card-body">
             <view class="info-row">
@@ -134,16 +204,46 @@
               <view class="info-item"><text class="label">门店</text><text class="value">{{ getStoreDisplay(item) }}</text></view>
             </view>
             <view class="info-row">
-              <view class="info-item"><text class="label">门店管理</text><text class="value">{{ item.store_dealer || item.storeDealer || '-' }}</text></view>
+              <view class="info-item"><text class="label">门店成交人</text><text class="value">{{ item.store_dealer || item.storeDealer || '-' }}</text></view>
               <view class="info-item"><text class="label">开单员工</text><text class="value">{{ item.creator_user_name || item.creatorUserName || '-' }}</text></view>
             </view>
             <view class="info-row">
               <view class="info-item"><text class="label">金额</text><text class="value amount">¥{{ getDisplayAmount(item) }}</text></view>
               <view class="info-item"><text class="label">时间</text><text class="value">{{ formatTime(item.create_time || item.createTime) }}</text></view>
             </view>
+            <!-- 双审开关（与Web端 order/index.vue 对齐；退单锁定或订单已取消/已退款时禁用） -->
+            <view v-if="canShowAuditRow(item)" class="audit-row" @click.stop>
+              <view class="audit-col" v-if="canShowEnterpriseAuditSwitch(item)">
+                <text class="audit-label">企业审核</text>
+                <u-switch
+                  :checked="fEnterpriseAudit(item) === '1'"
+                  :disabled="!!getAuditLoading(fOrderId(item), 'e')"
+                  size="22"
+                  activeColor="#3D6DF7"
+                  inactiveColor="#C9CDD4"
+                  @change="(val) => handleEnterpriseAuditChange(item, val)"
+                />
+              </view>
+              <view class="audit-col" v-if="canShowFinanceAuditSwitch(item)">
+                <text class="audit-label">财务审核</text>
+                <u-switch
+                  :checked="fFinanceAudit(item) === '1'"
+                  :disabled="!!getAuditLoading(fOrderId(item), 'f') || fEnterpriseAudit(item) !== '1'"
+                  size="22"
+                  activeColor="#18A058"
+                  inactiveColor="#C9CDD4"
+                  @change="(val) => handleFinanceAuditChange(item, val)"
+                />
+              </view>
+            </view>
           </view>
-          <view class="card-actions" v-if="checkPermi('business:order:cancel') && ['0','1'].includes(String(item.order_status ?? item.orderStatus ?? item.status))">
-            <view class="action-btn cancel" @click.stop="cancelOrder(item)">取消订单</view>
+          <view class="card-actions" v-if="hasAnyAction(item)">
+            <view class="action-btn edit" v-if="canEditOrder(item) && checkPermi('business:sales:edit')" @click.stop="goEdit(item)">编辑</view>
+            <view class="action-btn refund" v-if="canRefundOrder(item) && checkPermi('business:order:refund')" @click.stop="handleRefundApply(item)">退单</view>
+            <view class="action-btn refund" v-if="canWithdrawRefund(item) && checkPermi('business:order:refund')" @click.stop="handleRefundCancel(item)">撤回退单</view>
+            <view class="action-btn audit" v-if="canRefundAudit(item) && checkPermi('business:order:refundAudit')" @click.stop="handleRefundAudit(item)">退单审核</view>
+            <view class="action-btn reorder" v-if="canReorder(item) && checkPermi('business:sales:add')" @click.stop="handleReorder(item)">重新开单</view>
+            <view class="action-btn cancel" v-if="canCancelOrder(item) && checkPermi('business:order:cancel')" @click.stop="cancelOrder(item)">取消订单</view>
           </view>
         </view>
       </view>
@@ -156,11 +256,12 @@
 <script setup>
 import { ref, reactive, onMounted, computed, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listSalesOrder, cancelOrder as cancelOrderApi } from '@/api/business/salesOrder'
+import { listSalesOrder, cancelOrder as cancelOrderApi, getSalesOrder, reorder, calcRefund, applyRefund, refundEnterpriseAudit, refundFinanceAudit, cancelRefund, enterpriseAudit, financeAudit } from '@/api/business/salesOrder'
 import { listEnterprise } from '@/api/business/enterprise'
 import { listStore } from '@/api/business/store'
 import { listEmployeeConfig } from '@/api/business/employeeConfig'
 import { useDictStore } from '@/store/modules/dict'
+import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import { checkPermi } from '@/utils/permission'
 
 
@@ -259,11 +360,12 @@ function getSourceTagType(item) {
   return dictStore.getDictTagType('biz_source_type', source)
 }
 
+/** 付款方式名称：统一从字典 biz_payment_method 加载 */
+const { loadPaymentMethods, getPaymentMethodName: dictPaymentMethodName } = usePaymentMethod()
 function getPaymentMethodLabel(item) {
   const method = item.payment_method || item.paymentMethod
   if (!method) return ''
-  const map = { cash: '现金', card: '耗卡', gift: '赠送' }
-  return map[method] || ''
+  return dictPaymentMethodName(method)
 }
 
 function getPaymentMethodTagType(item) {
@@ -380,7 +482,7 @@ async function getList(isRefresh = false) {
     const total = data.total || 0
     orderList.value = isRefresh ? list : [...orderList.value, ...list]
     loadStatus.value = orderList.value.length >= total ? 'nomore' : 'loadmore'
-  } catch (e) { console.error('获取订单列表失败:', e); loadStatus.value = 'error' }
+  } catch (e) { console.error('获取订单列表失败:', e); loadStatus.value = 'error'; if (!isRefresh) queryParams.pageNum-- }
   finally { loading.value = false; refreshing.value = false }
 }
 
@@ -436,7 +538,304 @@ async function cancelOrder(item) {
   }
 }
 
-onMounted(() => { dictStore.loadDict('biz_source_type'); loadEnterpriseOptions(); loadStoreOptions(); loadEmployeeOptions(); getList(true) })
+/* ===== 字段取值（兼容蛇形/驼峰） ===== */
+function fOrderStatus(item) { return String(item.order_status ?? item.orderStatus ?? item.status ?? '') }
+function fRefundStatus(item) { return String(item.refund_status ?? item.refundStatus ?? '0') }
+function fSourceType(item) { return String(item.source_type ?? item.sourceType ?? '0') }
+function fPrepStatus(item) { return String(item.prep_status ?? item.prepStatus ?? '0') }
+function fEnterpriseAudit(item) { return String(item.enterprise_audit_status ?? item.enterpriseAuditStatus ?? '0') }
+function fFinanceAudit(item) { return String(item.finance_audit_status ?? item.financeAuditStatus ?? '0') }
+function fOrderId(item) { return item.order_id || item.orderId }
+
+/* ===== 订单双审（UI 开关 与 Web 端对齐） ===== */
+const auditLoadingMap = reactive({}) // key: `${orderId}:${'e'|'f'}` → bool loading
+function getAuditLoading(orderId, type) { return auditLoadingMap[`${orderId}:${type}`] || false }
+function setAuditLoading(orderId, type, v) { auditLoadingMap[`${orderId}:${type}`] = !!v }
+function canShowAuditRow(item) { return canShowEnterpriseAuditSwitch(item) || canShowFinanceAuditSwitch(item) }
+function canShowEnterpriseAuditSwitch(item) {
+  if (fOrderStatus(item) === '4' || fOrderStatus(item) === '5') return false
+  if (isRefundLocked(item)) return false
+  // 财务审核通过后，企业审开关灰掉即可，隐藏更清爽；用户需要关闭时先关财审
+  if (fFinanceAudit(item) === '1') return false
+  return checkPermi('business:sales:enterpriseAudit') || checkPermi('business:order:enterpriseAudit') || checkPermi('business:sales:edit') || checkPermi('*')
+}
+function canShowFinanceAuditSwitch(item) {
+  if (fOrderStatus(item) === '4' || fOrderStatus(item) === '5') return false
+  if (isRefundLocked(item)) return false
+  return checkPermi('business:sales:financeAudit') || checkPermi('business:order:financeAudit') || checkPermi('business:sales:edit') || checkPermi('*')
+}
+async function handleEnterpriseAuditChange(item, newValue) {
+  const orderId = fOrderId(item)
+  const action = newValue ? 'open' : 'close'
+  const tip = newValue ? '确定要通过企业审核吗？' : '确定要撤销企业审核吗？（订单将回到待确认状态）'
+  setAuditLoading(orderId, 'e', true)
+  try {
+    await new Promise((resolve, reject) => {
+      uni.showModal({
+        title: '企业审核', content: tip, confirmText: '确定', cancelText: '取消',
+        success: (r) => { if (r.confirm) resolve(); else reject(new Error('cancel')) },
+        fail: () => reject(new Error('cancel'))
+      })
+    })
+    await enterpriseAudit(orderId, action)
+    // 成功：本地同步字段，避免重新请求
+    if (item.enterprise_audit_status !== undefined) item.enterprise_audit_status = newValue ? '1' : '0'
+    if (item.enterpriseAuditStatus !== undefined) item.enterpriseAuditStatus = newValue ? '1' : '0'
+    // 企业审关闭后，财务审自动置 0（与后端逻辑一致）
+    if (!newValue) {
+      if (item.finance_audit_status !== undefined) item.finance_audit_status = '0'
+      if (item.financeAuditStatus !== undefined) item.financeAuditStatus = '0'
+    }
+    uni.$u.toast(newValue ? '企业审核已通过' : '企业审核已撤销')
+  } catch (e) {
+    // 取消或失败：不做字段回滚（因为我们用的是 :checked 取 item 原始值，而不是 v-model 直接写回）
+    if (e && e.message !== 'cancel') uni.$u.toast(e.message || '操作失败')
+  } finally {
+    setAuditLoading(orderId, 'e', false)
+  }
+}
+async function handleFinanceAuditChange(item, newValue) {
+  const orderId = fOrderId(item)
+  if (fEnterpriseAudit(item) !== '1' && newValue) {
+    uni.$u.toast('请先通过企业审核')
+    return
+  }
+  const action = newValue ? 'open' : 'close'
+  const tip = newValue ? '确定要通过财务审核吗？通过后订单将进入备货/出库流程' : '确定要撤销财务审核吗？'
+  setAuditLoading(orderId, 'f', true)
+  try {
+    await new Promise((resolve, reject) => {
+      uni.showModal({
+        title: '财务审核', content: tip, confirmText: '确定', cancelText: '取消',
+        success: (r) => { if (r.confirm) resolve(); else reject(new Error('cancel')) },
+        fail: () => reject(new Error('cancel'))
+      })
+    })
+    await financeAudit(orderId, action)
+    if (item.finance_audit_status !== undefined) item.finance_audit_status = newValue ? '1' : '0'
+    if (item.financeAuditStatus !== undefined) item.financeAuditStatus = newValue ? '1' : '0'
+    uni.$u.toast(newValue ? '财务审核已通过' : '财务审核已撤销')
+  } catch (e) {
+    if (e && e.message !== 'cancel') uni.$u.toast(e.message || '操作失败')
+  } finally {
+    setAuditLoading(orderId, 'f', false)
+  }
+}
+
+/** 退单进行中或订单已退款终结时锁定编辑/取消/审核 */
+function isRefundLocked(item) {
+  return ['1', '2'].includes(fRefundStatus(item)) || fOrderStatus(item) === '5'
+}
+
+/* ===== 操作按钮显隐（对齐 Web 端 order/index.vue L108-113） ===== */
+function canEditOrder(item) {
+  return fSourceType(item) === '0' && fEnterpriseAudit(item) === '0' && fFinanceAudit(item) === '0' && fOrderStatus(item) !== '4' && fPrepStatus(item) !== '1' && !isRefundLocked(item)
+}
+function canCancelOrder(item) {
+  const os = fOrderStatus(item)
+  return os !== '4' && os !== '5' && !isRefundLocked(item) && fEnterpriseAudit(item) === '0' && fFinanceAudit(item) === '0' && (fSourceType(item) !== '0' || (!item.has_trace && !item.hasTrace && fPrepStatus(item) !== '1'))
+}
+function canRefundOrder(item) {
+  const os = fOrderStatus(item)
+  return fSourceType(item) === '0' && (item.has_trace || item.hasTrace) && os !== '4' && os !== '5' && !['1', '2'].includes(fRefundStatus(item)) && fEnterpriseAudit(item) === '0' && fFinanceAudit(item) === '0'
+}
+function canWithdrawRefund(item) {
+  return ['1', '2'].includes(fRefundStatus(item))
+}
+function canRefundAudit(item) {
+  return ['1', '2'].includes(fRefundStatus(item))
+}
+function canReorder(item) {
+  return fOrderStatus(item) === '5' && fSourceType(item) === '0'
+}
+function hasAnyAction(item) {
+  return (canEditOrder(item) && checkPermi('business:sales:edit'))
+    || (canRefundOrder(item) && checkPermi('business:order:refund'))
+    || (canWithdrawRefund(item) && checkPermi('business:order:refund'))
+    || (canRefundAudit(item) && checkPermi('business:order:refundAudit'))
+    || (canReorder(item) && checkPermi('business:sales:add'))
+    || (canCancelOrder(item) && checkPermi('business:order:cancel'))
+}
+
+/* ===== 状态标签（退单状态优先） ===== */
+function getStatusTagText(item) {
+  const rs = fRefundStatus(item)
+  if (rs === '1') return '退单申请中'
+  if (rs === '2') return '退单审核中'
+  const os = fOrderStatus(item)
+  if (os === '5') return `已退款 ¥${Number(item.refund_amount ?? item.refundAmount ?? 0).toFixed(2)}`
+  return getOrderStatusName(os)
+}
+function getStatusTagClass(item) {
+  const rs = fRefundStatus(item)
+  if (rs === '1' || rs === '2') return 'status-refund'
+  const os = fOrderStatus(item)
+  if (os === '5') return 'status-4'
+  return 'status-' + os
+}
+
+/* ===== 编辑 ===== */
+function goEdit(item) {
+  uni.navigateTo({ url: `/pages/business/order/edit?orderId=${fOrderId(item)}` })
+}
+
+/* ===== 退单申请：先请求换算数据成功后再打开弹窗 ===== */
+const refundApplyOpen = ref(false)
+const refundCalcLoading = ref(false)
+const refundCalc = ref({})
+const refundSubmitting = ref(false)
+const refundApplyForm = reactive({ orderId: null, refundAmount: 0, refundReason: '' })
+
+function handleRefundApply(item) {
+  refundApplyForm.orderId = fOrderId(item)
+  refundApplyForm.refundAmount = 0
+  refundApplyForm.refundReason = ''
+  refundCalc.value = {}
+  refundCalcLoading.value = true
+  uni.showLoading({ title: '计算中', mask: true })
+  calcRefund(fOrderId(item)).then(res => {
+    const d = res.data ?? res ?? {}
+    refundCalc.value = d
+    refundApplyForm.refundAmount = Number(d.calcAmount || 0)
+    refundApplyOpen.value = true
+  }).catch(() => {
+    // 错误提示由 request 拦截器统一弹出，失败时不打开弹窗
+  }).finally(() => {
+    refundCalcLoading.value = false
+    uni.hideLoading()
+  })
+}
+
+function submitRefundApply() {
+  const amount = Number(refundApplyForm.refundAmount)
+  if (!amount || amount <= 0) {
+    return uni.$u.toast('退款金额必须大于0')
+  }
+  if (amount > Number(refundCalc.value.receivedAmount || 0) + 0.001) {
+    return uni.$u.toast('退款金额不能超过已收金额')
+  }
+  if (!refundApplyForm.refundReason || !refundApplyForm.refundReason.trim()) {
+    return uni.$u.toast('请填写退单原因')
+  }
+  refundSubmitting.value = true
+  applyRefund({ orderId: refundApplyForm.orderId, refundAmount: amount, refundReason: refundApplyForm.refundReason }).then(() => {
+    uni.$u.toast('退单申请已提交，请等待企业审核与财务审核')
+    refundApplyOpen.value = false
+    getList(true)
+  }).finally(() => {
+    refundSubmitting.value = false
+  })
+}
+
+/* ===== 撤回退单 ===== */
+function handleRefundCancel(item) {
+  getSalesOrder(fOrderId(item)).then(res => {
+    const refund = res.data?.refund
+    if (!refund) return uni.$u.toast('退单记录不存在')
+    uni.showModal({
+      title: '撤回退单',
+      content: '确认撤回该退单申请？撤回后订单恢复正常状态。',
+      success: async (modalRes) => {
+        if (modalRes.confirm) {
+          await cancelRefund(refund.refundId)
+          uni.$u.toast('退单已撤回')
+          getList(true)
+        }
+      }
+    })
+  })
+}
+
+/* ===== 退单审核：'1'企业一审 / '2'财务终审 ===== */
+const refundAuditOpen = ref(false)
+const refundAuditSubmitting = ref(false)
+const refundAuditForm = reactive({ refundId: null, orderNo: '', applyBy: '', receivedAmount: 0, consumedAmount: 0, calcAmount: 0, refundAmount: 0, refundReason: '', finalAmount: 0, items: [] })
+
+function handleRefundAudit(item) {
+  getSalesOrder(fOrderId(item)).then(res => {
+    const order = res.data ?? res ?? {}
+    const refund = order.refund
+    if (!refund) return uni.$u.toast('退单记录不存在')
+    if (fRefundStatus(item) === '1') {
+      // 企业审核：一审确认
+      uni.showModal({
+        title: '企业审核确认',
+        content: `确认企业审核通过该退单申请？\n订单号：${order.orderNo}\n申请退款金额：¥${Number(refund.refundAmount || 0).toFixed(2)}\n\n通过后进入财务审核（终审）。`,
+        success: async (modalRes) => {
+          if (modalRes.confirm) {
+            await refundEnterpriseAudit(refund.refundId)
+            uni.$u.toast('企业审核已通过，等待财务审核')
+            getList(true)
+          }
+        }
+      })
+    } else if (fRefundStatus(item) === '2') {
+      Object.assign(refundAuditForm, {
+        refundId: refund.refundId,
+        orderNo: order.orderNo || '',
+        applyBy: refund.applyBy || refund.apply_by || '',
+        receivedAmount: Number(refund.receivedAmount || 0),
+        consumedAmount: Number(refund.consumedAmount || 0),
+        calcAmount: Number(refund.calcAmount || 0),
+        refundAmount: Number(refund.refundAmount || 0),
+        refundReason: refund.refundReason || refund.refund_reason || '',
+        finalAmount: Number(refund.refundAmount || 0),
+        items: refund.items || []
+      })
+      refundAuditOpen.value = true
+    }
+  })
+}
+
+function submitRefundFinanceAudit() {
+  const finalAmount = Number(refundAuditForm.finalAmount)
+  if (!finalAmount || finalAmount <= 0) {
+    return uni.$u.toast('最终退款金额必须大于0')
+  }
+  if (finalAmount > Number(refundAuditForm.receivedAmount || 0) + 0.001) {
+    return uni.$u.toast('最终退款金额不能超过已收金额')
+  }
+  uni.showModal({
+    title: '退款生效确认',
+    content: `确认退款生效？\n最终退款金额：¥${finalAmount.toFixed(2)}\n退款生效后订单立即终结、套餐作废，不可恢复！`,
+    confirmColor: '#F53F3F',
+    success: async (modalRes) => {
+      if (modalRes.confirm) {
+        refundAuditSubmitting.value = true
+        try {
+          await refundFinanceAudit(refundAuditForm.refundId, finalAmount)
+          uni.$u.toast('退款已生效，订单已终结')
+          refundAuditOpen.value = false
+          getList(true)
+        } finally {
+          refundAuditSubmitting.value = false
+        }
+      }
+    }
+  })
+}
+
+/* ===== 重新开单 ===== */
+function handleReorder(item) {
+  uni.showModal({
+    title: '重新开单',
+    content: '确认基于该订单重新开单？\n将复制原单客户/套餐信息生成新订单（原单号-R序号），付款明细需重新填写。',
+    success: async (modalRes) => {
+      if (modalRes.confirm) {
+        try {
+          const res = await reorder(fOrderId(item))
+          const newNo = res.data ?? res.newOrderNo ?? ''
+          uni.$u.toast(`重新开单成功，新单号：${newNo}，请前往编辑完善并审核`)
+          getList(true)
+        } catch (e) {
+          uni.$u.toast(e.message || '重新开单失败')
+        }
+      }
+    }
+  })
+}
+
+onMounted(() => { dictStore.loadDict('biz_source_type'); loadPaymentMethods(); loadEnterpriseOptions(); loadStoreOptions(); loadEmployeeOptions(); getList(true) })
 
 onShow(() => {
   getList(true)
@@ -495,12 +894,17 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   &.status-1 { background: #E8F0FE; color: #3D6DF7; }
   &.status-2 { background: #E8FFEA; color: #00B42A; }
   &.status-4 { background: #F2F3F5; color: #86909C; }
+  &.status-refund { background: #FFF7E8; color: #FF7D00; }
 }
 
 .card-body { padding: 20rpx 0; border-top: 1rpx solid #F2F3F5; }
-.card-actions { display: flex; justify-content: flex-end; padding-top: 16rpx; border-top: 1rpx solid #F2F3F5; margin-top: 16rpx; }
+.card-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14rpx; padding-top: 16rpx; border-top: 1rpx solid #F2F3F5; margin-top: 16rpx; }
 .action-btn { padding: 10rpx 24rpx; border-radius: 8rpx; font-size: 26rpx; font-weight: 500;
   &.cancel { color: #F53F3F; background: #FFF2F0; }
+  &.edit { color: #3D6DF7; background: #E8F0FE; }
+  &.refund { color: #FF7D00; background: #FFF7E8; }
+  &.audit { color: #00B42A; background: #E8FFEA; }
+  &.reorder { color: #3D6DF7; background: #E8F0FE; }
 }
 .info-row { display: flex; margin-bottom: 16rpx; &:last-child { margin-bottom: 0; } }
 .info-item { flex: 1; display: flex; align-items: center; gap: 12rpx;
@@ -510,4 +914,39 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   }
 }
 .picker-placeholder { position: fixed; height: 0; overflow: hidden; }
+
+/* ===== 退单弹窗 ===== */
+.refund-popup { padding: 30rpx 30rpx calc(30rpx + env(safe-area-inset-bottom)); background: #fff; max-height: 75vh; overflow-y: auto; box-sizing: border-box; }
+.refund-title { font-size: 32rpx; font-weight: 600; color: #1D2129; margin-bottom: 24rpx; }
+.refund-info-card { background: #F5F7FA; border-radius: 12rpx; padding: 20rpx 24rpx; margin-bottom: 24rpx; }
+.refund-info-row { display: flex; justify-content: space-between; align-items: center; padding: 10rpx 0;
+  .ri-label { font-size: 26rpx; color: #86909C; }
+  .ri-value { font-size: 26rpx; color: #1D2129; font-weight: 500; max-width: 60%;
+    &.primary { color: #3D6DF7; font-weight: 600; }
+    &.reason-text { font-weight: 400; text-align: right; }
+  }
+  &.reason-row { align-items: flex-start; }
+}
+.refund-items { background: #FAFBFC; border-radius: 12rpx; padding: 20rpx 24rpx; margin-bottom: 24rpx; }
+.ri-items-title { font-size: 24rpx; color: #86909C; margin-bottom: 12rpx; }
+.ri-item-row { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 0;
+  .ri-item-name { flex: 1; font-size: 26rpx; color: #1D2129; }
+  .ri-item-qty { font-size: 24rpx; color: #86909C; margin: 0 16rpx; }
+  .ri-item-amt { font-size: 26rpx; color: #FF7D00; font-weight: 500; }
+}
+.refund-form-item { margin-bottom: 24rpx; }
+.refund-form-label { font-size: 26rpx; color: #1D2129; font-weight: 500; margin-bottom: 12rpx;
+  text { color: #F53F3F; margin-right: 4rpx; }
+}
+.refund-amount-row { display: flex; align-items: center; gap: 16rpx; }
+.refund-amount-input { flex: 1; height: 72rpx; background: #F5F7FA; border-radius: 8rpx; padding: 0 24rpx; font-size: 28rpx; color: #1D2129; }
+.refund-max-btn { flex-shrink: 0; padding: 12rpx 20rpx; background: #E8F0FE; color: #3D6DF7; border-radius: 8rpx; font-size: 24rpx; }
+.refund-reason-input { width: 100%; min-height: 120rpx; background: #F5F7FA; border-radius: 8rpx; padding: 16rpx 24rpx; font-size: 26rpx; color: #1D2129; box-sizing: border-box; }
+.refund-warn { background: #FFF7E8; color: #FF7D00; font-size: 24rpx; border-radius: 8rpx; padding: 16rpx 20rpx; margin-bottom: 24rpx; }
+.refund-actions { display: flex; gap: 20rpx; .u-button { flex: 1; } }
+
+/* ===== 订单双审开关行 ===== */
+.audit-row { display: flex; gap: 32rpx; padding: 20rpx 0 4rpx; border-top: 1rpx solid #F0F1F5; margin-top: 16rpx; }
+.audit-col { display: flex; align-items: center; gap: 12rpx; flex: 1; }
+.audit-label { font-size: 26rpx; color: #4E5969; }
 </style>

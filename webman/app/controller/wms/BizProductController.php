@@ -101,16 +101,27 @@ class BizProductController
     // 导出货品数据
     public function export(Request $request)
     {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:product:export')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
         $service = new BizProductService();
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
         $params['pageSize'] = 10000;
         $result = $service->selectProductList($params);
         $list = $result->items();
-        // 关联查询supplier_name
+        // 关联查询supplier_name（批量查询避免N+1）
+        $supplierIds = [];
         foreach ($list as $item) {
             if (!empty($item->supplier_id)) {
-                $supplier = \app\model\BizSupplier::find($item->supplier_id);
+                $supplierIds[] = $item->supplier_id;
+            }
+        }
+        $supplierIds = array_values(array_unique($supplierIds));
+        $suppliers = \app\model\BizSupplier::whereIn('supplier_id', $supplierIds)->get()->keyBy('supplier_id');
+        foreach ($list as $item) {
+            if (!empty($item->supplier_id)) {
+                $supplier = $suppliers->get($item->supplier_id);
                 $item->supplier_name = $supplier ? $supplier->supplier_name : '';
             } else {
                 $item->supplier_name = '';

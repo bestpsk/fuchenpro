@@ -411,9 +411,15 @@ class BizRestDayService
     /**
      * 获取单个员工某月所有休息日
      * @param bool $returnDefaultRest 默认 true（我的考勤页保留默认周末休息）
+     *                                受"默认周末双休"开关（biz.attendance.defaultWeekendRest）控制：
+     *                                开关关闭时未配置休息日方案的员工不再返回默认周六日休息
      */
     public function getAllRestDates($userId, $yearMonth, $returnDefaultRest = true)
     {
+        // "默认周末双休"开关：关闭时未配置休息日方案的员工不再返回默认周六日休息
+        if ($returnDefaultRest) {
+            $returnDefaultRest = SysConfigService::getConfigValue('biz.attendance.defaultWeekendRest', 'true') !== 'false';
+        }
         $batch = $this->getRestDatesBatch([$userId], $yearMonth, $returnDefaultRest);
         if (!empty($batch)) {
             $data = $batch[0];
