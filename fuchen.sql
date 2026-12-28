@@ -39,9 +39,9 @@ CREATE TABLE IF NOT EXISTS `app_menu_config` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=63 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='App移动端菜单配置表';
+) ENGINE=InnoDB AUTO_INCREMENT=65 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='App移动端菜单配置表';
 
--- 正在导出表  fuchenpro.app_menu_config 的数据：~45 rows (大约)
+-- 正在导出表  fuchenpro.app_menu_config 的数据：~46 rows (大约)
 DELETE FROM `app_menu_config`;
 /*!40000 ALTER TABLE `app_menu_config` DISABLE KEYS */;
 INSERT INTO `app_menu_config` (`id`, `group_name`, `group_key`, `group_sort`, `title`, `icon`, `path`, `perms`, `icon_color`, `bg_color`, `sort_order`, `visible`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -88,7 +88,9 @@ INSERT INTO `app_menu_config` (`id`, `group_name`, `group_key`, `group_sort`, `t
 	(59, '业务管理', 'business', 2, '备货管理', 'shopping-cart', '/pages/business/stockPrepare/index', 'business:stockPrepare:list', '#fff', '#FF6B35', 8, 1, '0', '', NULL, '', NULL, ''),
 	(60, '业务管理', 'business', 2, '客户管理', 'account', '/pages/business/customer/index', 'business:customer:list', '#fff', '#FF6B35', 9, 1, '0', '', NULL, '', NULL, ''),
 	(61, '进销存管理', 'wms', 4, '仓库管理', 'home', '/pages/wms/warehouse/index', '', '#fff', '#10B981', 7, 1, '0', 'admin', '2026-06-20 19:59:16', '', NULL, ''),
-	(62, '进销存管理', 'wms', 4, '调拨管理', 'swap', '/pages/wms/stockTransfer/index', '', '#fff', '#10B981', 9, 1, '0', 'admin', '2026-06-20 19:59:16', '', NULL, '');
+	(62, '进销存管理', 'wms', 4, '调拨管理', 'swap', '/pages/wms/stockTransfer/index', '', '#fff', '#10B981', 9, 1, '0', 'admin', '2026-06-20 19:59:16', '', NULL, ''),
+	(63, '业务管理', 'business', 2, '收货地址', 'map', '/pages/business/address/index', 'business:address:list', '#fff', '#FF6B35', 10, 1, '0', 'admin', '2026-12-23 15:59:39', '', NULL, '企业收货地址池（物流发货用）'),
+	(64, '业务管理', 'business', 2, '客户卡管理', 'card', '/pages/business/customerCard/index', 'business:customerCard:list', '#fff', '#FF6B35', 8, 1, '0', '', NULL, '', NULL, '');
 /*!40000 ALTER TABLE `app_menu_config` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_about 结构
@@ -141,7 +143,7 @@ CREATE TABLE IF NOT EXISTS `biz_attendance_clock` (
   KEY `idx_user_date` (`user_id`,`clock_time`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='打卡明细表';
 
--- 正在导出表  fuchenpro.biz_attendance_clock 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_attendance_clock 的数据：~0 rows (大约)
 DELETE FROM `biz_attendance_clock`;
 /*!40000 ALTER TABLE `biz_attendance_clock` DISABLE KEYS */;
 INSERT INTO `biz_attendance_clock` (`clock_id`, `record_id`, `user_id`, `user_name`, `clock_time`, `clock_type`, `work_type`, `latitude`, `longitude`, `address`, `photo`, `outside_reason`, `remark`, `create_time`) VALUES
@@ -212,9 +214,9 @@ CREATE TABLE IF NOT EXISTS `biz_attendance_record` (
   KEY `idx_attendance_date` (`attendance_date`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_attendance_status` (`attendance_status`)
-) ENGINE=InnoDB AUTO_INCREMENT=219 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='考勤记录表';
+) ENGINE=InnoDB AUTO_INCREMENT=528 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='考勤记录表';
 
--- 正在导出表  fuchenpro.biz_attendance_record 的数据：~215 rows (大约)
+-- 正在导出表  fuchenpro.biz_attendance_record 的数据：~327 rows (大约)
 DELETE FROM `biz_attendance_record`;
 /*!40000 ALTER TABLE `biz_attendance_record` DISABLE KEYS */;
 INSERT INTO `biz_attendance_record` (`record_id`, `user_id`, `user_name`, `attendance_date`, `clock_in_time`, `clock_out_time`, `clock_in_latitude`, `clock_in_longitude`, `clock_in_address`, `clock_in_photo`, `clock_out_latitude`, `clock_out_longitude`, `clock_out_address`, `clock_out_photo`, `attendance_status`, `clock_count`, `first_clock_time`, `last_clock_time`, `clock_type`, `outside_reason`, `rule_id`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -432,7 +434,316 @@ INSERT INTO `biz_attendance_record` (`record_id`, `user_id`, `user_name`, `atten
 	(215, 102, 'ceshi1', '2026-10-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-06 23:22:51', '', '2026-10-06 23:22:51'),
 	(216, 103, '鹏鹏', '2026-10-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-06 23:22:51', '', '2026-10-06 23:22:51'),
 	(217, 104, 'ceshi2', '2026-10-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-06 23:22:51', '', '2026-10-06 23:22:51'),
-	(218, 105, '测试', '2026-10-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-06 23:22:51', '', '2026-10-06 23:22:51');
+	(218, 105, '测试', '2026-10-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-06 23:22:51', '', '2026-10-06 23:22:51'),
+	(219, 1, 'admin', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(220, 2, 'ry', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(221, 100, '测试', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(222, 102, 'ceshi1', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(223, 103, '鹏鹏', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(224, 104, 'ceshi2', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(225, 105, '测试', '2026-10-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-07 23:40:56', '', '2026-10-07 23:40:56'),
+	(226, 1, 'admin', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(227, 2, 'ry', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(228, 100, '测试', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(229, 102, 'ceshi1', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(230, 103, '鹏鹏', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(231, 104, 'ceshi2', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(232, 105, '测试', '2026-10-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-08 23:40:56', '', '2026-10-08 23:40:56'),
+	(233, 1, 'admin', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(234, 2, 'ry', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(235, 100, '测试', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(236, 102, 'ceshi1', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(237, 103, '鹏鹏', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(238, 104, 'ceshi2', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(239, 105, '测试', '2026-10-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-09 23:40:56', '', '2026-10-09 23:40:56'),
+	(240, 1, 'admin', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(241, 2, 'ry', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(242, 100, '测试', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(243, 102, 'ceshi1', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(244, 103, '鹏鹏', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(245, 104, 'ceshi2', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(246, 105, '测试', '2026-10-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-10 23:40:56', '', '2026-10-10 23:40:56'),
+	(247, 2, 'ry', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(248, 100, '测试', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(249, 102, 'ceshi1', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(250, 103, '鹏鹏', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(251, 104, 'ceshi2', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(252, 105, '测试', '2026-10-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-11 23:40:57', '', '2026-10-11 23:40:57'),
+	(253, 1, 'admin', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(254, 2, 'ry', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(255, 100, '测试', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(256, 102, 'ceshi1', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(257, 103, '鹏鹏', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(258, 104, 'ceshi2', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(259, 105, '测试', '2026-10-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-12 23:40:57', '', '2026-10-12 23:40:57'),
+	(260, 1, 'admin', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(261, 2, 'ry', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(262, 100, '测试', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(263, 102, 'ceshi1', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(264, 103, '鹏鹏', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(265, 104, 'ceshi2', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(266, 105, '测试', '2026-10-13', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-13 23:40:57', '', '2026-10-13 23:40:57'),
+	(267, 1, 'admin', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(268, 2, 'ry', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(269, 100, '测试', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(270, 102, 'ceshi1', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(271, 103, '鹏鹏', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(272, 104, 'ceshi2', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(273, 105, '测试', '2026-10-14', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-14 23:40:57', '', '2026-10-14 23:40:57'),
+	(274, 1, 'admin', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(275, 2, 'ry', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(276, 100, '测试', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(277, 102, 'ceshi1', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(278, 103, '鹏鹏', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(279, 104, 'ceshi2', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(280, 105, '测试', '2026-10-15', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-15 23:40:57', '', '2026-10-15 23:40:57'),
+	(281, 1, 'admin', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(282, 2, 'ry', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(283, 100, '测试', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(284, 102, 'ceshi1', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(285, 103, '鹏鹏', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(286, 104, 'ceshi2', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(287, 105, '测试', '2026-10-16', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-16 23:40:57', '', '2026-10-16 23:40:57'),
+	(288, 1, 'admin', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(289, 2, 'ry', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(290, 100, '测试', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(291, 102, 'ceshi1', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(292, 103, '鹏鹏', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(293, 104, 'ceshi2', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(294, 105, '测试', '2026-10-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-17 23:40:58', '', '2026-10-17 23:40:58'),
+	(295, 2, 'ry', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(296, 100, '测试', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(297, 102, 'ceshi1', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(298, 103, '鹏鹏', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(299, 104, 'ceshi2', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(300, 105, '测试', '2026-10-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-18 23:40:58', '', '2026-10-18 23:40:58'),
+	(301, 1, 'admin', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(302, 2, 'ry', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(303, 100, '测试', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(304, 102, 'ceshi1', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(305, 103, '鹏鹏', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(306, 104, 'ceshi2', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(307, 105, '测试', '2026-10-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-19 23:40:58', '', '2026-10-19 23:40:58'),
+	(308, 1, 'admin', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(309, 2, 'ry', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(310, 100, '测试', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(311, 102, 'ceshi1', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(312, 103, '鹏鹏', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(313, 104, 'ceshi2', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(314, 105, '测试', '2026-10-20', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-20 23:40:58', '', '2026-10-20 23:40:58'),
+	(315, 1, 'admin', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(316, 2, 'ry', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(317, 100, '测试', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(318, 102, 'ceshi1', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(319, 103, '鹏鹏', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(320, 104, 'ceshi2', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(321, 105, '测试', '2026-10-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-21 23:40:58', '', '2026-10-21 23:40:58'),
+	(322, 1, 'admin', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(323, 2, 'ry', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(324, 100, '测试', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(325, 102, 'ceshi1', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(326, 103, '鹏鹏', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(327, 104, 'ceshi2', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(328, 105, '测试', '2026-10-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-22 23:40:59', '', '2026-10-22 23:40:59'),
+	(329, 1, 'admin', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(330, 2, 'ry', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(331, 100, '测试', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(332, 102, 'ceshi1', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(333, 103, '鹏鹏', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(334, 104, 'ceshi2', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(335, 105, '测试', '2026-10-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-23 23:40:59', '', '2026-10-23 23:40:59'),
+	(336, 1, 'admin', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(337, 2, 'ry', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(338, 100, '测试', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(339, 102, 'ceshi1', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(340, 103, '鹏鹏', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(341, 104, 'ceshi2', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(342, 105, '测试', '2026-10-24', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-24 23:40:59', '', '2026-10-24 23:40:59'),
+	(343, 2, 'ry', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(344, 100, '测试', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(345, 102, 'ceshi1', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(346, 103, '鹏鹏', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(347, 104, 'ceshi2', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(348, 105, '测试', '2026-10-25', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-25 23:40:59', '', '2026-10-25 23:40:59'),
+	(349, 1, 'admin', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(350, 2, 'ry', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(351, 100, '测试', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(352, 102, 'ceshi1', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(353, 103, '鹏鹏', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(354, 104, 'ceshi2', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(355, 105, '测试', '2026-10-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-26 23:41:00', '', '2026-10-26 23:41:00'),
+	(356, 1, 'admin', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(357, 2, 'ry', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(358, 100, '测试', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(359, 102, 'ceshi1', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(360, 103, '鹏鹏', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(361, 104, 'ceshi2', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(362, 105, '测试', '2026-10-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-27 23:41:00', '', '2026-10-27 23:41:00'),
+	(363, 1, 'admin', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(364, 2, 'ry', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(365, 100, '测试', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(366, 102, 'ceshi1', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(367, 103, '鹏鹏', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(368, 104, 'ceshi2', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(369, 105, '测试', '2026-10-28', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-28 23:41:00', '', '2026-10-28 23:41:00'),
+	(370, 1, 'admin', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(371, 2, 'ry', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(372, 100, '测试', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(373, 102, 'ceshi1', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(374, 103, '鹏鹏', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(375, 104, 'ceshi2', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(376, 105, '测试', '2026-10-29', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-29 23:41:00', '', '2026-10-29 23:41:00'),
+	(377, 1, 'admin', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(378, 2, 'ry', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(379, 100, '测试', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(380, 102, 'ceshi1', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(381, 103, '鹏鹏', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(382, 104, 'ceshi2', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(383, 105, '测试', '2026-10-30', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-30 23:41:00', '', '2026-10-30 23:41:00'),
+	(384, 1, 'admin', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(385, 2, 'ry', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(386, 100, '测试', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(387, 102, 'ceshi1', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(388, 103, '鹏鹏', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(389, 104, 'ceshi2', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(390, 105, '测试', '2026-10-31', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-10-31 23:41:00', '', '2026-10-31 23:41:00'),
+	(391, 2, 'ry', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(392, 100, '测试', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(393, 102, 'ceshi1', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(394, 103, '鹏鹏', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(395, 104, 'ceshi2', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(396, 105, '测试', '2026-11-01', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-01 23:41:01', '', '2026-11-01 23:41:01'),
+	(397, 1, 'admin', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(398, 2, 'ry', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(399, 100, '测试', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(400, 102, 'ceshi1', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(401, 103, '鹏鹏', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(402, 104, 'ceshi2', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(403, 105, '测试', '2026-11-02', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-02 23:41:01', '', '2026-11-02 23:41:01'),
+	(404, 1, 'admin', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(405, 2, 'ry', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(406, 100, '测试', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(407, 102, 'ceshi1', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(408, 103, '鹏鹏', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(409, 104, 'ceshi2', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(410, 105, '测试', '2026-11-03', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-03 23:41:01', '', '2026-11-03 23:41:01'),
+	(411, 1, 'admin', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(412, 2, 'ry', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(413, 100, '测试', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(414, 102, 'ceshi1', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(415, 103, '鹏鹏', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(416, 104, 'ceshi2', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(417, 105, '测试', '2026-11-04', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-04 23:41:01', '', '2026-11-04 23:41:01'),
+	(418, 1, 'admin', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(419, 2, 'ry', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(420, 100, '测试', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(421, 102, 'ceshi1', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(422, 103, '鹏鹏', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(423, 104, 'ceshi2', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(424, 105, '测试', '2026-11-05', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-05 23:41:01', '', '2026-11-05 23:41:01'),
+	(425, 1, 'admin', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(426, 2, 'ry', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(427, 100, '测试', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(428, 102, 'ceshi1', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(429, 103, '鹏鹏', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(430, 104, 'ceshi2', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(431, 105, '测试', '2026-11-06', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-06 23:41:02', '', '2026-11-06 23:41:02'),
+	(432, 1, 'admin', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(433, 2, 'ry', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(434, 100, '测试', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(435, 102, 'ceshi1', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(436, 103, '鹏鹏', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(437, 104, 'ceshi2', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(438, 105, '测试', '2026-11-07', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-07 23:41:02', '', '2026-11-07 23:41:02'),
+	(439, 2, 'ry', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(440, 100, '测试', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(441, 102, 'ceshi1', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(442, 103, '鹏鹏', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(443, 104, 'ceshi2', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(444, 105, '测试', '2026-11-08', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-08 23:41:02', '', '2026-11-08 23:41:02'),
+	(445, 1, 'admin', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(446, 2, 'ry', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(447, 100, '测试', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(448, 102, 'ceshi1', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(449, 103, '鹏鹏', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(450, 104, 'ceshi2', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(451, 105, '测试', '2026-11-09', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-09 23:41:02', '', '2026-11-09 23:41:02'),
+	(452, 1, 'admin', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(453, 2, 'ry', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(454, 100, '测试', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(455, 102, 'ceshi1', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(456, 103, '鹏鹏', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(457, 104, 'ceshi2', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(458, 105, '测试', '2026-11-10', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-10 23:41:02', '', '2026-11-10 23:41:02'),
+	(459, 1, 'admin', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(460, 2, 'ry', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(461, 100, '测试', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(462, 102, 'ceshi1', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(463, 103, '鹏鹏', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(464, 104, 'ceshi2', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(465, 105, '测试', '2026-11-11', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-11 23:41:03', '', '2026-11-11 23:41:03'),
+	(466, 1, 'admin', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(467, 2, 'ry', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(468, 100, '测试', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(469, 102, 'ceshi1', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(470, 103, '鹏鹏', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(471, 104, 'ceshi2', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(472, 105, '测试', '2026-11-12', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-11-12 23:41:03', '', '2026-11-12 23:41:03'),
+	(473, 1, 'admin', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(474, 2, 'ry', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(475, 100, '测试', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(476, 102, 'ceshi1', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(477, 103, '鹏鹏', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(478, 104, 'ceshi2', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(479, 105, '测试', '2026-12-17', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-17 23:27:35', '', '2026-12-17 23:27:35'),
+	(480, 1, 'admin', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(481, 2, 'ry', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(482, 100, '测试', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(483, 102, 'ceshi1', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(484, 103, '鹏鹏', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(485, 104, 'ceshi2', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(486, 105, '测试', '2026-12-18', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-18 23:52:25', '', '2026-12-18 23:52:25'),
+	(487, 1, 'admin', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(488, 2, 'ry', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(489, 100, '测试', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(490, 102, 'ceshi1', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(491, 103, '鹏鹏', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(492, 104, 'ceshi2', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(493, 105, '测试', '2026-12-19', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-19 23:46:51', '', '2026-12-19 23:46:51'),
+	(494, 1, 'admin', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(495, 2, 'ry', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(496, 100, '测试', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(497, 102, 'ceshi1', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(498, 103, '鹏鹏', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(499, 104, 'ceshi2', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(500, 105, '测试', '2026-12-21', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-21 23:21:44', '', '2026-12-21 23:21:44'),
+	(501, 1, 'admin', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(502, 2, 'ry', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(503, 100, '测试', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(504, 102, 'ceshi1', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(505, 103, '鹏鹏', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(506, 104, 'ceshi2', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(507, 105, '测试', '2026-12-22', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-22 23:22:16', '', '2026-12-22 23:22:16'),
+	(508, 1, 'admin', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(509, 2, 'ry', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(510, 100, '测试', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(511, 102, 'ceshi1', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(512, 103, '鹏鹏', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(513, 104, 'ceshi2', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(514, 105, '测试', '2026-12-23', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-23 23:26:27', '', '2026-12-23 23:26:27'),
+	(515, 1, 'admin', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(516, 2, 'ry', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(517, 100, '测试', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(518, 102, 'ceshi1', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(519, 103, '鹏鹏', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(520, 104, 'ceshi2', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(521, 105, '测试', '2026-12-26', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-26 23:34:48', '', '2026-12-26 23:34:48'),
+	(522, 2, 'ry', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48'),
+	(523, 100, '测试', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48'),
+	(524, 102, 'ceshi1', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48'),
+	(525, 103, '鹏鹏', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48'),
+	(526, 104, 'ceshi2', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48'),
+	(527, 105, '测试', '2026-12-27', NULL, NULL, NULL, NULL, '', '', NULL, NULL, '', '', '4', 0, NULL, NULL, '0', '', NULL, '系统自动补录：未打卡', 'system', '2026-12-27 23:34:48', '', '2026-12-27 23:34:48');
 /*!40000 ALTER TABLE `biz_attendance_record` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_attendance_rule 结构
@@ -466,7 +777,7 @@ CREATE TABLE IF NOT EXISTS `biz_attendance_rule` (
 DELETE FROM `biz_attendance_rule`;
 /*!40000 ALTER TABLE `biz_attendance_rule` DISABLE KEYS */;
 INSERT INTO `biz_attendance_rule` (`rule_id`, `rule_name`, `clock_type`, `work_mode`, `required_work_hours`, `work_start_time`, `work_end_time`, `late_threshold`, `early_leave_threshold`, `work_latitude`, `work_longitude`, `work_address`, `allowed_distance`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
-	(1, '标准班', '0', '1', 8.0, '10:00:00', '18:00:00', 0, 0, 31.2109990, 121.4824490, '上海市黄浦区半淞园路街道恒升大厦', 500, '0', '默认考勤规则', 'admin', '2026-04-29 07:46:25', 'admin', '2026-07-19 00:45:05'),
+	(1, '标准班', '0', '1', 8.0, '10:00:00', '18:00:00', 0, 0, 31.2109990, 121.4824490, '', 500, '0', '默认考勤规则', 'admin', '2026-04-29 07:46:25', 'admin', '2026-12-22 16:15:01'),
 	(2, '红红', '0', '0', 8.0, '10:00:00', '18:00:00', 1, 0, 31.2109990, 121.4824490, '上海市黄浦区半淞园路街道恒升大厦', 500, '0', '', 'admin', '2026-06-28 00:22:52', 'admin', '2026-06-28 00:42:43'),
 	(3, '外勤弹性班', '1', '1', 8.0, '09:00:00', '18:00:00', 0, 0, NULL, NULL, '', 500, '0', '默认外勤弹性打卡规则', 'admin', '2026-07-19 00:44:05', '', '2026-07-19 00:44:05'),
 	(4, '弹性', '1', '1', 8.0, '00:00:00', '00:00:00', 0, 0, NULL, NULL, '', 500, '0', '', 'admin', '2026-07-19 00:44:29', '', '2026-07-19 00:44:29');
@@ -479,6 +790,7 @@ CREATE TABLE IF NOT EXISTS `biz_card_item` (
   `card_item_name` varchar(100) NOT NULL COMMENT '卡项名称',
   `card_item_code` varchar(50) DEFAULT NULL COMMENT '卡项编码',
   `category` char(1) NOT NULL DEFAULT '1' COMMENT '类别(1面部 2身体 3仪器 4其他)',
+  `service_type` char(1) NOT NULL DEFAULT '1' COMMENT '服务类型(1店家服务 2下店操作)',
   `default_quantity` int(11) NOT NULL DEFAULT '1' COMMENT '默认次数',
   `suggested_price` decimal(12,2) DEFAULT '0.00' COMMENT '建议成交价',
   `default_unit_price` decimal(12,2) DEFAULT '0.00' COMMENT '默认单次价',
@@ -492,13 +804,16 @@ CREATE TABLE IF NOT EXISTS `biz_card_item` (
   UNIQUE KEY `uk_card_item_code` (`card_item_code`),
   KEY `idx_card_item_name` (`card_item_name`),
   KEY `idx_category` (`category`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='卡项目录表';
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='卡项目录表';
 
--- 正在导出表  fuchenpro.biz_card_item 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_card_item 的数据：~4 rows (大约)
 DELETE FROM `biz_card_item`;
 /*!40000 ALTER TABLE `biz_card_item` DISABLE KEYS */;
-INSERT INTO `biz_card_item` (`card_item_id`, `card_item_name`, `card_item_code`, `category`, `default_quantity`, `suggested_price`, `default_unit_price`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
-	(1, '卡项1', 'KX1-20260601', '2', 10, 15180.00, 1518.00, '0', NULL, 'admin', '2026-06-01 19:09:02', 'admin', '2026-07-02 23:35:48');
+INSERT INTO `biz_card_item` (`card_item_id`, `card_item_name`, `card_item_code`, `category`, `service_type`, `default_quantity`, `suggested_price`, `default_unit_price`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+	(1, '卡项1', 'KX1-20260601', '2', '1', 10, 9380.00, 938.00, '0', NULL, 'admin', '2026-06-01 19:09:02', 'admin', '2026-12-28 17:20:50'),
+	(7, '无货品卡', 'WHPK-20261226', '1', '2', 1, 2580.00, 2580.00, '0', NULL, 'admin', '2026-12-26 13:12:55', 'admin', '2026-12-28 17:20:25'),
+	(8, 'GCS服务卡', 'FWK-20261226', '1', '2', 10, 2580.00, 258.00, '0', NULL, 'admin', '2026-12-26 16:46:57', 'admin', '2026-12-28 17:19:57'),
+	(9, '身体店家服务', 'STDJFW-20261226', '2', '1', 10, 5800.00, 580.00, '0', NULL, 'admin', '2026-12-26 16:49:27', '', '2026-12-26 16:49:27');
 /*!40000 ALTER TABLE `biz_card_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_card_item_product 结构
@@ -514,15 +829,17 @@ CREATE TABLE IF NOT EXISTS `biz_card_item_product` (
   PRIMARY KEY (`id`),
   KEY `idx_card_item_id` (`card_item_id`),
   KEY `idx_product_id` (`product_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='卡项关联货品表';
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='卡项关联货品表';
 
--- 正在导出表  fuchenpro.biz_card_item_product 的数据：~3 rows (大约)
+-- 正在导出表  fuchenpro.biz_card_item_product 的数据：~5 rows (大约)
 DELETE FROM `biz_card_item_product`;
 /*!40000 ALTER TABLE `biz_card_item_product` DISABLE KEYS */;
 INSERT INTO `biz_card_item_product` (`id`, `card_item_id`, `product_id`, `unit_type`, `pack_qty`, `quantity`, `remark`) VALUES
-	(8, 1, 1, '1', 10, 1, NULL),
-	(9, 1, 2, '1', 10, 1, NULL),
-	(10, 1, 3, '1', 10, 1, NULL);
+	(21, 9, 3, '1', 10, 1, NULL),
+	(23, 8, 1, '1', 10, 1, NULL),
+	(24, 7, 1, '1', 10, 1, NULL),
+	(25, 1, 1, '1', 10, 1, NULL),
+	(26, 1, 2, '1', 10, 1, NULL);
 /*!40000 ALTER TABLE `biz_card_item_product` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_customer 结构
@@ -551,15 +868,15 @@ CREATE TABLE IF NOT EXISTS `biz_customer` (
   KEY `idx_store_id` (`store_id`),
   KEY `idx_customer_name` (`customer_name`),
   KEY `idx_phone` (`phone`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户表';
+) ENGINE=InnoDB AUTO_INCREMENT=31 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户表';
 
--- 正在导出表  fuchenpro.biz_customer 的数据：~11 rows (大约)
+-- 正在导出表  fuchenpro.biz_customer 的数据：~19 rows (大约)
 DELETE FROM `biz_customer`;
 /*!40000 ALTER TABLE `biz_customer` DISABLE KEYS */;
 INSERT INTO `biz_customer` (`customer_id`, `enterprise_id`, `enterprise_name`, `store_id`, `store_name`, `customer_name`, `avatar`, `phone`, `wechat`, `gender`, `age`, `tag`, `remark`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
 	(1, 7, '终测1', 8, '终测门店2', '客户1', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/customer_avatar/ad25eceeac53e52b75f3a4ef031c90c3.jpg', '', '', '1', 55, 'normal', '俄文', '0', 'admin', '2026-06-20 18:35:09', 'admin', '2026-06-26 02:41:45'),
 	(2, 7, NULL, 8, NULL, '111', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/customer_avatar/b9f32df95027f927b827580f8471d45f.jpg', NULL, NULL, '1', NULL, NULL, NULL, '0', 'admin', '2026-06-26 07:40:01', '', '2026-07-24 00:21:42'),
-	(3, 7, NULL, 7, NULL, '新客户1', '/profile/customer_avatar/e116fa4f7a1390880c81eccfa7759ec6.jpg', NULL, NULL, '1', 55, 'vip', '111', '0', 'admin', '2026-06-27 23:34:57', '', '2026-06-27 23:34:57'),
+	(3, 7, NULL, 7, NULL, '新客户1', '/profile/customer_avatar/e116fa4f7a1390880c81eccfa7759ec6.jpg', NULL, NULL, '1', 55, 'vip', '111', '0', 'admin', '2026-06-27 23:34:57', 'admin', '2026-12-22 17:53:33'),
 	(4, 4, '企业1', 5, '哈哈', 'LIly', '/profile/customer_avatar/3f599c581cd3687edbebec330ef2fff6.jpg', '', '', '1', 55, 'normal,important', '', '0', 'pengpeng', '2026-06-28 21:46:28', 'pengpeng', '2026-06-28 21:54:58'),
 	(5, 4, '企业1', 13, '1111', '张三', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/customer_avatar/2f94c4a5a76db18391a900095120e45c.jpg', '', '', '0', 55, 'normal,vip,important,new,follow', '', '0', 'admin', '2026-07-03 14:48:14', 'admin', '2026-08-17 22:05:19'),
 	(6, 8, '终测2', 11, '测试1', '高度', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-08-21 11:06:11', '', '2026-08-21 11:06:11'),
@@ -567,7 +884,16 @@ INSERT INTO `biz_customer` (`customer_id`, `enterprise_id`, `enterprise_name`, `
 	(8, 1, NULL, 2, NULL, '张一', '', NULL, NULL, '1', NULL, 'normal,important', NULL, '0', 'admin', '2026-08-22 19:07:23', '', '2026-08-22 19:07:23'),
 	(9, 1, NULL, 1, NULL, '赵二', '', NULL, NULL, '1', 44, 'normal,important', NULL, '0', 'admin', '2026-08-22 19:08:33', '', '2026-08-22 19:08:33'),
 	(10, 1, NULL, 1, NULL, '周五', '', NULL, NULL, '0', 45, 'normal,important', NULL, '0', 'admin', '2026-08-22 19:10:23', '', '2026-08-22 19:10:23'),
-	(11, 2, '逆龄奢', 3, '宜川店', '水电', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-08-23 09:07:56', '', '2026-08-23 09:07:56');
+	(11, 2, '逆龄奢', 3, '宜川店', '水电', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-08-23 09:07:56', '', '2026-08-23 09:07:56'),
+	(12, 9, '啊啊啊', 14, '嗷嗷', '广告', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-12-19 13:00:31', '', '2026-12-19 13:00:31'),
+	(23, 7, NULL, 7, NULL, '测试客户1', '', NULL, NULL, '1', 55, 'important', '急急急', '0', 'admin', '2026-12-22 17:53:24', '', '2026-12-22 17:53:24'),
+	(24, 2, '逆龄奢', 3, '宜川店', '覆盖', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-12-23 13:52:47', '', '2026-12-23 13:52:47'),
+	(25, 5, NULL, 6, NULL, '辅导费', '', NULL, NULL, '1', 44, NULL, NULL, '0', 'admin', '2026-12-23 17:56:13', '', '2026-12-23 17:56:13'),
+	(26, 5, NULL, 6, NULL, '苟富贵', '', NULL, NULL, '0', NULL, NULL, NULL, '0', 'admin', '2026-12-23 17:57:57', '', '2026-12-23 17:57:57'),
+	(27, 15, NULL, 26, NULL, '客户1', '', NULL, NULL, '1', NULL, NULL, NULL, '0', 'admin', '2026-12-23 23:41:25', '', '2026-12-23 23:41:25'),
+	(28, 15, NULL, 26, NULL, '客户2', '', NULL, NULL, '0', NULL, NULL, NULL, '0', 'admin', '2026-12-23 23:41:34', '', '2026-12-23 23:41:34'),
+	(29, 8, '终测2', 9, '终测2门店1', '测试', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-12-26 14:33:38', '', '2026-12-26 14:33:38'),
+	(30, 8, '终测2', 9, '终测2门店1', '测试2', '', '', '', '0', NULL, '', '', '0', 'admin', '2026-12-26 17:56:23', '', '2026-12-26 17:56:23');
 /*!40000 ALTER TABLE `biz_customer` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_customer_archive 结构
@@ -599,13 +925,16 @@ CREATE TABLE IF NOT EXISTS `biz_customer_archive` (
   KEY `idx_archive_date` (`archive_date`),
   KEY `idx_source_type` (`source_type`),
   KEY `idx_enterprise_id` (`enterprise_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户档案表';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户档案表';
 
--- 正在导出表  fuchenpro.biz_customer_archive 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_customer_archive 的数据：~4 rows (大约)
 DELETE FROM `biz_customer_archive`;
 /*!40000 ALTER TABLE `biz_customer_archive` DISABLE KEYS */;
 INSERT INTO `biz_customer_archive` (`archive_id`, `customer_id`, `customer_name`, `enterprise_id`, `enterprise_name`, `store_id`, `store_name`, `archive_date`, `archive_type`, `source_type`, `source_id`, `plan_items`, `amount`, `satisfaction`, `photos`, `customer_feedback`, `operator_user_id`, `operator_user_name`, `remark`, `create_by`, `create_time`) VALUES
-	(1, 5, '张三', 4, '企业1', 13, '1111', '2026-09-30', 'sales', '0', 1, '[{"name":"卡项1","quantity":10}]', 15180.00, NULL, NULL, '', 1, '超级管理员', '套餐: ', 'admin', '2026-09-30 00:23:45');
+	(1, 3, '新客户1', 7, '终测1', 7, '终测门店1', '2026-12-28', 'sales', '0', 1, '[{"name":"GCS服务卡","quantity":10}]', 2580.00, NULL, NULL, '', 106, '员工1', '套餐: ', 'yuangong1', '2026-12-28 17:21:10'),
+	(2, 10, '周五', 1, '馥田诗', 1, '顺义店', '2026-12-28', 'sales', '0', 2, '[{"name":"卡项1","quantity":10}]', 9380.00, NULL, NULL, '', 107, '员工2', '套餐: ', 'yuangong2', '2026-12-28 17:27:58'),
+	(3, 3, '新客户1', 7, '终测1', 7, '终测门店1', '2026-12-28', 'sales', '0', 3, '[{"name":"身体店家服务","quantity":10}]', 5800.00, NULL, NULL, '', 107, '员工2', '套餐: ', 'yuangong2', '2026-12-28 18:12:56'),
+	(6, 3, '新客户1', 7, '终测1', 7, '终测门店1', '2026-12-28', 'sales', '1', 4, '[{"name":"GCS服务卡","quantity":1}]', 258.00, 5, NULL, '', 106, '员工1', '', 'yuangong1', '2026-12-28 21:07:32');
 /*!40000 ALTER TABLE `biz_customer_archive` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_customer_package 结构
@@ -637,13 +966,15 @@ CREATE TABLE IF NOT EXISTS `biz_customer_package` (
   KEY `idx_customer_id` (`customer_id`),
   KEY `idx_order_id` (`order_id`),
   KEY `idx_status` (`status`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户套餐表';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='客户套餐表';
 
--- 正在导出表  fuchenpro.biz_customer_package 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_customer_package 的数据：~2 rows (大约)
 DELETE FROM `biz_customer_package`;
 /*!40000 ALTER TABLE `biz_customer_package` DISABLE KEYS */;
 INSERT INTO `biz_customer_package` (`package_id`, `package_no`, `customer_id`, `customer_name`, `order_id`, `order_no`, `enterprise_id`, `enterprise_name`, `store_id`, `store_name`, `package_name`, `total_amount`, `paid_amount`, `owed_amount`, `status`, `expire_date`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
-	(1, 'PK202609300001', 5, '张三', 1, 'SO202609300001', 4, '企业1', 13, '1111', '张三 2026-09-30 持卡记录', 15180.00, 15180.00, 0.00, '1', NULL, '', 'admin', '2026-09-30 00:23:45', '', '2026-09-30 00:23:45');
+	(1, 'PK202612280001', 3, '新客户1', 1, 'SO202612280001', 7, '终测1', 7, '终测门店1', '新客户1 2026-12-28 持卡记录', 2580.00, 2580.00, 0.00, '1', NULL, '', 'yuangong1', '2026-12-28 17:21:10', '', '2026-12-28 17:21:10'),
+	(2, 'PK202612280002', 10, '周五', 2, 'SO202612280002', 1, '馥田诗', 1, '顺义店', '周五 2026-12-28 持卡记录', 9380.00, 9380.00, 0.00, '1', NULL, '', 'yuangong2', '2026-12-28 17:27:58', '', '2026-12-28 17:27:58'),
+	(3, 'PK202612280003', 3, '新客户1', 3, 'SO202612280003', 7, '终测1', 7, '终测门店1', '新客户1 2026-12-28 持卡记录', 5800.00, 5800.00, 0.00, '1', NULL, '', 'yuangong2', '2026-12-28 18:12:56', '', '2026-12-28 18:12:56');
 /*!40000 ALTER TABLE `biz_customer_package` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_employee_config 结构
@@ -709,9 +1040,9 @@ CREATE TABLE IF NOT EXISTS `biz_enterprise` (
   PRIMARY KEY (`enterprise_id`),
   KEY `idx_enterprise_name` (`enterprise_name`),
   KEY `idx_server_user_id` (`server_user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='企业管理表';
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='企业管理表';
 
--- 正在导出表  fuchenpro.biz_enterprise 的数据：~8 rows (大约)
+-- 正在导出表  fuchenpro.biz_enterprise 的数据：~9 rows (大约)
 DELETE FROM `biz_enterprise`;
 /*!40000 ALTER TABLE `biz_enterprise` DISABLE KEYS */;
 INSERT INTO `biz_enterprise` (`enterprise_id`, `enterprise_name`, `pinyin`, `boss_name`, `phone`, `address`, `enterprise_type`, `store_count`, `annual_performance`, `enterprise_level`, `server_user_id`, `server_user_name`, `cooperation_start_date`, `cooperation_end_date`, `contract_status`, `contract_files`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -720,10 +1051,43 @@ INSERT INTO `biz_enterprise` (`enterprise_id`, `enterprise_name`, `pinyin`, `bos
 	(4, '企业1', 'Y1', '汪老板', '15555555555', '法国德国电饭锅电饭锅代发给对方大概给对方', '3', 5, 5000.00, '2', NULL, NULL, NULL, NULL, '0', NULL, '0', '41', 'admin', '2026-05-26 14:13:27', '', '2026-05-26 14:13:27'),
 	(5, '测试3', '3', '哈哈', '16666666666', '急急急', '1', 0, 0.00, '2', NULL, NULL, NULL, NULL, '0', NULL, '0', NULL, 'admin', '2026-05-29 17:09:35', 'admin', '2026-06-08 22:44:42'),
 	(6, '测试4', '4', '测试', '15555555555', NULL, '1', 0, 0.00, '2', 2, '若人头', '2026-06-09', '2028-06-01', '0', NULL, '0', '地方', 'admin', '2026-06-09 14:11:29', '', '2026-06-09 14:11:29'),
-	(7, '终测1', '1', '11', '15555555555', '烦都烦死', '1', 5, 500.00, '1', NULL, NULL, NULL, NULL, '1', NULL, '0', NULL, 'admin', '2026-06-19 16:04:08', 'admin', '2026-07-29 16:56:24'),
+	(7, '终测1', '1', '11', '15555555555', '烦都烦死', '1', 5, 500.00, '1', NULL, NULL, NULL, NULL, '1', NULL, '0', NULL, 'admin', '2026-06-19 16:04:08', 'admin', '2026-12-28 20:50:35'),
 	(8, '终测2', '2', '老板', '15666666666', '法国恢复规划', '1', 5, 0.00, '3', 100, '测试、若人头', '2026-07-28', '2027-07-28', '1', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/upload/20260728/772d1630f4377f99ea897d62e60384be.jpg', '0', NULL, 'admin', '2026-06-21 11:19:25', 'admin', '2026-07-28 13:45:36'),
-	(9, '啊啊啊', 'AAA', '啊啊', '13333333333', '发发地方', '1', 3, 0.00, '3', NULL, NULL, NULL, NULL, '1', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/upload/20260728/9b1fcb55cb06914857573d1b887e5aaf.jpg', '0', NULL, 'admin', '2026-07-01 09:19:28', 'admin', '2026-07-28 12:40:17');
+	(9, '啊啊啊', 'AAA', '啊啊', '13333333333', '发发地方', '1', 3, 0.00, '3', NULL, NULL, NULL, NULL, '1', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/upload/20260728/9b1fcb55cb06914857573d1b887e5aaf.jpg', '0', NULL, 'admin', '2026-07-01 09:19:28', 'admin', '2026-07-28 12:40:17'),
+	(15, '交付1', 'HF1', '彭世奎', '13333333333', NULL, '1', 0, 0.00, '2', NULL, NULL, NULL, NULL, '0', NULL, '0', NULL, 'admin', '2026-12-23 23:39:33', '', '2026-12-23 23:39:33');
 /*!40000 ALTER TABLE `biz_enterprise` ENABLE KEYS */;
+
+-- 导出  表 fuchenpro.biz_enterprise_address 结构
+DROP TABLE IF EXISTS `biz_enterprise_address`;
+CREATE TABLE IF NOT EXISTS `biz_enterprise_address` (
+  `address_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '地址ID',
+  `enterprise_id` bigint(20) NOT NULL COMMENT '企业ID',
+  `receiver_name` varchar(50) DEFAULT NULL COMMENT '收货人',
+  `receiver_phone` varchar(50) DEFAULT NULL COMMENT '联系电话',
+  `receiver_address` varchar(255) DEFAULT NULL COMMENT '收货地址',
+  `is_default` char(1) DEFAULT '0' COMMENT '是否默认(0否 1是)',
+  `status` char(1) DEFAULT '0' COMMENT '状态(0正常 1停用)',
+  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `create_by` varchar(64) DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` varchar(64) DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`address_id`),
+  KEY `idx_enterprise_id` (`enterprise_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='企业收货地址池';
+
+-- 正在导出表  fuchenpro.biz_enterprise_address 的数据：~6 rows (大约)
+DELETE FROM `biz_enterprise_address`;
+/*!40000 ALTER TABLE `biz_enterprise_address` DISABLE KEYS */;
+INSERT INTO `biz_enterprise_address` (`address_id`, `enterprise_id`, `receiver_name`, `receiver_phone`, `receiver_address`, `is_default`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+	(1, 2, 'ss', '14444444444', 'ffdfsfsdfsfsd', '0', '0', NULL, 'admin', '2026-12-23 16:06:33', NULL, '2026-12-28 16:42:51'),
+	(2, 7, '放大', '15555555555', '发斯蒂芬斯蒂芬斯蒂芬', '1', '0', NULL, 'admin', '2026-12-23 16:13:26', NULL, '2026-12-23 16:13:26'),
+	(3, 1, '哈哈', '13333333333', '电风扇到付件束带结发受打击开发', '1', '0', NULL, 'admin', '2026-12-23 17:34:45', NULL, '2026-12-23 17:34:45'),
+	(4, 15, 'ddd', '13333333333', '反反复复反反复复', '1', '0', NULL, 'admin', '2026-12-24 13:17:27', NULL, '2026-12-24 13:17:27'),
+	(5, 2, '张三', '13800000000', '深圳市南山区科技园测试地址', '1', '0', NULL, 'admin', '2026-12-25 19:35:58', NULL, '2026-12-28 16:42:55'),
+	(6, 8, '111', '13333333333', '11111111', '1', '0', NULL, 'admin', '2026-12-26 15:07:35', NULL, '2026-12-26 15:07:35'),
+	(7, 4, '多少度', '13333333333', '闻问切我去额', '1', '0', NULL, 'admin', '2026-12-26 16:52:40', NULL, '2026-12-26 16:52:40');
+/*!40000 ALTER TABLE `biz_enterprise_address` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_feedback 结构
 DROP TABLE IF EXISTS `biz_feedback`;
@@ -742,7 +1106,7 @@ CREATE TABLE IF NOT EXISTS `biz_feedback` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='问题反馈表';
 
--- 正在导出表  fuchenpro.biz_feedback 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_feedback 的数据：~0 rows (大约)
 DELETE FROM `biz_feedback`;
 /*!40000 ALTER TABLE `biz_feedback` DISABLE KEYS */;
 INSERT INTO `biz_feedback` (`feedback_id`, `title`, `content`, `feedback_type`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -761,7 +1125,7 @@ CREATE TABLE IF NOT EXISTS `biz_feedback_reply` (
   KEY `idx_feedback_id` (`feedback_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='反馈回复表';
 
--- 正在导出表  fuchenpro.biz_feedback_reply 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_feedback_reply 的数据：~0 rows (大约)
 DELETE FROM `biz_feedback_reply`;
 /*!40000 ALTER TABLE `biz_feedback_reply` DISABLE KEYS */;
 INSERT INTO `biz_feedback_reply` (`reply_id`, `feedback_id`, `content`, `create_by`, `create_time`) VALUES
@@ -801,7 +1165,7 @@ CREATE TABLE IF NOT EXISTS `biz_goal` (
   KEY `idx_creator` (`creator_user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='目标主表';
 
--- 正在导出表  fuchenpro.biz_goal 的数据：~6 rows (大约)
+-- 正在导出表  fuchenpro.biz_goal 的数据：~5 rows (大约)
 DELETE FROM `biz_goal`;
 /*!40000 ALTER TABLE `biz_goal` DISABLE KEYS */;
 INSERT INTO `biz_goal` (`goal_id`, `goal_name`, `owner_type`, `owner_id`, `owner_name`, `period_type`, `period_name`, `start_date`, `end_date`, `metric_type`, `target_value`, `unit`, `card_item_id`, `activity_name`, `parent_goal_id`, `status`, `creator_user_id`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -1605,7 +1969,7 @@ CREATE TABLE IF NOT EXISTS `biz_holiday` (
   KEY `idx_date` (`start_date`,`end_date`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='公共假期日历表';
 
--- 正在导出表  fuchenpro.biz_holiday 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_holiday 的数据：~0 rows (大约)
 DELETE FROM `biz_holiday`;
 /*!40000 ALTER TABLE `biz_holiday` DISABLE KEYS */;
 INSERT INTO `biz_holiday` (`holiday_id`, `holiday_name`, `start_date`, `end_date`, `leave_type_id`, `year`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -1627,11 +1991,15 @@ CREATE TABLE IF NOT EXISTS `biz_inventory` (
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`inventory_id`),
   UNIQUE KEY `uk_product_warehouse` (`product_id`,`warehouse_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='库存表';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='库存表';
 
--- 正在导出表  fuchenpro.biz_inventory 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_inventory 的数据：~2 rows (大约)
 DELETE FROM `biz_inventory`;
 /*!40000 ALTER TABLE `biz_inventory` DISABLE KEYS */;
+INSERT INTO `biz_inventory` (`inventory_id`, `warehouse_id`, `product_id`, `quantity`, `earliest_expiry`, `warn_qty`, `last_stock_in_time`, `last_stock_out_time`, `create_time`, `update_time`) VALUES
+	(1, 1, 1, 100, NULL, 50, NULL, '2026-12-26 19:33:43', '2026-12-25 12:09:00', '2026-12-28 18:06:13'),
+	(2, 1, 2, 100, NULL, 20, NULL, '2026-12-26 19:33:43', '2026-12-25 12:09:00', '2026-12-28 18:06:13'),
+	(3, 1, 3, 90, NULL, 5, NULL, '2026-12-28 20:42:25', '2026-12-25 12:09:00', '2026-12-28 20:42:25');
 /*!40000 ALTER TABLE `biz_inventory` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_leave 结构
@@ -1666,7 +2034,7 @@ CREATE TABLE IF NOT EXISTS `biz_leave` (
   KEY `idx_date_range` (`start_date`,`end_date`)
 ) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='休假记录/请假单表';
 
--- 正在导出表  fuchenpro.biz_leave 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_leave 的数据：~1 rows (大约)
 DELETE FROM `biz_leave`;
 /*!40000 ALTER TABLE `biz_leave` DISABLE KEYS */;
 /*!40000 ALTER TABLE `biz_leave` ENABLE KEYS */;
@@ -1690,7 +2058,7 @@ CREATE TABLE IF NOT EXISTS `biz_leave_type` (
   UNIQUE KEY `uk_type_code` (`type_code`)
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='休假类型配置表';
 
--- 正在导出表  fuchenpro.biz_leave_type 的数据：~8 rows (大约)
+-- 正在导出表  fuchenpro.biz_leave_type 的数据：~7 rows (大约)
 DELETE FROM `biz_leave_type`;
 /*!40000 ALTER TABLE `biz_leave_type` DISABLE KEYS */;
 INSERT INTO `biz_leave_type` (`type_id`, `type_name`, `type_code`, `need_approval`, `is_public`, `color`, `sort`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -1717,7 +2085,7 @@ CREATE TABLE IF NOT EXISTS `biz_message_board` (
   PRIMARY KEY (`message_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='留言板帖子表';
 
--- 正在导出表  fuchenpro.biz_message_board 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_message_board 的数据：~1 rows (大约)
 DELETE FROM `biz_message_board`;
 /*!40000 ALTER TABLE `biz_message_board` DISABLE KEYS */;
 /*!40000 ALTER TABLE `biz_message_board` ENABLE KEYS */;
@@ -1750,6 +2118,7 @@ CREATE TABLE IF NOT EXISTS `biz_operation_record` (
   `package_no` varchar(30) DEFAULT NULL COMMENT '套餐编号',
   `operation_batch_id` varchar(32) DEFAULT NULL COMMENT '操作批次ID',
   `order_id` bigint(20) DEFAULT NULL COMMENT '关联操作订单ID',
+  `plan_id` bigint(20) DEFAULT NULL COMMENT '关联方案ID(操作消耗扣减企业余存归属)',
   `package_item_id` bigint(20) DEFAULT NULL COMMENT '套餐明细ID',
   `product_name` varchar(100) DEFAULT NULL COMMENT '品项名称',
   `operation_quantity` int(11) NOT NULL DEFAULT '1' COMMENT '操作次数',
@@ -1761,6 +2130,12 @@ CREATE TABLE IF NOT EXISTS `biz_operation_record` (
   `after_photo` varchar(500) DEFAULT NULL COMMENT '操作后对比照',
   `operator_user_id` bigint(20) DEFAULT NULL COMMENT '操作员工ID',
   `operator_user_name` varchar(50) DEFAULT NULL COMMENT '操作员工姓名',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '所属部门ID',
+  `dept_name` varchar(64) DEFAULT NULL COMMENT '所属部门名称',
+  `salesperson_ids` varchar(500) DEFAULT NULL COMMENT '销售人IDs(逗号分隔)',
+  `salesperson_names` varchar(500) DEFAULT NULL COMMENT '销售人姓名(逗号分隔)',
+  `manager_ids` varchar(500) DEFAULT NULL COMMENT '管理人IDs(逗号分隔)',
+  `manager_names` varchar(500) DEFAULT NULL COMMENT '管理人姓名(逗号分隔)',
   `operation_date` date DEFAULT NULL COMMENT '操作日期',
   `enterprise_id` bigint(20) DEFAULT NULL COMMENT '企业ID',
   `enterprise_name` varchar(100) DEFAULT NULL COMMENT '企业名称',
@@ -1775,12 +2150,15 @@ CREATE TABLE IF NOT EXISTS `biz_operation_record` (
   KEY `idx_package_id` (`package_id`),
   KEY `idx_operation_date` (`operation_date`),
   KEY `idx_operation_batch_id` (`operation_batch_id`),
-  KEY `idx_operator_user_id` (`operator_user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作记录表';
+  KEY `idx_operator_user_id` (`operator_user_id`),
+  KEY `idx_plan_id` (`plan_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='操作记录表';
 
--- 正在导出表  fuchenpro.biz_operation_record 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_operation_record 的数据：~1 rows (大约)
 DELETE FROM `biz_operation_record`;
 /*!40000 ALTER TABLE `biz_operation_record` DISABLE KEYS */;
+INSERT INTO `biz_operation_record` (`record_id`, `operation_type`, `customer_id`, `customer_name`, `package_id`, `package_no`, `operation_batch_id`, `order_id`, `plan_id`, `package_item_id`, `product_name`, `operation_quantity`, `consume_amount`, `trial_price`, `customer_feedback`, `satisfaction`, `before_photo`, `after_photo`, `operator_user_id`, `operator_user_name`, `dept_id`, `dept_name`, `salesperson_ids`, `salesperson_names`, `manager_ids`, `manager_names`, `operation_date`, `enterprise_id`, `enterprise_name`, `store_id`, `store_name`, `remark`, `create_by`, `create_time`, `return_order_id`) VALUES
+	(1, '0', 3, '新客户1', 1, NULL, 'OB202612282042491648', 4, 12, 1, 'GCS服务卡', 1, 258.00, NULL, '', 5, '', '', 106, '员工1', 200, 'A组', '106', '员工1', '', '', '2026-12-28', 7, '终测1', 7, '终测门店1', '', 'yuangong1', '2026-12-28 20:42:49', NULL);
 /*!40000 ALTER TABLE `biz_operation_record` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_order_item 结构
@@ -1806,13 +2184,18 @@ CREATE TABLE IF NOT EXISTS `biz_order_item` (
   PRIMARY KEY (`item_id`),
   KEY `idx_order_id` (`order_id`),
   KEY `idx_card_item_id` (`card_item_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细表';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细表';
 
--- 正在导出表  fuchenpro.biz_order_item 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_order_item 的数据：~6 rows (大约)
 DELETE FROM `biz_order_item`;
 /*!40000 ALTER TABLE `biz_order_item` DISABLE KEYS */;
 INSERT INTO `biz_order_item` (`item_id`, `order_id`, `card_item_id`, `product_name`, `quantity`, `deal_amount`, `paid_amount`, `unit_price`, `owed_amount`, `payment_method`, `payment_details`, `is_our_operation`, `customer_feedback`, `before_photo`, `after_photo`, `remark`, `create_time`) VALUES
-	(1, 1, 1, '卡项1', 10, 15180.00, 15180.00, 1518.00, 0.00, 'cash', '[{"method":"cash","amount":10000},{"method":"card","amount":5180}]', 1, NULL, NULL, NULL, NULL, '2026-09-30 00:23:04');
+	(1, 1, 8, 'GCS服务卡', 10, 2580.00, 2580.00, 258.00, 0.00, 'cash', '[{"method":"cash","amount":2580}]', 1, NULL, NULL, NULL, NULL, '2026-12-28 17:21:04'),
+	(2, 2, 1, '卡项1', 10, 9380.00, 9380.00, 938.00, 0.00, 'cash', '[{"method":"cash","amount":9380}]', 1, NULL, NULL, NULL, NULL, '2026-12-28 17:27:46'),
+	(3, 3, 9, '身体店家服务', 10, 5800.00, 5800.00, 580.00, 0.00, 'cash', '[{"method":"cash","amount":5800}]', 1, NULL, NULL, NULL, NULL, '2026-12-28 18:12:55'),
+	(4, 4, NULL, 'GCS服务卡', 1, 258.00, 0.00, 258.00, 0.00, 'cash', NULL, 1, NULL, NULL, NULL, NULL, '2026-12-28 20:42:49'),
+	(5, 5, NULL, '??????', 1, 580.00, 0.00, 580.00, 0.00, 'cash', NULL, 1, NULL, NULL, NULL, NULL, '2026-12-28 21:07:02'),
+	(6, 6, NULL, 'GCS???', 1, 258.00, 0.00, 258.00, 0.00, 'cash', NULL, 1, NULL, NULL, NULL, NULL, '2026-12-28 21:07:02');
 /*!40000 ALTER TABLE `biz_order_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_order_item_payment 结构
@@ -1821,19 +2204,21 @@ CREATE TABLE IF NOT EXISTS `biz_order_item_payment` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `item_id` bigint(20) NOT NULL COMMENT '订单明细ID',
   `method` varchar(20) NOT NULL COMMENT '付款方式: cash/card/gift',
+  `slot` tinyint(4) DEFAULT NULL COMMENT 'card slot',
   `amount` decimal(10,2) NOT NULL DEFAULT '0.00' COMMENT '该方式实付金额',
   `create_time` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_item_id` (`item_id`),
   KEY `idx_method` (`method`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细付款方式拆分表';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单明细付款方式拆分表';
 
--- 正在导出表  fuchenpro.biz_order_item_payment 的数据：~2 rows (大约)
+-- 正在导出表  fuchenpro.biz_order_item_payment 的数据：~3 rows (大约)
 DELETE FROM `biz_order_item_payment`;
 /*!40000 ALTER TABLE `biz_order_item_payment` DISABLE KEYS */;
-INSERT INTO `biz_order_item_payment` (`id`, `item_id`, `method`, `amount`, `create_time`) VALUES
-	(1, 1, 'cash', 10000.00, '2026-09-30 00:23:45'),
-	(2, 1, 'card', 5180.00, '2026-09-30 00:23:45');
+INSERT INTO `biz_order_item_payment` (`id`, `item_id`, `method`, `slot`, `amount`, `create_time`) VALUES
+	(1, 1, 'cash', NULL, 2580.00, '2026-12-28 17:21:10'),
+	(2, 2, 'cash', NULL, 9380.00, '2026-12-28 17:27:58'),
+	(3, 3, 'cash', NULL, 5800.00, '2026-12-28 18:12:56');
 /*!40000 ALTER TABLE `biz_order_item_payment` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_order_refund 结构
@@ -1857,14 +2242,11 @@ CREATE TABLE IF NOT EXISTS `biz_order_refund` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`refund_id`),
   KEY `idx_order_id` (`order_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=48 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单退单记录';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单退单记录';
 
--- 正在导出表  fuchenpro.biz_order_refund 的数据：~2 rows (大约)
+-- 正在导出表  fuchenpro.biz_order_refund 的数据：~0 rows (大约)
 DELETE FROM `biz_order_refund`;
 /*!40000 ALTER TABLE `biz_order_refund` DISABLE KEYS */;
-INSERT INTO `biz_order_refund` (`refund_id`, `order_id`, `received_amount`, `consumed_amount`, `calc_amount`, `refund_amount`, `refund_reason`, `status`, `apply_by`, `apply_time`, `enterprise_audit_by`, `enterprise_audit_time`, `finance_audit_by`, `finance_audit_time`, `create_time`, `update_time`) VALUES
-	(44, 313, 8000.00, 1000.00, 7000.00, 7000.00, 'E2E测试退单', '2', '超级管理员', '2026-08-21 17:22:09', '超级管理员', '2026-08-21 17:22:44', '超级管理员', '2026-08-21 17:23:00', '2026-08-21 17:22:09', '2026-08-21 17:23:00'),
-	(47, 332, 6590.00, 0.00, 6590.00, 6590.00, '咖啡机上岛咖啡几点开始飞机扣发水电费', '2', '超级管理员', '2026-08-22 14:39:59', '超级管理员', '2026-08-22 14:40:12', '超级管理员', '2026-08-22 14:40:46', '2026-08-22 14:39:59', '2026-08-22 14:40:46');
 /*!40000 ALTER TABLE `biz_order_refund` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_order_refund_item 结构
@@ -1881,14 +2263,11 @@ CREATE TABLE IF NOT EXISTS `biz_order_refund_item` (
   `consumed_amount` decimal(12,2) DEFAULT '0.00' COMMENT '已消耗价值(快照)',
   PRIMARY KEY (`refund_item_id`),
   KEY `idx_refund_id` (`refund_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=59 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单退单换算明细';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单退单换算明细';
 
--- 正在导出表  fuchenpro.biz_order_refund_item 的数据：~2 rows (大约)
+-- 正在导出表  fuchenpro.biz_order_refund_item 的数据：~0 rows (大约)
 DELETE FROM `biz_order_refund_item`;
 /*!40000 ALTER TABLE `biz_order_refund_item` DISABLE KEYS */;
-INSERT INTO `biz_order_refund_item` (`refund_item_id`, `refund_id`, `order_item_id`, `card_item_id`, `product_name`, `unit_price`, `quantity`, `used_quantity`, `consumed_amount`) VALUES
-	(55, 44, 429, 1, '卡项1', 1000.00, 10, 1, 1000.00),
-	(58, 47, 449, 1, '卡项1', 1518.00, 5, 0, 0.00);
 /*!40000 ALTER TABLE `biz_order_refund_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_package_item 结构
@@ -1910,13 +2289,15 @@ CREATE TABLE IF NOT EXISTS `biz_package_item` (
   PRIMARY KEY (`package_item_id`),
   KEY `idx_package_id` (`package_id`),
   KEY `idx_card_item_id` (`card_item_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='套餐明细表';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='套餐明细表';
 
--- 正在导出表  fuchenpro.biz_package_item 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_package_item 的数据：~2 rows (大约)
 DELETE FROM `biz_package_item`;
 /*!40000 ALTER TABLE `biz_package_item` DISABLE KEYS */;
 INSERT INTO `biz_package_item` (`package_item_id`, `package_id`, `card_item_id`, `product_name`, `unit_price`, `plan_price`, `deal_price`, `paid_amount`, `owed_amount`, `total_quantity`, `used_quantity`, `remaining_quantity`, `remark`) VALUES
-	(1, 1, 1, '卡项1', 1518.00, 15180.00, 15180.00, 15180.00, 0.00, 10, 0, 10, NULL);
+	(1, 1, 8, 'GCS服务卡', 258.00, 2580.00, 2580.00, 2580.00, 0.00, 10, 1, 9, NULL),
+	(2, 2, 1, '卡项1', 938.00, 9380.00, 9380.00, 9380.00, 0.00, 10, 0, 10, NULL),
+	(3, 3, 9, '身体店家服务', 580.00, 5800.00, 5800.00, 5800.00, 0.00, 10, 0, 10, NULL);
 /*!40000 ALTER TABLE `biz_package_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_plan 结构
@@ -1926,10 +2307,12 @@ CREATE TABLE IF NOT EXISTS `biz_plan` (
   `plan_no` varchar(30) NOT NULL COMMENT '方案编号',
   `enterprise_id` bigint(20) NOT NULL COMMENT '企业ID',
   `plan_name` varchar(100) NOT NULL COMMENT '方案名称',
+  `plan_type` char(1) NOT NULL DEFAULT '1' COMMENT '方案类型(1预付方案 2订单方案)',
   `commission_rate` decimal(5,2) DEFAULT '0.00' COMMENT '分成比例(%)',
   `plan_amount` decimal(12,2) DEFAULT '0.00' COMMENT '方案金额(店家付款)',
   `gift_amount` decimal(12,2) DEFAULT '0.00' COMMENT '配赠金额',
   `shipped_amount` decimal(12,2) DEFAULT '0.00' COMMENT '已出金额',
+  `operation_consumed_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '操作消耗累计(下店操作订单双审通过后扣减)',
   `remaining_amount` decimal(12,2) DEFAULT '0.00' COMMENT '剩余金额',
   `effective_date` date DEFAULT NULL COMMENT '生效日期',
   `expiry_date` date DEFAULT NULL COMMENT '失效日期',
@@ -1952,14 +2335,22 @@ CREATE TABLE IF NOT EXISTS `biz_plan` (
   `remaining_action_time` datetime DEFAULT NULL COMMENT '处理时间',
   `remaining_action_by` varchar(64) DEFAULT NULL COMMENT '处理人',
   `remaining_action_remark` varchar(500) DEFAULT NULL COMMENT '处理说明',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '所属部门ID',
+  `dept_name` varchar(64) DEFAULT NULL COMMENT '所属部门名称',
+  `salesperson_ids` varchar(500) DEFAULT NULL COMMENT '销售人IDs(逗号分隔)',
+  `salesperson_names` varchar(500) DEFAULT NULL COMMENT '销售人姓名(逗号分隔)',
+  `manager_ids` varchar(500) DEFAULT NULL COMMENT '管理人IDs(逗号分隔)',
+  `manager_names` varchar(500) DEFAULT NULL COMMENT '管理人姓名(逗号分隔)',
   PRIMARY KEY (`plan_id`),
   UNIQUE KEY `uk_plan_no` (`plan_no`),
   KEY `idx_enterprise_id` (`enterprise_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='方案表';
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='方案表';
 
--- 正在导出表  fuchenpro.biz_plan 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_plan 的数据：~1 rows (大约)
 DELETE FROM `biz_plan`;
 /*!40000 ALTER TABLE `biz_plan` DISABLE KEYS */;
+INSERT INTO `biz_plan` (`plan_id`, `plan_no`, `enterprise_id`, `plan_name`, `plan_type`, `commission_rate`, `plan_amount`, `gift_amount`, `shipped_amount`, `operation_consumed_amount`, `remaining_amount`, `effective_date`, `expiry_date`, `audit_status`, `audit_by`, `audit_time`, `audit_remark`, `submit_by`, `submit_time`, `status_change_by`, `status_change_time`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`, `remaining_action`, `refund_amount`, `remaining_action_time`, `remaining_action_by`, `remaining_action_remark`, `dept_id`, `dept_name`, `salesperson_ids`, `salesperson_names`, `manager_ids`, `manager_names`) VALUES
+	(12, 'PL20261228001', 7, '终测1订单方案', '2', 0.00, 8380.00, 8380.00, 5800.00, 258.00, 2322.00, NULL, NULL, '2', 'yuangong2', '2026-12-28 18:14:21', '', 'yuangong2', '2026-12-28 18:14:18', NULL, NULL, '0', NULL, 'yuangong2', '2026-12-28 18:14:00', NULL, '2026-12-28 21:07:26', NULL, 0.00, NULL, NULL, NULL, 103, '事业1部', '107', '员工2', NULL, NULL);
 /*!40000 ALTER TABLE `biz_plan` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_plan_item 结构
@@ -1976,19 +2367,52 @@ CREATE TABLE IF NOT EXISTS `biz_plan_item` (
   `quantity` int(11) DEFAULT '0' COMMENT '数量(最小单位)',
   `spec` varchar(20) DEFAULT NULL COMMENT '规格',
   `sale_price` decimal(10,2) DEFAULT '0.00' COMMENT '单价',
+  `consume_unit_price` decimal(10,2) DEFAULT NULL COMMENT '实付分摊单价（发货消耗扣减用）；NULL按货值价扣减',
   `amount` decimal(12,2) DEFAULT '0.00' COMMENT '总金额',
   `shipped_quantity` int(11) DEFAULT '0' COMMENT '已出数量',
-  `prepared_quantity` int(11) NOT NULL DEFAULT '0',
   `remaining_quantity` int(11) DEFAULT '0' COMMENT '剩余数量',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`item_id`),
   KEY `idx_plan_id` (`plan_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='方案配赠明细表';
+) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='方案配赠明细表';
 
--- 正在导出表  fuchenpro.biz_plan_item 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_plan_item 的数据：~1 rows (大约)
 DELETE FROM `biz_plan_item`;
 /*!40000 ALTER TABLE `biz_plan_item` DISABLE KEYS */;
+INSERT INTO `biz_plan_item` (`item_id`, `plan_id`, `product_id`, `product_name`, `supplier_id`, `supplier_name`, `unit_type`, `pack_qty`, `quantity`, `spec`, `sale_price`, `consume_unit_price`, `amount`, `shipped_quantity`, `remaining_quantity`, `remark`) VALUES
+	(21, 12, 3, '身体套盒', NULL, NULL, '2', 10, 10, '盒', 580.00, 580.00, 5800.00, 10, 0, NULL);
 /*!40000 ALTER TABLE `biz_plan_item` ENABLE KEYS */;
+
+-- 导出  表 fuchenpro.biz_plan_order 结构
+DROP TABLE IF EXISTS `biz_plan_order`;
+CREATE TABLE IF NOT EXISTS `biz_plan_order` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `plan_id` bigint(20) NOT NULL COMMENT '方案ID',
+  `plan_no` varchar(30) DEFAULT NULL COMMENT '方案编号',
+  `order_id` bigint(20) NOT NULL COMMENT '订单ID',
+  `order_no` varchar(30) DEFAULT NULL COMMENT '订单编号',
+  `customer_id` bigint(20) DEFAULT NULL COMMENT '客户ID',
+  `customer_name` varchar(50) DEFAULT NULL COMMENT '客户姓名',
+  `store_id` bigint(20) DEFAULT NULL COMMENT '门店ID',
+  `store_name` varchar(100) DEFAULT NULL COMMENT '门店名称',
+  `package_name` varchar(200) DEFAULT NULL COMMENT '套餐名称',
+  `order_amount` decimal(12,2) DEFAULT '0.00' COMMENT '订单成交金额快照',
+  `paid_amount` decimal(12,2) DEFAULT '0.00' COMMENT '实付金额快照',
+  `owed_amount` decimal(12,2) DEFAULT '0.00' COMMENT '欠款金额快照',
+  `order_status_snapshot` char(1) DEFAULT '0' COMMENT '订单状态快照',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_order_id` (`order_id`),
+  KEY `idx_plan_id` (`plan_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='订单方案-订单关联表';
+
+-- 正在导出表  fuchenpro.biz_plan_order 的数据：~2 rows (大约)
+DELETE FROM `biz_plan_order`;
+/*!40000 ALTER TABLE `biz_plan_order` DISABLE KEYS */;
+INSERT INTO `biz_plan_order` (`id`, `plan_id`, `plan_no`, `order_id`, `order_no`, `customer_id`, `customer_name`, `store_id`, `store_name`, `package_name`, `order_amount`, `paid_amount`, `owed_amount`, `order_status_snapshot`, `create_time`) VALUES
+	(10, 12, 'PL20261228001', 3, 'SO202612280003', 3, '新客户1', 7, '终测门店1', '', 5800.00, 5800.00, 0.00, '2', '2026-12-28 18:14:01'),
+	(11, 12, 'PL20261228001', 1, 'SO202612280001', 3, '新客户1', 7, '终测门店1', '', 2580.00, 2580.00, 0.00, '2', '2026-12-28 18:14:01');
+/*!40000 ALTER TABLE `biz_plan_order` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_product 结构
 DROP TABLE IF EXISTS `biz_product`;
@@ -2054,6 +2478,12 @@ CREATE TABLE IF NOT EXISTS `biz_repayment_record` (
   `create_by` varchar(64) DEFAULT NULL COMMENT '创建者',
   `creator_user_id` bigint(20) DEFAULT NULL COMMENT '创建用户ID',
   `creator_user_name` varchar(64) DEFAULT NULL COMMENT '创建用户名称',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '所属部门ID',
+  `dept_name` varchar(64) DEFAULT NULL COMMENT '所属部门名称',
+  `salesperson_ids` varchar(500) DEFAULT NULL COMMENT '销售人IDs(逗号分隔)',
+  `salesperson_names` varchar(500) DEFAULT NULL COMMENT '销售人姓名(逗号分隔)',
+  `manager_ids` varchar(500) DEFAULT NULL COMMENT '管理人IDs(逗号分隔)',
+  `manager_names` varchar(500) DEFAULT NULL COMMENT '管理人姓名(逗号分隔)',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
   `update_by` varchar(64) DEFAULT NULL COMMENT '更新者',
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
@@ -2126,7 +2556,7 @@ CREATE TABLE IF NOT EXISTS `biz_rest_plan` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='休息日方案表';
 
--- 正在导出表  fuchenpro.biz_rest_plan 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_rest_plan 的数据：~0 rows (大约)
 DELETE FROM `biz_rest_plan`;
 /*!40000 ALTER TABLE `biz_rest_plan` DISABLE KEYS */;
 INSERT INTO `biz_rest_plan` (`plan_id`, `plan_name`, `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`, `effective_date`, `user_ids`, `user_names`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -2143,8 +2573,15 @@ CREATE TABLE IF NOT EXISTS `biz_sales_order` (
   `enterprise_id` bigint(20) NOT NULL COMMENT '企业ID',
   `enterprise_name` varchar(100) DEFAULT NULL COMMENT '企业名称',
   `store_id` bigint(20) DEFAULT NULL COMMENT '门店ID',
+  `plan_id` bigint(20) DEFAULT NULL COMMENT '关联方案ID(source_type=1操作订单扣减企业余存归属)',
   `store_name` varchar(100) DEFAULT NULL COMMENT '门店名称',
   `store_dealer` varchar(100) DEFAULT NULL COMMENT '门店成交人',
+  `salesperson_ids` varchar(500) DEFAULT NULL COMMENT '销售人IDs(逗号分隔)',
+  `salesperson_names` varchar(500) DEFAULT NULL COMMENT '销售人姓名(逗号分隔)',
+  `manager_ids` varchar(500) DEFAULT NULL COMMENT '管理人IDs(逗号分隔)',
+  `manager_names` varchar(500) DEFAULT NULL COMMENT '管理人姓名(逗号分隔)',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '所属部门ID',
+  `dept_name` varchar(64) DEFAULT NULL COMMENT '所属部门名称',
   `deal_amount` decimal(12,2) DEFAULT '0.00' COMMENT '成交总金额',
   `paid_amount` decimal(12,2) DEFAULT '0.00' COMMENT '实付金额',
   `owed_amount` decimal(12,2) DEFAULT '0.00' COMMENT '欠款金额',
@@ -2166,7 +2603,6 @@ CREATE TABLE IF NOT EXISTS `biz_sales_order` (
   `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `refund_status` char(1) DEFAULT '0' COMMENT '退单状态:0=无,1=申请中,2=企业已审,3=已生效',
-  `prep_status` char(1) NOT NULL DEFAULT '0' COMMENT '备货状态:0未备货,1备货中,2已出库',
   `refund_amount` decimal(12,2) DEFAULT NULL COMMENT '退款金额(生效后)',
   `based_return_id` bigint(20) DEFAULT NULL COMMENT '重新开单来源退单ID',
   PRIMARY KEY (`order_id`),
@@ -2176,15 +2612,19 @@ CREATE TABLE IF NOT EXISTS `biz_sales_order` (
   KEY `idx_store_id` (`store_id`),
   KEY `idx_order_status` (`order_status`),
   KEY `idx_creator_user_id` (`creator_user_id`),
-  KEY `idx_create_time` (`create_time`),
-  KEY `idx_prep_status` (`prep_status`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='销售订单表';
+  KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='销售订单表';
 
--- 正在导出表  fuchenpro.biz_sales_order 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_sales_order 的数据：~6 rows (大约)
 DELETE FROM `biz_sales_order`;
 /*!40000 ALTER TABLE `biz_sales_order` DISABLE KEYS */;
-INSERT INTO `biz_sales_order` (`order_id`, `order_no`, `customer_id`, `customer_name`, `enterprise_id`, `enterprise_name`, `store_id`, `store_name`, `store_dealer`, `deal_amount`, `paid_amount`, `owed_amount`, `order_status`, `source_type`, `package_name`, `enterprise_audit_status`, `finance_audit_status`, `enterprise_audit_by`, `enterprise_audit_time`, `finance_audit_by`, `finance_audit_time`, `creator_user_id`, `creator_user_name`, `remark`, `customer_feedback`, `create_by`, `create_time`, `update_by`, `update_time`, `refund_status`, `prep_status`, `refund_amount`, `based_return_id`) VALUES
-	(1, 'SO202609300001', 5, '张三', 4, '企业1', 13, '1111', '', 15180.00, 15180.00, 0.00, '2', '0', '', '1', '1', '超级管理员', '2026-09-30 00:24:23', '超级管理员', '2026-09-30 00:24:25', 1, '超级管理员', '', '', 'admin', '2026-09-30 00:23:04', '', '2026-09-30 00:24:44', '0', '1', NULL, NULL);
+INSERT INTO `biz_sales_order` (`order_id`, `order_no`, `customer_id`, `customer_name`, `enterprise_id`, `enterprise_name`, `store_id`, `plan_id`, `store_name`, `store_dealer`, `salesperson_ids`, `salesperson_names`, `manager_ids`, `manager_names`, `dept_id`, `dept_name`, `deal_amount`, `paid_amount`, `owed_amount`, `order_status`, `source_type`, `package_name`, `enterprise_audit_status`, `finance_audit_status`, `enterprise_audit_by`, `enterprise_audit_time`, `finance_audit_by`, `finance_audit_time`, `creator_user_id`, `creator_user_name`, `remark`, `customer_feedback`, `create_by`, `create_time`, `update_by`, `update_time`, `refund_status`, `refund_amount`, `based_return_id`) VALUES
+	(1, 'SO202612280001', 3, '新客户1', 7, '终测1', 7, NULL, '终测门店1', '', '106', '员工1', '', '', 200, 'A组', 2580.00, 2580.00, 0.00, '2', '0', '', '1', '1', '员工2', '2026-12-28 19:42:00', '员工2', '2026-12-28 19:42:02', 106, '员工1', '', '', 'yuangong1', '2026-12-28 17:21:04', '', '2026-12-28 19:42:02', '0', NULL, NULL),
+	(2, 'SO202612280002', 10, '周五', 1, '馥田诗', 1, NULL, '顺义店', '', '107', '员工2', '', '', 103, '事业1部', 9380.00, 9380.00, 0.00, '2', '0', '', '1', '1', '员工2', '2026-12-28 17:28:10', '超级管理员', '2026-12-28 17:28:30', 107, '员工2', '', '', 'yuangong2', '2026-12-28 17:27:46', '', '2026-12-28 17:28:30', '0', NULL, NULL),
+	(3, 'SO202612280003', 3, '新客户1', 7, '终测1', 7, NULL, '终测门店1', '', '107', '员工2', '', '', 103, '事业1部', 5800.00, 5800.00, 0.00, '2', '0', '', '1', '1', '员工2', '2026-12-28 18:13:03', '员工2', '2026-12-28 18:13:05', 107, '员工2', '', '', 'yuangong2', '2026-12-28 18:12:55', '', '2026-12-28 18:13:05', '0', NULL, NULL),
+	(4, 'OP202612280001', 3, '新客户1', 7, '终测1', 7, 12, '终测门店1', NULL, '106', '员工1', '', '', 200, 'A组', 258.00, 0.00, 0.00, '2', '1', 'GCS服务卡', '1', '1', '员工1', '2026-12-28 20:43:06', '超级管理员', '2026-12-28 20:43:16', 106, '员工1', '[操作订单] 持卡操作', NULL, 'yuangong1', '2026-12-28 20:42:49', '', '2026-12-28 20:43:16', '0', NULL, NULL),
+	(5, 'OP202612280002', 3, '???1', 7, '终测1', 7, 12, '终测门店1', NULL, '106', '员工1', NULL, '', 200, 'A组', 580.00, 0.00, 0.00, '4', '1', '??????', '0', '0', NULL, NULL, NULL, NULL, 106, '员工1', '[操作订单] 持卡操作', NULL, 'yuangong1', '2026-12-28 21:07:02', '', '2026-12-28 21:07:32', '0', NULL, NULL),
+	(6, 'OP202612280003', 3, '???1', 7, '终测1', 7, 12, '终测门店1', NULL, '106', '员工1', NULL, '', 200, 'A组', 258.00, 0.00, 0.00, '4', '1', 'GCS???', '0', '0', NULL, NULL, NULL, NULL, 106, '员工1', '[操作订单] 持卡操作', NULL, 'yuangong1', '2026-12-28 21:07:02', '', '2026-12-28 21:07:32', '0', NULL, NULL);
 /*!40000 ALTER TABLE `biz_sales_order` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_schedule 结构
@@ -2254,11 +2694,13 @@ CREATE TABLE IF NOT EXISTS `biz_stock_check` (
   UNIQUE KEY `uk_stock_check_no` (`stock_check_no`),
   KEY `idx_check_date` (`check_date`),
   KEY `idx_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='盘点单主表';
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='盘点单主表';
 
--- 正在导出表  fuchenpro.biz_stock_check 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_stock_check 的数据：~1 rows (大约)
 DELETE FROM `biz_stock_check`;
 /*!40000 ALTER TABLE `biz_stock_check` DISABLE KEYS */;
+INSERT INTO `biz_stock_check` (`stock_check_id`, `stock_check_no`, `warehouse_id`, `check_date`, `total_quantity`, `total_diff_quantity`, `operator_id`, `operator_name`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
+	(1, 'PD20261225001', 1, '2026-12-25', 300, 300, 1, '超级管理员', '1', NULL, 'admin', '2026-12-25 12:08:56', '', '2026-12-25 12:09:00');
 /*!40000 ALTER TABLE `biz_stock_check` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_stock_check_item 结构
@@ -2282,11 +2724,15 @@ CREATE TABLE IF NOT EXISTS `biz_stock_check_item` (
   PRIMARY KEY (`item_id`),
   KEY `idx_stock_check_id` (`stock_check_id`),
   KEY `idx_product_id` (`product_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='盘点单明细表';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='盘点单明细表';
 
--- 正在导出表  fuchenpro.biz_stock_check_item 的数据：~0 rows (大约)
+-- 正在导出表  fuchenpro.biz_stock_check_item 的数据：~2 rows (大约)
 DELETE FROM `biz_stock_check_item`;
 /*!40000 ALTER TABLE `biz_stock_check_item` DISABLE KEYS */;
+INSERT INTO `biz_stock_check_item` (`item_id`, `stock_check_id`, `product_id`, `product_name`, `spec`, `unit`, `unit_type`, `pack_qty`, `original_quantity`, `system_quantity`, `actual_quantity`, `diff_quantity`, `remark`, `production_date`, `expiry_date`) VALUES
+	(1, 1, 1, NULL, NULL, NULL, '1', 1, 10, 0, 100, 100, NULL, NULL, '2027-01-01'),
+	(2, 1, 2, NULL, NULL, NULL, '1', 1, 10, 0, 100, 100, NULL, NULL, NULL),
+	(3, 1, 3, NULL, NULL, NULL, '1', 1, 10, 0, 100, 100, NULL, NULL, NULL);
 /*!40000 ALTER TABLE `biz_stock_check_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_stock_in 结构
@@ -2360,20 +2806,18 @@ CREATE TABLE IF NOT EXISTS `biz_stock_out` (
   `stock_out_type` char(1) NOT NULL DEFAULT '1' COMMENT '出库类型(1销售出库 2调拨出库 3其他出库)',
   `warehouse_id` bigint(20) DEFAULT NULL COMMENT '仓库ID',
   `out_target_type` varchar(1) NOT NULL DEFAULT '1' COMMENT '出库对象类型（1-企业出库 2-员工领用）',
-  `prepare_id` bigint(20) DEFAULT NULL COMMENT '来源备货ID',
   `plan_id` bigint(20) DEFAULT NULL COMMENT '关联方案ID',
   `enterprise_id` bigint(20) DEFAULT NULL COMMENT '出库企业ID',
   `enterprise_name` varchar(100) DEFAULT NULL COMMENT '出库企业名称',
   `contact_person` varchar(50) DEFAULT NULL COMMENT '收货人',
   `contact_phone` varchar(50) DEFAULT NULL COMMENT '收货电话',
   `shipping_address` varchar(255) DEFAULT NULL COMMENT '收货地址',
+  `address_id` bigint(20) DEFAULT NULL COMMENT '收货地址ID(来源地址池，可空)',
   `logistics_company` varchar(100) DEFAULT NULL COMMENT '物流公司',
   `logistics_no` varchar(100) DEFAULT NULL COMMENT '物流单号',
   `shipment_date` datetime DEFAULT NULL COMMENT '发货日期',
   `receipt_date` datetime DEFAULT NULL COMMENT '收货日期',
   `shipment_images` text COMMENT '发货图片(JSON数组)',
-  `audit_by` varchar(50) DEFAULT NULL COMMENT '审核人',
-  `audit_time` datetime DEFAULT NULL COMMENT '审核时间',
   `contact_employee_id` int(11) DEFAULT NULL COMMENT '对接员工ID',
   `contact_employee_name` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci DEFAULT NULL COMMENT '对接员工姓名',
   `responsible_id` bigint(20) DEFAULT NULL COMMENT '负责员工ID',
@@ -2384,11 +2828,22 @@ CREATE TABLE IF NOT EXISTS `biz_stock_out` (
   `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态(0待确认 1已确认)',
   `ship_type` tinyint(4) DEFAULT '0' COMMENT '发货方式(0无需发货/1自提/2物流)',
   `ship_status` tinyint(4) DEFAULT '0' COMMENT '发货状态(0待发货/1已发货/2已收货)',
+  `writeoff_status` char(1) NOT NULL DEFAULT '0' COMMENT '核销状态(0未核销 1部分核销 2已核销，服务出库用)',
   `remark` text COMMENT '备注',
   `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `dept_id` bigint(20) DEFAULT NULL COMMENT '所属部门ID',
+  `dept_name` varchar(64) DEFAULT NULL COMMENT '所属部门名称',
+  `salesperson_ids` varchar(500) DEFAULT NULL COMMENT '销售人IDs(逗号分隔)',
+  `salesperson_names` varchar(500) DEFAULT NULL COMMENT '销售人姓名(逗号分隔)',
+  `manager_ids` varchar(500) DEFAULT NULL COMMENT '管理人IDs(逗号分隔)',
+  `manager_names` varchar(500) DEFAULT NULL COMMENT '管理人姓名(逗号分隔)',
+  `finance_audit_status` char(1) NOT NULL DEFAULT '0' COMMENT '出货财务审核：0免审 1待审 2通过 3驳回',
+  `finance_audit_by` varchar(64) DEFAULT NULL COMMENT '财务审核人',
+  `finance_audit_time` datetime DEFAULT NULL COMMENT '财务审核时间',
+  `finance_audit_remark` varchar(500) DEFAULT NULL COMMENT '财务审核备注',
   PRIMARY KEY (`stock_out_id`),
   UNIQUE KEY `uk_stock_out_no` (`stock_out_no`),
   KEY `idx_enterprise_id` (`enterprise_id`),
@@ -2396,13 +2851,13 @@ CREATE TABLE IF NOT EXISTS `biz_stock_out` (
   KEY `idx_stock_out_date` (`stock_out_date`),
   KEY `idx_status` (`status`),
   KEY `idx_warehouse_id` (`warehouse_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='出库单主表';
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='出库单主表';
 
 -- 正在导出表  fuchenpro.biz_stock_out 的数据：~1 rows (大约)
 DELETE FROM `biz_stock_out`;
 /*!40000 ALTER TABLE `biz_stock_out` DISABLE KEYS */;
-INSERT INTO `biz_stock_out` (`stock_out_id`, `stock_out_no`, `stock_out_type`, `warehouse_id`, `out_target_type`, `prepare_id`, `plan_id`, `enterprise_id`, `enterprise_name`, `contact_person`, `contact_phone`, `shipping_address`, `logistics_company`, `logistics_no`, `shipment_date`, `receipt_date`, `shipment_images`, `audit_by`, `audit_time`, `contact_employee_id`, `contact_employee_name`, `responsible_id`, `responsible_name`, `total_quantity`, `total_amount`, `stock_out_date`, `status`, `ship_type`, `ship_status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
-	(1, 'CK20260930001', '1', 2, '1', 1, NULL, 4, '企业1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '超级管理员', 30, 15180.00, '2026-09-30', '0', 2, 0, NULL, 'admin', '2026-09-30 00:25:52', '', '2026-09-30 00:25:52');
+INSERT INTO `biz_stock_out` (`stock_out_id`, `stock_out_no`, `stock_out_type`, `warehouse_id`, `out_target_type`, `plan_id`, `enterprise_id`, `enterprise_name`, `contact_person`, `contact_phone`, `shipping_address`, `address_id`, `logistics_company`, `logistics_no`, `shipment_date`, `receipt_date`, `shipment_images`, `contact_employee_id`, `contact_employee_name`, `responsible_id`, `responsible_name`, `total_quantity`, `total_amount`, `stock_out_date`, `status`, `ship_type`, `ship_status`, `writeoff_status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`, `dept_id`, `dept_name`, `salesperson_ids`, `salesperson_names`, `manager_ids`, `manager_names`, `finance_audit_status`, `finance_audit_by`, `finance_audit_time`, `finance_audit_remark`) VALUES
+	(15, 'CK20261228001', '4', 1, '1', 12, 7, '终测1', '放大', '15555555555', '发斯蒂芬斯蒂芬斯蒂芬', 2, 'shunfeng', '111111', '2026-12-28 20:42:33', '2026-12-28 20:42:37', NULL, NULL, NULL, 1, '超级管理员', 10, 5800.00, '2026-12-28', '3', 2, 2, '0', NULL, '超级管理员', '2026-12-28 20:39:57', '', '2026-12-28 20:42:37', 103, '事业1部', '107', '员工2', NULL, NULL, '0', NULL, NULL, NULL);
 /*!40000 ALTER TABLE `biz_stock_out` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_stock_out_item 结构
@@ -2412,7 +2867,6 @@ CREATE TABLE IF NOT EXISTS `biz_stock_out_item` (
   `stock_out_id` bigint(20) NOT NULL COMMENT '出库单ID',
   `product_id` bigint(20) NOT NULL COMMENT '货品ID',
   `plan_item_id` bigint(20) DEFAULT NULL COMMENT '关联方案明细ID',
-  `prepare_item_id` int(11) DEFAULT NULL COMMENT '关联备货明细ID',
   `supplier_id` bigint(20) DEFAULT NULL COMMENT '供货商ID',
   `supplier_name` varchar(100) DEFAULT NULL COMMENT '供货商名称',
   `product_name` varchar(100) DEFAULT NULL COMMENT '货品名称',
@@ -2420,154 +2874,25 @@ CREATE TABLE IF NOT EXISTS `biz_stock_out_item` (
   `unit` varchar(20) DEFAULT NULL COMMENT '单位',
   `pack_qty` int(11) DEFAULT '1' COMMENT '换算比例',
   `unit_type` char(1) DEFAULT '1' COMMENT '单位类型(1主单位 2副单位)',
-  `original_quantity` int(11) DEFAULT NULL COMMENT '原始数量(换算前)',
+  `original_quantity` decimal(12,2) DEFAULT NULL,
   `quantity` int(11) NOT NULL DEFAULT '0' COMMENT '出库数量',
+  `writeoff_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '已核销数量(服务出库用)',
   `sale_price` decimal(10,2) DEFAULT '0.00' COMMENT '出货单价',
-  `discount_price` decimal(10,2) DEFAULT NULL COMMENT '折扣单价',
   `amount` decimal(12,2) DEFAULT '0.00' COMMENT '金额',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+  `writeoff_time` datetime DEFAULT NULL COMMENT '核销时间',
+  `writeoff_by` varchar(64) DEFAULT NULL COMMENT '核销人',
   PRIMARY KEY (`item_id`),
   KEY `idx_stock_out_id` (`stock_out_id`),
-  KEY `idx_product_id` (`product_id`),
-  KEY `idx_prepare_item` (`prepare_item_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='出库单明细表';
+  KEY `idx_product_id` (`product_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='出库单明细表';
 
--- 正在导出表  fuchenpro.biz_stock_out_item 的数据：~3 rows (大约)
+-- 正在导出表  fuchenpro.biz_stock_out_item 的数据：~1 rows (大约)
 DELETE FROM `biz_stock_out_item`;
 /*!40000 ALTER TABLE `biz_stock_out_item` DISABLE KEYS */;
-INSERT INTO `biz_stock_out_item` (`item_id`, `stock_out_id`, `product_id`, `plan_item_id`, `prepare_item_id`, `supplier_id`, `supplier_name`, `product_name`, `spec`, `unit`, `pack_qty`, `unit_type`, `original_quantity`, `quantity`, `sale_price`, `discount_price`, `amount`, `remark`) VALUES
-	(1, 1, 1, NULL, 1, NULL, NULL, 'GCS-p7', '1', '5', 10, '2', 10, 10, 258.00, NULL, 2580.00, NULL),
-	(2, 1, 2, NULL, 2, NULL, NULL, '测试1', '1', '5', 10, '1', 1, 10, 680.00, NULL, 6800.00, NULL),
-	(3, 1, 3, NULL, 3, NULL, NULL, '身体套盒', '1', '5', 10, '1', 1, 10, 580.00, NULL, 5800.00, NULL);
+INSERT INTO `biz_stock_out_item` (`item_id`, `stock_out_id`, `product_id`, `plan_item_id`, `supplier_id`, `supplier_name`, `product_name`, `spec`, `unit`, `pack_qty`, `unit_type`, `original_quantity`, `quantity`, `writeoff_quantity`, `sale_price`, `amount`, `remark`, `writeoff_time`, `writeoff_by`) VALUES
+	(24, 15, 3, 21, NULL, NULL, '身体套盒', '盒', '5', 10, '1', 1.00, 10, 0, 580.00, 5800.00, NULL, NULL, NULL);
 /*!40000 ALTER TABLE `biz_stock_out_item` ENABLE KEYS */;
-
--- 导出  表 fuchenpro.biz_stock_prepare 结构
-DROP TABLE IF EXISTS `biz_stock_prepare`;
-CREATE TABLE IF NOT EXISTS `biz_stock_prepare` (
-  `prepare_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '备货ID',
-  `prepare_no` varchar(30) NOT NULL COMMENT '备货编号(SP+日期+4位序号)',
-  `plan_id` bigint(20) unsigned DEFAULT NULL,
-  `plan_no` varchar(30) DEFAULT NULL COMMENT '关联方案编号',
-  `order_id` bigint(20) DEFAULT NULL COMMENT '来源订单ID',
-  `order_no` varchar(30) DEFAULT NULL COMMENT '来源订单编号',
-  `customer_id` bigint(20) DEFAULT NULL COMMENT '客户ID',
-  `customer_name` varchar(50) DEFAULT NULL COMMENT '客户姓名',
-  `enterprise_id` bigint(20) NOT NULL COMMENT '企业ID',
-  `enterprise_name` varchar(100) DEFAULT NULL COMMENT '企业名称',
-  `warehouse_id` bigint(20) DEFAULT NULL COMMENT '仓库ID',
-  `store_id` bigint(20) DEFAULT NULL COMMENT '门店ID',
-  `store_name` varchar(100) DEFAULT NULL COMMENT '门店名称',
-  `total_quantity` int(11) DEFAULT '0' COMMENT '总数量(最小单位)',
-  `total_amount` decimal(12,2) DEFAULT '0.00' COMMENT '总金额',
-  `shipped_quantity` int(11) DEFAULT '0' COMMENT '已出库数量',
-  `shipped_amount` decimal(12,2) DEFAULT '0.00' COMMENT '已出库金额',
-  `remaining_quantity` int(11) DEFAULT '0' COMMENT '剩余待出数量',
-  `remaining_amount` decimal(12,2) DEFAULT '0.00' COMMENT '剩余待出金额',
-  `status` char(1) NOT NULL DEFAULT '0' COMMENT '状态(0待备货 1部分出库 2已出完 3已取消)',
-  `audit_status` char(1) NOT NULL DEFAULT '0' COMMENT '审核状态(订单备货):0草稿,1待企业审,2企业已审,3待财务审,4财务已审',
-  `remark` text COMMENT '备注',
-  `create_by` varchar(64) DEFAULT '' COMMENT '创建者',
-  `creator_user_id` bigint(20) DEFAULT NULL COMMENT '创建人用户ID',
-  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
-  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  `enterprise_approver_id` bigint(20) DEFAULT NULL COMMENT '企业审核人ID',
-  `enterprise_approved_at` datetime DEFAULT NULL COMMENT '企业审核时间',
-  `enterprise_reject_reason` varchar(500) DEFAULT NULL COMMENT '企业审核驳回原因',
-  `finance_approver_id` bigint(20) DEFAULT NULL COMMENT '财务审核人ID',
-  `finance_approved_at` datetime DEFAULT NULL COMMENT '财务审核时间',
-  `finance_reject_reason` varchar(500) DEFAULT NULL COMMENT '财务审核驳回原因',
-  `store_count` int(11) NOT NULL DEFAULT '0' COMMENT '涉及门店数',
-  `order_count` int(11) NOT NULL DEFAULT '0' COMMENT '涉及订单数',
-  `total_actual_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '实际发货总数量',
-  `total_debt_amount` decimal(12,2) NOT NULL DEFAULT '0.00' COMMENT '欠款汇总金额(勾选订单欠款合计)',
-  `debt_affect_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '欠款对应货品数(欠款/订单金额x理论货品总数,取整求和)',
-  `adjust_reason` varchar(500) DEFAULT NULL COMMENT '调整原因(订单备货:欠款处理决策/方案备货:超配货额度)',
-  PRIMARY KEY (`prepare_id`),
-  UNIQUE KEY `uk_prepare_no` (`prepare_no`),
-  KEY `idx_order_id` (`order_id`),
-  KEY `idx_enterprise_id` (`enterprise_id`),
-  KEY `idx_store_id` (`store_id`),
-  KEY `idx_status` (`status`),
-  KEY `idx_plan_id` (`plan_id`),
-  KEY `idx_audit_status` (`audit_status`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='备货表';
-
--- 正在导出表  fuchenpro.biz_stock_prepare 的数据：~1 rows (大约)
-DELETE FROM `biz_stock_prepare`;
-/*!40000 ALTER TABLE `biz_stock_prepare` DISABLE KEYS */;
-INSERT INTO `biz_stock_prepare` (`prepare_id`, `prepare_no`, `plan_id`, `plan_no`, `order_id`, `order_no`, `customer_id`, `customer_name`, `enterprise_id`, `enterprise_name`, `warehouse_id`, `store_id`, `store_name`, `total_quantity`, `total_amount`, `shipped_quantity`, `shipped_amount`, `remaining_quantity`, `remaining_amount`, `status`, `audit_status`, `remark`, `create_by`, `creator_user_id`, `create_time`, `update_by`, `update_time`, `enterprise_approver_id`, `enterprise_approved_at`, `enterprise_reject_reason`, `finance_approver_id`, `finance_approved_at`, `finance_reject_reason`, `store_count`, `order_count`, `total_actual_quantity`, `total_debt_amount`, `debt_affect_quantity`, `adjust_reason`) VALUES
-	(1, 'SP202609300001', NULL, NULL, NULL, NULL, NULL, NULL, 4, '企业1', NULL, NULL, NULL, 30, 15180.00, 0, 0.00, 30, 15180.00, '0', '4', NULL, 'admin', 1, '2026-09-30 00:24:44', 'admin', '2026-09-30 00:25:28', 1, '2026-09-30 00:25:23', NULL, 1, '2026-09-30 00:25:28', NULL, 1, 1, 30, 0.00, 0, NULL);
-/*!40000 ALTER TABLE `biz_stock_prepare` ENABLE KEYS */;
-
--- 导出  表 fuchenpro.biz_stock_prepare_item 结构
-DROP TABLE IF EXISTS `biz_stock_prepare_item`;
-CREATE TABLE IF NOT EXISTS `biz_stock_prepare_item` (
-  `item_id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT '明细ID',
-  `prepare_id` bigint(20) NOT NULL COMMENT '备货ID',
-  `plan_item_id` bigint(20) unsigned DEFAULT NULL,
-  `card_item_id` bigint(20) DEFAULT NULL COMMENT '卡项ID',
-  `product_id` bigint(20) NOT NULL COMMENT '货品ID',
-  `product_name` varchar(100) NOT NULL COMMENT '货品名称',
-  `unit` varchar(20) DEFAULT NULL COMMENT '主单位',
-  `spec` varchar(100) DEFAULT NULL COMMENT '副单位/规格',
-  `unit_type` char(1) NOT NULL DEFAULT '1' COMMENT '单位类型(1主单位-整 2副单位-拆)',
-  `pack_qty` int(11) DEFAULT '1' COMMENT '换算比例',
-  `sale_price` decimal(10,2) DEFAULT '0.00' COMMENT '出货价',
-  `quantity` int(11) NOT NULL DEFAULT '0' COMMENT '数量(最小单位)',
-  `amount` decimal(12,2) DEFAULT '0.00' COMMENT '金额',
-  `shipped_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '已出库数量',
-  `shipped_amount` decimal(12,2) DEFAULT '0.00' COMMENT '已出库金额',
-  `remaining_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '剩余待出数量',
-  `remaining_amount` decimal(12,2) DEFAULT '0.00' COMMENT '剩余待出金额',
-  `remark` varchar(500) DEFAULT NULL COMMENT '备注',
-  `theory_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '理论数量(订单带出只读)',
-  `actual_quantity` int(11) NOT NULL DEFAULT '0' COMMENT '实际发货数量(可编辑)',
-  `adjust_reason` varchar(500) DEFAULT NULL COMMENT '调整原因',
-  PRIMARY KEY (`item_id`),
-  KEY `idx_prepare_id` (`prepare_id`),
-  KEY `idx_product_id` (`product_id`),
-  KEY `idx_plan_item_id` (`plan_item_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='备货明细表';
-
--- 正在导出表  fuchenpro.biz_stock_prepare_item 的数据：~3 rows (大约)
-DELETE FROM `biz_stock_prepare_item`;
-/*!40000 ALTER TABLE `biz_stock_prepare_item` DISABLE KEYS */;
-INSERT INTO `biz_stock_prepare_item` (`item_id`, `prepare_id`, `plan_item_id`, `card_item_id`, `product_id`, `product_name`, `unit`, `spec`, `unit_type`, `pack_qty`, `sale_price`, `quantity`, `amount`, `shipped_quantity`, `shipped_amount`, `remaining_quantity`, `remaining_amount`, `remark`, `theory_quantity`, `actual_quantity`, `adjust_reason`) VALUES
-	(1, 1, NULL, NULL, 1, 'GCS-p7', '5', '1', '1', 10, 258.00, 10, 2580.00, 10, 2580.00, 0, 0.00, NULL, 10, 10, NULL),
-	(2, 1, NULL, NULL, 2, '测试1', '5', '1', '1', 10, 680.00, 10, 6800.00, 10, 6800.00, 0, 0.00, NULL, 10, 10, NULL),
-	(3, 1, NULL, NULL, 3, '身体套盒', '5', '1', '1', 10, 580.00, 10, 5800.00, 10, 5800.00, 0, 0.00, NULL, 10, 10, NULL);
-/*!40000 ALTER TABLE `biz_stock_prepare_item` ENABLE KEYS */;
-
--- 导出  表 fuchenpro.biz_stock_prepare_order 结构
-DROP TABLE IF EXISTS `biz_stock_prepare_order`;
-CREATE TABLE IF NOT EXISTS `biz_stock_prepare_order` (
-  `id` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `prepare_id` bigint(20) NOT NULL COMMENT '备货ID',
-  `order_id` bigint(20) NOT NULL COMMENT '订单ID',
-  `order_no` varchar(30) DEFAULT NULL COMMENT '订单编号',
-  `customer_id` bigint(20) DEFAULT NULL COMMENT '客户ID',
-  `customer_name` varchar(50) DEFAULT NULL COMMENT '客户姓名',
-  `store_id` bigint(20) DEFAULT NULL COMMENT '门店ID',
-  `store_name` varchar(100) DEFAULT NULL COMMENT '门店名称',
-  `package_name` varchar(200) DEFAULT NULL COMMENT '套餐名称',
-  `order_amount` decimal(12,2) DEFAULT '0.00' COMMENT '订单金额',
-  `cash_amount` decimal(12,2) DEFAULT '0.00' COMMENT '现金(首付现金+已审核还款)',
-  `consumed_amount` decimal(12,2) DEFAULT '0.00' COMMENT '消耗(已消耗次数x单价)',
-  `debt_amount` decimal(12,2) DEFAULT '0.00' COMMENT '欠款',
-  `gift_amount` decimal(12,2) DEFAULT '0.00' COMMENT '赠送金额',
-  `order_status_snapshot` char(1) DEFAULT '0' COMMENT '订单状态快照(5=已退单)',
-  PRIMARY KEY (`id`),
-  KEY `idx_prepare_id` (`prepare_id`),
-  KEY `idx_order_id` (`order_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='库存-订单关联表';
-
--- 正在导出表  fuchenpro.biz_stock_prepare_order 的数据：~1 rows (大约)
-DELETE FROM `biz_stock_prepare_order`;
-/*!40000 ALTER TABLE `biz_stock_prepare_order` DISABLE KEYS */;
-INSERT INTO `biz_stock_prepare_order` (`id`, `prepare_id`, `order_id`, `order_no`, `customer_id`, `customer_name`, `store_id`, `store_name`, `package_name`, `order_amount`, `cash_amount`, `consumed_amount`, `debt_amount`, `gift_amount`, `order_status_snapshot`) VALUES
-	(1, 1, 1, 'SO202609300001', 5, '张三', 13, '1111', '卡项1', 15180.00, 10000.00, 5180.00, 0.00, 0.00, '2');
-/*!40000 ALTER TABLE `biz_stock_prepare_order` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_stock_transfer 结构
 DROP TABLE IF EXISTS `biz_stock_transfer`;
@@ -2590,14 +2915,11 @@ CREATE TABLE IF NOT EXISTS `biz_stock_transfer` (
   `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`transfer_id`),
   UNIQUE KEY `uk_transfer_no` (`transfer_no`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='调拨单主表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='调拨单主表';
 
--- 正在导出表  fuchenpro.biz_stock_transfer 的数据：~2 rows (大约)
+-- 正在导出表  fuchenpro.biz_stock_transfer 的数据：~0 rows (大约)
 DELETE FROM `biz_stock_transfer`;
 /*!40000 ALTER TABLE `biz_stock_transfer` DISABLE KEYS */;
-INSERT INTO `biz_stock_transfer` (`transfer_id`, `transfer_no`, `from_warehouse_id`, `from_warehouse_name`, `to_warehouse_id`, `to_warehouse_name`, `total_quantity`, `transfer_date`, `operator_id`, `operator_name`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
-	(1, 'DB20260728001', 1, '上海仓库', 2, '深圳仓库', 20, '2026-07-28', NULL, NULL, '1', NULL, '超级管理员', '2026-07-28 10:42:20', '', '2026-07-28 10:42:26'),
-	(3, 'DB20260821003', 1, NULL, 2, NULL, 10, '2026-08-21', 1, '超级管理员', '1', NULL, '超级管理员', '2026-08-21 23:04:03', '', '2026-08-21 23:04:07');
 /*!40000 ALTER TABLE `biz_stock_transfer` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_stock_transfer_item 结构
@@ -2615,14 +2937,11 @@ CREATE TABLE IF NOT EXISTS `biz_stock_transfer_item` (
   `quantity` int(11) DEFAULT '0' COMMENT '调拨数量(最小单位)',
   `remark` varchar(255) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`item_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='调拨单明细表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='调拨单明细表';
 
--- 正在导出表  fuchenpro.biz_stock_transfer_item 的数据：~2 rows (大约)
+-- 正在导出表  fuchenpro.biz_stock_transfer_item 的数据：~0 rows (大约)
 DELETE FROM `biz_stock_transfer_item`;
 /*!40000 ALTER TABLE `biz_stock_transfer_item` DISABLE KEYS */;
-INSERT INTO `biz_stock_transfer_item` (`item_id`, `transfer_id`, `product_id`, `product_name`, `spec`, `unit`, `pack_qty`, `unit_type`, `original_quantity`, `quantity`, `remark`) VALUES
-	(1, 1, 3, '身体套盒', '1', '5', 10, '1', 2, 20, NULL),
-	(2, 3, 3, '身体套盒', '1', '5', 10, '1', 1, 10, NULL);
 /*!40000 ALTER TABLE `biz_stock_transfer_item` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_store 结构
@@ -2651,9 +2970,9 @@ CREATE TABLE IF NOT EXISTS `biz_store` (
   KEY `idx_enterprise_id` (`enterprise_id`),
   KEY `idx_store_name` (`store_name`),
   KEY `idx_server_user_id` (`server_user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='门店管理表';
+) ENGINE=InnoDB AUTO_INCREMENT=27 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='门店管理表';
 
--- 正在导出表  fuchenpro.biz_store 的数据：~12 rows (大约)
+-- 正在导出表  fuchenpro.biz_store 的数据：~14 rows (大约)
 DELETE FROM `biz_store`;
 /*!40000 ALTER TABLE `biz_store` DISABLE KEYS */;
 INSERT INTO `biz_store` (`store_id`, `enterprise_id`, `enterprise_name`, `store_name`, `manager_name`, `phone`, `wechat`, `address`, `business_hours`, `annual_performance`, `regular_customers`, `server_user_id`, `server_user_name`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -2668,7 +2987,9 @@ INSERT INTO `biz_store` (`store_id`, `enterprise_id`, `enterprise_name`, `store_
 	(10, 8, '终测2', 'mend2', NULL, NULL, NULL, NULL, NULL, 0.00, 0, 1, '若依、若人头', '0', NULL, 'admin', '2026-06-21 11:23:56', 'admin', '2026-06-26 23:57:26'),
 	(11, 8, '终测2', '测试1', NULL, NULL, NULL, NULL, NULL, 0.00, 0, 100, '测试、ceshi1', '0', NULL, 'admin', '2026-06-21 12:00:46', 'admin', '2026-06-27 23:03:00'),
 	(12, 8, '终测2', '门顶上', '呃呃呃', NULL, '11', NULL, NULL, 0.00, 0, 103, '鹏鹏、ceshi1', '0', NULL, 'admin', '2026-06-21 12:24:40', 'admin', '2026-06-27 23:04:05'),
-	(13, 4, '企业1', '1111', NULL, NULL, NULL, '就', NULL, 0.00, 0, 2, '若人头', '0', NULL, 'admin', '2026-07-01 09:19:41', 'admin', '2026-07-28 13:46:14');
+	(13, 4, '企业1', '1111', NULL, NULL, NULL, '就', NULL, 0.00, 0, 2, '若人头', '0', NULL, 'admin', '2026-07-01 09:19:41', 'admin', '2026-07-28 13:46:14'),
+	(14, 9, '啊啊啊', '嗷嗷', '', '', NULL, '', NULL, 0.00, 0, NULL, NULL, '0', '', 'admin', '2026-12-19 13:00:21', '', '2026-12-19 13:00:21'),
+	(26, 15, '交付1', '门店1', NULL, NULL, NULL, NULL, NULL, 0.00, 0, NULL, NULL, '0', NULL, 'admin', '2026-12-23 23:40:29', '', '2026-12-23 23:40:29');
 /*!40000 ALTER TABLE `biz_store` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_supplier 结构
@@ -2690,7 +3011,7 @@ CREATE TABLE IF NOT EXISTS `biz_supplier` (
   KEY `idx_supplier_name` (`supplier_name`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='供货商表';
 
--- 正在导出表  fuchenpro.biz_supplier 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_supplier 的数据：~0 rows (大约)
 DELETE FROM `biz_supplier`;
 /*!40000 ALTER TABLE `biz_supplier` DISABLE KEYS */;
 INSERT INTO `biz_supplier` (`supplier_id`, `supplier_name`, `contact_person`, `contact_phone`, `address`, `cooperation_start_date`, `status`, `remark`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -2842,9 +3163,9 @@ CREATE TABLE IF NOT EXISTS `biz_train_study_log` (
   KEY `idx_user_id` (`user_id`),
   KEY `idx_material_id` (`material_id`),
   KEY `idx_user_material` (`user_id`,`material_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=220 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='培训学习日志表';
+) ENGINE=InnoDB AUTO_INCREMENT=224 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='培训学习日志表';
 
--- 正在导出表  fuchenpro.biz_train_study_log 的数据：~218 rows (大约)
+-- 正在导出表  fuchenpro.biz_train_study_log 的数据：~210 rows (大约)
 DELETE FROM `biz_train_study_log`;
 /*!40000 ALTER TABLE `biz_train_study_log` DISABLE KEYS */;
 INSERT INTO `biz_train_study_log` (`log_id`, `user_id`, `material_id`, `session_id`, `start_time`, `end_time`, `valid_duration`, `pause_count`, `switch_count`, `status`, `create_time`) VALUES
@@ -3065,7 +3386,11 @@ INSERT INTO `biz_train_study_log` (`log_id`, `user_id`, `material_id`, `session_
 	(216, 1, 2, '7daa036b0058eb32ff4d2f4278962b80', '2026-08-17 04:18:02', '2026-08-17 04:18:35', 0, 0, 0, '2', '2026-08-17 04:18:02'),
 	(217, 1, 2, '8efb363de878458365ec59d515449f6f', '2026-08-17 04:18:35', '2026-08-17 04:18:35', 0, 0, 0, '2', '2026-08-17 04:18:35'),
 	(218, 1, 2, '2162e9aa36dbc5be243ef1737fbb85da', '2026-08-17 04:18:35', '2026-08-17 04:18:54', 1, 0, 0, '1', '2026-08-17 04:18:35'),
-	(219, 1, 2, 'ce9c32457d3bd4fb5714b9a3e43e6559', '2026-08-17 04:18:55', '2026-08-17 04:19:10', 14, 0, 0, '1', '2026-08-17 04:18:55');
+	(219, 1, 2, 'ce9c32457d3bd4fb5714b9a3e43e6559', '2026-08-17 04:18:55', '2026-08-17 04:19:10', 14, 0, 0, '1', '2026-08-17 04:18:55'),
+	(220, 1, 2, 'e851635eeba4299027a9f1fb40e7e8fd', '2026-12-28 20:05:50', '2026-12-28 20:05:53', 2, 0, 0, '1', '2026-12-28 20:05:50'),
+	(221, 1, 4, '9b498b5cc421895a78075163a36e5b13', '2026-12-28 20:05:53', '2026-12-28 20:05:55', 1, 0, 0, '1', '2026-12-28 20:05:53'),
+	(222, 1, 4, 'b1a1bbf9adab5a27b50119b149692740', '2026-12-28 20:05:56', '2026-12-28 20:06:04', 7, 0, 0, '1', '2026-12-28 20:05:56'),
+	(223, 1, 2, '249907daacd3504f31040603f66243e1', '2026-12-28 20:06:04', '2026-12-28 20:13:31', 0, 0, 0, '2', '2026-12-28 20:06:04');
 /*!40000 ALTER TABLE `biz_train_study_log` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.biz_visit_answer 结构
@@ -3170,7 +3495,7 @@ CREATE TABLE IF NOT EXISTS `biz_visit_template` (
   KEY `idx_status` (`status`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='回访问卷模板';
 
--- 正在导出表  fuchenpro.biz_visit_template 的数据：~3 rows (大约)
+-- 正在导出表  fuchenpro.biz_visit_template 的数据：~2 rows (大约)
 DELETE FROM `biz_visit_template`;
 /*!40000 ALTER TABLE `biz_visit_template` DISABLE KEYS */;
 INSERT INTO `biz_visit_template` (`template_id`, `template_name`, `visit_type`, `description`, `status`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -3194,7 +3519,7 @@ CREATE TABLE IF NOT EXISTS `biz_visit_template_item` (
   KEY `idx_template_id` (`template_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='回访问卷模板题目';
 
--- 正在导出表  fuchenpro.biz_visit_template_item 的数据：~7 rows (大约)
+-- 正在导出表  fuchenpro.biz_visit_template_item 的数据：~6 rows (大约)
 DELETE FROM `biz_visit_template_item`;
 /*!40000 ALTER TABLE `biz_visit_template_item` DISABLE KEYS */;
 INSERT INTO `biz_visit_template_item` (`item_id`, `template_id`, `question_title`, `question_type`, `options`, `sort_order`, `required`, `create_time`) VALUES
@@ -3245,7 +3570,7 @@ CREATE TABLE IF NOT EXISTS `biz_warehouse_user` (
   UNIQUE KEY `uk_warehouse_user` (`warehouse_id`,`user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='仓库用户权限表';
 
--- 正在导出表  fuchenpro.biz_warehouse_user 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.biz_warehouse_user 的数据：~0 rows (大约)
 DELETE FROM `biz_warehouse_user`;
 /*!40000 ALTER TABLE `biz_warehouse_user` DISABLE KEYS */;
 INSERT INTO `biz_warehouse_user` (`id`, `warehouse_id`, `user_id`, `create_time`) VALUES
@@ -3286,7 +3611,7 @@ CREATE TABLE IF NOT EXISTS `fin_reimbursement` (
   KEY `idx_apply_date` (`apply_date`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='报销单表';
 
--- 正在导出表  fuchenpro.fin_reimbursement 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.fin_reimbursement 的数据：~0 rows (大约)
 DELETE FROM `fin_reimbursement`;
 /*!40000 ALTER TABLE `fin_reimbursement` DISABLE KEYS */;
 INSERT INTO `fin_reimbursement` (`reimbursement_id`, `reimbursement_no`, `applicant_id`, `applicant_name`, `dept_id`, `dept_name`, `apply_date`, `category`, `income_amount`, `expense_amount`, `expense_type`, `status`, `voucher_images`, `remark`, `audit_by`, `audit_time`, `audit_remark`, `pay_by`, `pay_time`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -3446,7 +3771,7 @@ CREATE TABLE IF NOT EXISTS `hr_user_salary` (
   KEY `idx_type_id` (`type_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8 COMMENT='用户薪资配置表';
 
--- 正在导出表  fuchenpro.hr_user_salary 的数据：~1 rows (大约)
+-- 正在导出表  fuchenpro.hr_user_salary 的数据：~0 rows (大约)
 DELETE FROM `hr_user_salary`;
 /*!40000 ALTER TABLE `hr_user_salary` DISABLE KEYS */;
 INSERT INTO `hr_user_salary` (`salary_id`, `user_id`, `type_id`, `base_amount`, `commission_rate`, `tier_config`, `effective_date`, `expire_date`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -3678,7 +4003,7 @@ CREATE TABLE IF NOT EXISTS `sys_app_menu` (
   UNIQUE KEY `uk_menu_id` (`menu_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=66 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='App菜单扩展配置表';
 
--- 正在导出表  fuchenpro.sys_app_menu 的数据：~55 rows (大约)
+-- 正在导出表  fuchenpro.sys_app_menu 的数据：~54 rows (大约)
 DELETE FROM `sys_app_menu`;
 /*!40000 ALTER TABLE `sys_app_menu` DISABLE KEYS */;
 INSERT INTO `sys_app_menu` (`app_menu_id`, `menu_id`, `app_path`, `app_icon`, `bg_color`, `icon_color`, `sort_order`, `visible`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -3781,7 +4106,7 @@ CREATE TABLE IF NOT EXISTS `sys_config` (
   PRIMARY KEY (`config_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=150 DEFAULT CHARSET=utf8 COMMENT='参数配置表';
 
--- 正在导出表  fuchenpro.sys_config 的数据：~53 rows (大约)
+-- 正在导出表  fuchenpro.sys_config 的数据：~46 rows (大约)
 DELETE FROM `sys_config`;
 /*!40000 ALTER TABLE `sys_config` DISABLE KEYS */;
 INSERT INTO `sys_config` (`config_id`, `config_name`, `config_key`, `config_value`, `config_type`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -3854,75 +4179,23 @@ CREATE TABLE IF NOT EXISTS `sys_db_backup` (
   `error_message` text COMMENT '错误信息',
   `create_time` datetime DEFAULT NULL COMMENT '创建时间',
   PRIMARY KEY (`backup_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=206 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='数据库备份记录表';
+) ENGINE=InnoDB AUTO_INCREMENT=254 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='数据库备份记录表';
 
--- 正在导出表  fuchenpro.sys_db_backup 的数据：~63 rows (大约)
+-- 正在导出表  fuchenpro.sys_db_backup 的数据：~11 rows (大约)
 DELETE FROM `sys_db_backup`;
 /*!40000 ALTER TABLE `sys_db_backup` DISABLE KEYS */;
 INSERT INTO `sys_db_backup` (`backup_id`, `file_name`, `file_size`, `cos_path`, `cos_url`, `backup_type`, `status`, `duration`, `error_message`, `create_time`) VALUES
-	(143, 'fuchenpro_20260907_020029.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-07 02:00:29'),
-	(144, 'fuchenpro_20260907_020029.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-07 02:00:29'),
-	(145, 'fuchenpro_20260907_020029.sql', 2640232, 'backup/fuchenpro_20260907_020029.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260907_020029.sql', 'auto', 'success', 2.07, '', '2026-09-07 02:00:31'),
-	(146, 'fuchenpro_20260907_020028.sql', 2640232, 'backup/fuchenpro_20260907_020028.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260907_020028.sql', 'auto', 'success', 2.68, '', '2026-09-07 02:00:31'),
-	(147, 'fuchenpro_20260907_020059.sql', 2640914, 'backup/fuchenpro_20260907_020059.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260907_020059.sql', 'auto', 'success', 1.81, '', '2026-09-07 02:01:01'),
-	(148, 'fuchenpro_20260908_020008.sql', 2642243, 'backup/fuchenpro_20260908_020008.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260908_020008.sql', 'auto', 'success', 1.97, '', '2026-09-08 02:00:10'),
-	(149, 'fuchenpro_20260908_020038.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-08 02:00:38'),
-	(150, 'fuchenpro_20260908_020038.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-08 02:00:38'),
-	(151, 'fuchenpro_20260908_020037.sql', 2642471, 'backup/fuchenpro_20260908_020037.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260908_020037.sql', 'auto', 'success', 1.71, '', '2026-09-08 02:00:39'),
-	(152, 'fuchenpro_20260908_020038.sql', 2642471, 'backup/fuchenpro_20260908_020038.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260908_020038.sql', 'auto', 'success', 1.94, '', '2026-09-08 02:00:40'),
-	(153, 'fuchenpro_20260909_020020.sql', 2644481, 'backup/fuchenpro_20260909_020020.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260909_020020.sql', 'auto', 'success', 1.92, '', '2026-09-09 02:00:22'),
-	(154, 'fuchenpro_20260909_020049.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-09 02:00:49'),
-	(155, 'fuchenpro_20260909_020048.sql', 2644482, 'backup/fuchenpro_20260909_020048.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260909_020048.sql', 'auto', 'success', 1.75, '', '2026-09-09 02:00:50'),
-	(156, 'fuchenpro_20260909_020050.sql', 2644595, 'backup/fuchenpro_20260909_020050.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260909_020050.sql', 'auto', 'success', 1.74, '', '2026-09-09 02:00:51'),
-	(157, 'fuchenpro_20260909_020049.sql', 2644482, 'backup/fuchenpro_20260909_020049.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260909_020049.sql', 'auto', 'success', 3.61, '', '2026-09-09 02:00:53'),
-	(158, 'fuchenpro_20260910_020000.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-10 02:00:00'),
-	(159, 'fuchenpro_20260910_020000.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-10 02:00:00'),
-	(160, 'fuchenpro_20260910_020000.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-10 02:00:00'),
-	(161, 'fuchenpro_20260910_020000.sql', 2646607, 'backup/fuchenpro_20260910_020000.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260910_020000.sql', 'auto', 'success', 2.04, '', '2026-09-10 02:00:02'),
-	(162, 'fuchenpro_20260910_020031.sql', 2646947, 'backup/fuchenpro_20260910_020031.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260910_020031.sql', 'auto', 'success', 1.66, '', '2026-09-10 02:00:33'),
-	(163, 'fuchenpro_20260911_020011.sql', 0, '', '', 'auto', 'failed', 0.10, 'mysqldump执行失败', '2026-09-11 02:00:11'),
-	(164, 'fuchenpro_20260911_020011.sql', 0, '', '', 'auto', 'failed', 0.11, 'mysqldump执行失败', '2026-09-11 02:00:11'),
-	(165, 'fuchenpro_20260911_020011.sql', 2648502, 'backup/fuchenpro_20260911_020011.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260911_020011.sql', 'auto', 'success', 2.00, '', '2026-09-11 02:00:13'),
-	(166, 'fuchenpro_20260911_020012.sql', 2648502, 'backup/fuchenpro_20260911_020012.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260911_020012.sql', 'auto', 'success', 2.01, '', '2026-09-11 02:00:14'),
-	(167, 'fuchenpro_20260911_020042.sql', 2648958, 'backup/fuchenpro_20260911_020042.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260911_020042.sql', 'auto', 'success', 1.65, '', '2026-09-11 02:00:44'),
-	(168, 'fuchenpro_20260912_020023.sql', 0, '', '', 'auto', 'failed', 0.16, 'mysqldump执行失败', '2026-09-12 02:00:23'),
-	(169, 'fuchenpro_20260912_020023.sql', 0, '', '', 'auto', 'failed', 0.18, 'mysqldump执行失败', '2026-09-12 02:00:23'),
-	(170, 'fuchenpro_20260912_020023.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-12 02:00:23'),
-	(171, 'fuchenpro_20260912_020023.sql', 2650513, 'backup/fuchenpro_20260912_020023.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260912_020023.sql', 'auto', 'success', 1.98, '', '2026-09-12 02:00:25'),
-	(172, 'fuchenpro_20260912_020054.sql', 2650854, 'backup/fuchenpro_20260912_020054.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260912_020054.sql', 'auto', 'success', 1.71, '', '2026-09-12 02:00:56'),
-	(173, 'fuchenpro_20260913_020005.sql', 2652183, 'backup/fuchenpro_20260913_020005.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260913_020005.sql', 'auto', 'success', 1.71, '', '2026-09-13 02:00:07'),
-	(174, 'fuchenpro_20260913_020034.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-13 02:00:34'),
-	(175, 'fuchenpro_20260913_020034.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-13 02:00:34'),
-	(176, 'fuchenpro_20260913_020034.sql', 2652637, 'backup/fuchenpro_20260913_020034.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260913_020034.sql', 'auto', 'success', 2.00, '', '2026-09-13 02:00:36'),
-	(177, 'fuchenpro_20260913_020035.sql', 2652637, 'backup/fuchenpro_20260913_020035.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260913_020035.sql', 'auto', 'success', 1.96, '', '2026-09-13 02:00:37'),
-	(178, 'fuchenpro_20260914_020016.sql', 2654233, 'backup/fuchenpro_20260914_020016.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260914_020016.sql', 'auto', 'success', 1.61, '', '2026-09-14 02:00:18'),
-	(179, 'fuchenpro_20260914_020045.sql', 0, '', '', 'auto', 'failed', 0.05, 'mysqldump执行失败', '2026-09-14 02:00:45'),
-	(180, 'fuchenpro_20260914_020046.sql', 0, '', '', 'auto', 'failed', 0.06, 'mysqldump执行失败', '2026-09-14 02:00:46'),
-	(181, 'fuchenpro_20260914_020045.sql', 2654347, 'backup/fuchenpro_20260914_020045.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260914_020045.sql', 'auto', 'success', 1.92, '', '2026-09-14 02:00:47'),
-	(182, 'fuchenpro_20260914_020046.sql', 2654347, 'backup/fuchenpro_20260914_020046.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260914_020046.sql', 'auto', 'success', 1.94, '', '2026-09-14 02:00:48'),
-	(183, 'fuchenpro_20260915_020027.sql', 2656244, 'backup/fuchenpro_20260915_020027.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260915_020027.sql', 'auto', 'success', 1.90, '', '2026-09-15 02:00:29'),
-	(184, 'fuchenpro_20260915_020057.sql', 0, '', '', 'auto', 'failed', 0.08, 'mysqldump执行失败', '2026-09-15 02:00:57'),
-	(185, 'fuchenpro_20260915_020057.sql', 0, '', '', 'auto', 'failed', 0.08, 'mysqldump执行失败', '2026-09-15 02:00:57'),
-	(186, 'fuchenpro_20260915_020057.sql', 2656471, 'backup/fuchenpro_20260915_020057.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260915_020057.sql', 'auto', 'success', 1.93, '', '2026-09-15 02:00:59'),
-	(187, 'fuchenpro_20260915_020058.sql', 2656471, 'backup/fuchenpro_20260915_020058.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260915_020058.sql', 'auto', 'success', 1.87, '', '2026-09-15 02:01:00'),
-	(188, 'fuchenpro_20260916_020009.sql', 0, '', '', 'auto', 'failed', 0.12, 'mysqldump执行失败', '2026-09-16 02:00:09'),
-	(189, 'fuchenpro_20260916_020008.sql', 2658368, 'backup/fuchenpro_20260916_020008.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260916_020008.sql', 'auto', 'success', 2.43, '', '2026-09-16 02:00:11'),
-	(190, 'fuchenpro_20260916_020009.sql', 2658368, 'backup/fuchenpro_20260916_020009.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260916_020009.sql', 'auto', 'success', 2.49, '', '2026-09-16 02:00:11'),
-	(191, 'fuchenpro_20260916_020010.sql', 2658368, 'backup/fuchenpro_20260916_020010.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260916_020010.sql', 'auto', 'success', 2.07, '', '2026-09-16 02:00:12'),
-	(192, 'fuchenpro_20260916_020039.sql', 2659052, 'backup/fuchenpro_20260916_020039.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260916_020039.sql', 'auto', 'success', 1.45, '', '2026-09-16 02:00:40'),
-	(193, 'fuchenpro_20260917_020020.sql', 0, '', '', 'auto', 'failed', 0.10, 'mysqldump执行失败', '2026-09-17 02:00:20'),
-	(194, 'fuchenpro_20260917_020020.sql', 0, '', '', 'auto', 'failed', 0.04, 'mysqldump执行失败', '2026-09-17 02:00:20'),
-	(195, 'fuchenpro_20260917_020020.sql', 2660607, 'backup/fuchenpro_20260917_020020.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260917_020020.sql', 'auto', 'success', 2.40, '', '2026-09-17 02:00:22'),
-	(196, 'fuchenpro_20260917_020021.sql', 2659478, 'backup/fuchenpro_20260917_020021.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260917_020021.sql', 'auto', 'success', 1.70, '', '2026-09-17 02:00:23'),
-	(197, 'fuchenpro_20260917_020050.sql', 2659934, 'backup/fuchenpro_20260917_020050.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260917_020050.sql', 'auto', 'success', 1.66, '', '2026-09-17 02:00:52'),
-	(198, 'fuchenpro_20260930_020051.sql', 2676689, 'backup/fuchenpro_20260930_020051.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20260930_020051.sql', 'auto', 'success', 1.72, '', '2026-09-30 02:00:52'),
-	(199, 'fuchenpro_20261001_020007.sql', 2670960, 'backup/fuchenpro_20261001_020007.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261001_020007.sql', 'auto', 'success', 1.58, '', '2026-10-01 02:00:08'),
-	(200, 'fuchenpro_20261002_020019.sql', 2670732, 'backup/fuchenpro_20261002_020019.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261002_020019.sql', 'auto', 'success', 1.61, '', '2026-10-02 02:00:21'),
-	(201, 'fuchenpro_20261003_020032.sql', 2670050, 'backup/fuchenpro_20261003_020032.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261003_020032.sql', 'auto', 'success', 1.71, '', '2026-10-03 02:00:33'),
-	(202, 'fuchenpro_20261004_020044.sql', 2669368, 'backup/fuchenpro_20261004_020044.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261004_020044.sql', 'auto', 'success', 1.34, '', '2026-10-04 02:00:45'),
-	(203, 'fuchenpro_20261005_020056.sql', 2668119, 'backup/fuchenpro_20261005_020056.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261005_020056.sql', 'auto', 'success', 1.55, '', '2026-10-05 02:00:58'),
-	(204, 'fuchenpro_20261006_020009.sql', 2667552, 'backup/fuchenpro_20261006_020009.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261006_020009.sql', 'auto', 'success', 1.73, '', '2026-10-06 02:00:11'),
-	(205, 'fuchenpro_20261007_020022.sql', 2669108, 'backup/fuchenpro_20261007_020022.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261007_020022.sql', 'auto', 'success', 1.38, '', '2026-10-07 02:00:24');
+	(243, 'fuchenpro_20261218_020038.sql', 2716662, 'backup/fuchenpro_20261218_020038.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261218_020038.sql', 'auto', 'success', 1.98, '', '2026-12-18 02:00:40'),
+	(244, 'fuchenpro_20261219_020028.sql', 2718457, 'backup/fuchenpro_20261219_020028.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261219_020028.sql', 'auto', 'success', 2.07, '', '2026-12-19 02:00:30'),
+	(245, 'fuchenpro_20261220_020054.sql', 2738486, 'backup/fuchenpro_20261220_020054.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261220_020054.sql', 'auto', 'success', 2.01, '', '2026-12-20 02:00:56'),
+	(246, 'fuchenpro_20261221_020058.sql', 2743989, 'backup/fuchenpro_20261221_020058.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261221_020058.sql', 'auto', 'success', 1.95, '', '2026-12-21 02:01:00'),
+	(247, 'fuchenpro_20261222_020051.sql', 2751412, 'backup/fuchenpro_20261222_020051.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261222_020051.sql', 'auto', 'success', 2.18, '', '2026-12-22 02:00:53'),
+	(248, 'fuchenpro_20261223_020019.sql', 2807099, 'backup/fuchenpro_20261223_020019.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261223_020019.sql', 'auto', 'success', 2.15, '', '2026-12-23 02:00:21'),
+	(249, 'fuchenpro_20261224_020031.sql', 2870757, 'backup/fuchenpro_20261224_020031.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261224_020031.sql', 'auto', 'success', 2.35, '', '2026-12-24 02:00:33'),
+	(250, 'fuchenpro_20261225_020019.sql', 2833911, 'backup/fuchenpro_20261225_020019.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261225_020019.sql', 'auto', 'success', 2.29, '', '2026-12-25 02:00:21'),
+	(251, 'fuchenpro_20261226_020030.sql', 2868685, 'backup/fuchenpro_20261226_020030.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261226_020030.sql', 'auto', 'success', 2.50, '', '2026-12-26 02:00:32'),
+	(252, 'fuchenpro_20261227_020050.sql', 2926801, 'backup/fuchenpro_20261227_020050.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261227_020050.sql', 'auto', 'success', 2.48, '', '2026-12-27 02:00:53'),
+	(253, 'fuchenpro_20261228_020002.sql', 2928169, 'backup/fuchenpro_20261228_020002.sql', 'https://synolife-1443627946.cos.ap-shanghai.myqcloud.com/backup/fuchenpro_20261228_020002.sql', 'auto', 'success', 2.25, '', '2026-12-28 02:00:04');
 /*!40000 ALTER TABLE `sys_db_backup` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_dept 结构
@@ -3943,9 +4216,9 @@ CREATE TABLE IF NOT EXISTS `sys_dept` (
   `update_by` varchar(64) DEFAULT '' COMMENT '更新者',
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`dept_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=201 DEFAULT CHARSET=utf8 COMMENT='部门表';
+) ENGINE=InnoDB AUTO_INCREMENT=211 DEFAULT CHARSET=utf8 COMMENT='部门表';
 
--- 正在导出表  fuchenpro.sys_dept 的数据：~11 rows (大约)
+-- 正在导出表  fuchenpro.sys_dept 的数据：~13 rows (大约)
 DELETE FROM `sys_dept`;
 /*!40000 ALTER TABLE `sys_dept` DISABLE KEYS */;
 INSERT INTO `sys_dept` (`dept_id`, `parent_id`, `ancestors`, `dept_name`, `order_num`, `leader`, `phone`, `email`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`) VALUES
@@ -3959,7 +4232,8 @@ INSERT INTO `sys_dept` (`dept_id`, `parent_id`, `ancestors`, `dept_name`, `order
 	(107, 101, '0,100,101', '运维部门', 5, '若依', '15888888888', 'ry@qq.com', '0', '2', 'admin', '2026-04-25 01:10:45', '', NULL),
 	(108, 102, '0,100,102', '市场部门', 1, '若依', '15888888888', 'ry@qq.com', '0', '2', 'admin', '2026-04-25 01:10:45', '', NULL),
 	(109, 102, '0,100,102', '财务部门', 2, '若依', '15888888888', 'ry@qq.com', '0', '2', 'admin', '2026-04-25 01:10:45', '', NULL),
-	(200, 103, '0,100,101,103', '总监小组', 0, NULL, NULL, NULL, '0', '0', 'admin', '2026-08-16 00:15:06', '', NULL);
+	(200, 103, '0,100,101,103', 'A组', 0, NULL, NULL, NULL, '0', '0', 'admin', '2026-08-16 00:15:06', 'admin', '2026-12-28 17:15:29'),
+	(210, 103, '0,100,101,103', 'B组', 0, NULL, NULL, NULL, '0', '0', 'admin', '2026-12-28 17:15:39', '', NULL);
 /*!40000 ALTER TABLE `sys_dept` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_dict_data 结构
@@ -3980,9 +4254,9 @@ CREATE TABLE IF NOT EXISTS `sys_dict_data` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`dict_code`)
-) ENGINE=InnoDB AUTO_INCREMENT=313 DEFAULT CHARSET=utf8 COMMENT='字典数据表';
+) ENGINE=InnoDB AUTO_INCREMENT=315 DEFAULT CHARSET=utf8 COMMENT='字典数据表';
 
--- 正在导出表  fuchenpro.sys_dict_data 的数据：~173 rows (大约)
+-- 正在导出表  fuchenpro.sys_dict_data 的数据：~181 rows (大约)
 DELETE FROM `sys_dict_data`;
 /*!40000 ALTER TABLE `sys_dict_data` DISABLE KEYS */;
 INSERT INTO `sys_dict_data` (`dict_code`, `dict_sort`, `dict_label`, `dict_value`, `dict_type`, `css_class`, `list_class`, `is_default`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -4104,10 +4378,6 @@ INSERT INTO `sys_dict_data` (`dict_code`, `dict_sort`, `dict_label`, `dict_value
 	(223, 2, '处理中', '1', 'biz_feedback_status', '', 'warning', 'N', '0', 'admin', '2026-05-30 13:09:54', '', NULL, NULL),
 	(224, 3, '已处理', '2', 'biz_feedback_status', '', 'success', 'N', '0', 'admin', '2026-05-30 13:09:54', '', NULL, NULL),
 	(225, 4, '已关闭', '3', 'biz_feedback_status', '', 'info', 'N', '0', 'admin', '2026-05-30 13:09:54', '', NULL, NULL),
-	(234, 1, '待备货', '0', 'biz_stock_prepare_status', '', 'primary', 'Y', '0', 'admin', '2026-06-01 19:05:41', '', NULL, NULL),
-	(235, 2, '部分出库', '1', 'biz_stock_prepare_status', '', 'warning', 'N', '0', 'admin', '2026-06-01 19:05:41', '', NULL, NULL),
-	(236, 3, '已出完', '2', 'biz_stock_prepare_status', '', 'success', 'N', '0', 'admin', '2026-06-01 19:05:41', '', NULL, NULL),
-	(237, 4, '已取消', '3', 'biz_stock_prepare_status', '', 'info', 'N', '0', 'admin', '2026-06-01 19:05:41', '', NULL, NULL),
 	(238, 1, '面部', '1', 'biz_card_item_category', '', 'primary', 'Y', '0', 'admin', '2026-06-01 19:06:44', '', NULL, NULL),
 	(239, 2, '身体', '2', 'biz_card_item_category', '', 'success', 'N', '0', 'admin', '2026-06-01 19:06:44', '', NULL, NULL),
 	(240, 3, '仪器', '3', 'biz_card_item_category', '', 'warning', 'N', '0', 'admin', '2026-06-01 19:06:44', '', NULL, NULL),
@@ -4154,11 +4424,8 @@ INSERT INTO `sys_dict_data` (`dict_code`, `dict_sort`, `dict_label`, `dict_value
 	(301, 2, '月度回访', 'monthly', 'biz_visit_type', '', 'success', 'N', '0', 'admin', '2026-08-16 08:07:03', '', NULL, '月度例行回访'),
 	(302, 3, '季度回访', 'quarterly', 'biz_visit_type', '', 'warning', 'N', '0', 'admin', '2026-08-16 08:07:03', '', NULL, '季度例行回访'),
 	(303, 4, '自定义', 'custom', 'biz_visit_type', '', 'info', 'N', '0', 'admin', '2026-08-16 08:07:03', '', NULL, '自定义回访'),
-	(308, 1, '草稿', '0', 'biz_prepare_audit_status', NULL, 'info', 'Y', '0', 'admin', '2026-08-21 15:01:54', '', NULL, NULL),
-	(309, 2, '待企业审核', '1', 'biz_prepare_audit_status', NULL, 'warning', 'N', '0', 'admin', '2026-08-21 15:01:54', '', NULL, NULL),
-	(310, 3, '企业已审核', '2', 'biz_prepare_audit_status', NULL, 'primary', 'N', '0', 'admin', '2026-08-21 15:01:54', '', NULL, NULL),
-	(311, 4, '待财务审核', '3', 'biz_prepare_audit_status', NULL, 'warning', 'N', '0', 'admin', '2026-08-21 15:01:54', '', NULL, NULL),
-	(312, 5, '财务已审核', '4', 'biz_prepare_audit_status', NULL, 'success', 'N', '0', 'admin', '2026-08-21 15:01:54', '', NULL, NULL);
+	(313, 4, '方案出库', '4', 'biz_stock_out_type', '', 'primary', 'N', '0', 'admin', '2026-12-25 18:55:55', '', NULL, '方案出货生成的出库单'),
+	(314, 5, '服务出库', '5', 'biz_stock_out_type', '', 'info', 'N', '0', 'admin', '2026-12-26 14:16:20', '', NULL, '服务出库（老师/销售带货下店，出库给销售，出库确认即完成，无发货收货流转）');
 /*!40000 ALTER TABLE `sys_dict_data` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_dict_type 结构
@@ -4177,7 +4444,7 @@ CREATE TABLE IF NOT EXISTS `sys_dict_type` (
   UNIQUE KEY `dict_type` (`dict_type`)
 ) ENGINE=InnoDB AUTO_INCREMENT=216 DEFAULT CHARSET=utf8 COMMENT='字典类型表';
 
--- 正在导出表  fuchenpro.sys_dict_type 的数据：~44 rows (大约)
+-- 正在导出表  fuchenpro.sys_dict_type 的数据：~35 rows (大约)
 DELETE FROM `sys_dict_type`;
 /*!40000 ALTER TABLE `sys_dict_type` DISABLE KEYS */;
 INSERT INTO `sys_dict_type` (`dict_id`, `dict_name`, `dict_type`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -4214,7 +4481,6 @@ INSERT INTO `sys_dict_type` (`dict_id`, `dict_name`, `dict_type`, `status`, `cre
 	(128, '反馈类型', 'biz_feedback_type', '0', 'admin', '2026-05-30 13:09:54', '', NULL, '反馈类型列表'),
 	(129, '反馈状态', 'biz_feedback_status', '0', 'admin', '2026-05-30 13:09:54', '', NULL, '反馈处理状态列表'),
 	(130, '卡项类别', 'biz_card_item_category', '0', 'admin', '2026-06-01 08:51:00', '', NULL, '卡项类别列表'),
-	(132, '备货状态', 'biz_stock_prepare_status', '0', 'admin', '2026-06-01 19:05:41', '', NULL, '备货状态列表'),
 	(133, '物流公司', 'logistics_company', '0', 'admin', '2026-06-19 22:16:07', '', NULL, '物流公司列表'),
 	(200, '合同签订状态', 'biz_contract_status', '0', 'admin', '2026-07-19 00:09:25', '', NULL, NULL),
 	(201, '工作模式', 'biz_work_mode', '0', 'admin', '2026-07-19 00:44:05', '', NULL, '考勤工作模式'),
@@ -4223,9 +4489,34 @@ INSERT INTO `sys_dict_type` (`dict_id`, `dict_name`, `dict_type`, `status`, `cre
 	(204, '学习状态', 'biz_train_study_status', '0', 'admin', '2026-07-23 14:31:49', '', NULL, '培训学习会话状态'),
 	(205, '休假单状态', 'biz_leave_status', '0', 'admin', '2026-07-26 22:44:02', '', NULL, '休假单状态列表'),
 	(206, '休假时段', 'biz_leave_time_type', '0', 'admin', '2026-07-26 22:44:02', '', NULL, '休假时段列表'),
-	(213, '回访类型', 'biz_visit_type', '0', 'admin', '2026-08-16 08:07:03', '', NULL, '满意度回访类型'),
-	(215, '备货审核状态', 'biz_prepare_audit_status', '0', 'admin', '2026-08-21 15:01:54', '', NULL, '订单备货双审流程状态');
+	(213, '回访类型', 'biz_visit_type', '0', 'admin', '2026-08-16 08:07:03', '', NULL, '满意度回访类型');
 /*!40000 ALTER TABLE `sys_dict_type` ENABLE KEYS */;
+
+-- 导出  表 fuchenpro.sys_import_record 结构
+DROP TABLE IF EXISTS `sys_import_record`;
+CREATE TABLE IF NOT EXISTS `sys_import_record` (
+  `id` int(11) NOT NULL AUTO_INCREMENT COMMENT '记录ID',
+  `table_key` varchar(50) NOT NULL COMMENT '导入表标识',
+  `table_name` varchar(100) NOT NULL DEFAULT '' COMMENT '导入表名称',
+  `file_name` varchar(255) NOT NULL DEFAULT '' COMMENT '上传文件名',
+  `fingerprint` varchar(64) NOT NULL DEFAULT '' COMMENT '文件内容指纹（防重复导入）',
+  `total_count` int(11) NOT NULL DEFAULT '0' COMMENT '总行数',
+  `success_count` int(11) NOT NULL DEFAULT '0' COMMENT '成功行数',
+  `fail_count` int(11) NOT NULL DEFAULT '0' COMMENT '失败行数',
+  `status` char(1) NOT NULL DEFAULT '1' COMMENT '状态（1成功 2失败）',
+  `error_file` varchar(255) NOT NULL DEFAULT '' COMMENT '错误报告文件相对路径',
+  `error_summary` varchar(1000) NOT NULL DEFAULT '' COMMENT '错误摘要',
+  `oper_name` varchar(64) NOT NULL DEFAULT '' COMMENT '操作人',
+  `create_time` datetime DEFAULT NULL COMMENT '导入时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_table_key` (`table_key`),
+  KEY `idx_fingerprint` (`fingerprint`)
+) ENGINE=InnoDB AUTO_INCREMENT=76 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='数据导入记录表';
+
+-- 正在导出表  fuchenpro.sys_import_record 的数据：~11 rows (大约)
+DELETE FROM `sys_import_record`;
+/*!40000 ALTER TABLE `sys_import_record` DISABLE KEYS */;
+/*!40000 ALTER TABLE `sys_import_record` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_job 结构
 DROP TABLE IF EXISTS `sys_job`;
@@ -4292,9 +4583,9 @@ CREATE TABLE IF NOT EXISTS `sys_logininfor` (
   PRIMARY KEY (`info_id`),
   KEY `idx_sys_logininfor_s` (`status`),
   KEY `idx_sys_logininfor_lt` (`login_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=553 DEFAULT CHARSET=utf8 COMMENT='系统访问记录';
+) ENGINE=InnoDB AUTO_INCREMENT=640 DEFAULT CHARSET=utf8 COMMENT='系统访问记录';
 
--- 正在导出表  fuchenpro.sys_logininfor 的数据：~453 rows (大约)
+-- 正在导出表  fuchenpro.sys_logininfor 的数据：~364 rows (大约)
 DELETE FROM `sys_logininfor`;
 /*!40000 ALTER TABLE `sys_logininfor` DISABLE KEYS */;
 INSERT INTO `sys_logininfor` (`info_id`, `user_name`, `ipaddr`, `login_location`, `browser`, `os`, `status`, `msg`, `login_time`, `login_source`) VALUES
@@ -4750,7 +5041,94 @@ INSERT INTO `sys_logininfor` (`info_id`, `user_name`, `ipaddr`, `login_location`
 	(549, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-08-25 19:33:25', 'web'),
 	(550, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-08-25 19:44:36', 'web'),
 	(551, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-09-29 23:00:20', 'web'),
-	(552, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-09-29 23:01:14', 'web');
+	(552, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-09-29 23:01:14', 'web'),
+	(553, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-12-17 15:03:51', 'web'),
+	(554, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-17 15:04:45', 'web'),
+	(555, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-18 19:14:08', 'web'),
+	(556, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-19 23:53:49', 'web'),
+	(557, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-21 12:18:14', 'web'),
+	(558, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-21 19:03:59', 'app'),
+	(559, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-22 16:09:51', 'web'),
+	(560, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-22 16:13:19', 'app'),
+	(561, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-22 19:38:34', 'web'),
+	(562, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-22 19:46:32', 'web'),
+	(563, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-22 19:46:51', 'web'),
+	(564, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-22 19:53:45', 'app'),
+	(565, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-22 20:25:29', 'web'),
+	(566, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-22 20:35:15', 'web'),
+	(567, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-12-22 21:26:43', 'web'),
+	(568, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-23 12:36:59', 'app'),
+	(569, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-23 13:57:23', 'app'),
+	(570, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-23 16:10:20', 'web'),
+	(571, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-23 18:35:18', 'app'),
+	(572, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-23 23:35:06', 'app'),
+	(573, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-24 19:25:30', 'app'),
+	(574, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-25 00:39:51', 'app'),
+	(575, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-25 17:52:43', 'app'),
+	(576, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-12-25 18:34:17', 'web'),
+	(577, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '1', '用户名或密码错误', '2026-12-25 19:32:33', 'web'),
+	(578, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-25 19:32:42', 'web'),
+	(579, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-26 15:00:15', 'web'),
+	(580, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-26 15:01:30', 'web'),
+	(581, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 16:41:36', 'web'),
+	(582, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-28 16:59:15', 'web'),
+	(583, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:13:54', 'app'),
+	(584, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:18:47', 'app'),
+	(585, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:22:44', 'app'),
+	(586, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:26:35', 'app'),
+	(587, 'yuangong2', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:26:56', 'app'),
+	(588, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '1', '用户名或密码错误', '2026-12-28 17:30:42', 'web'),
+	(589, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '1', '用户名或密码错误', '2026-12-28 17:30:48', 'web'),
+	(590, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-28 17:31:33', 'web'),
+	(591, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 17:37:30', 'web'),
+	(592, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Unknown', '0', '登录成功', '2026-12-28 17:57:32', 'web'),
+	(593, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 18:09:46', 'app'),
+	(594, 'yuangong2', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 18:12:11', 'app'),
+	(595, 'admin', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-12-28 18:16:44', 'web'),
+	(596, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:41:12', 'web'),
+	(597, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 18:41:17', 'web'),
+	(598, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:41:17', 'web'),
+	(599, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:41:18', 'web'),
+	(600, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:41:18', 'web'),
+	(601, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:41:18', 'web'),
+	(602, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 18:41:27', 'web'),
+	(603, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 18:41:34', 'web'),
+	(604, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 18:41:43', 'web'),
+	(605, 'yuangong3', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:42:07', 'web'),
+	(606, '测试1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 18:42:07', 'web'),
+	(607, 'yuangong2', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 18:42:08', 'web'),
+	(608, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 19:39:09', 'app'),
+	(609, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 19:39:13', 'app'),
+	(610, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 19:39:22', 'app'),
+	(611, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 19:39:36', 'app'),
+	(612, 'yuangong', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 19:39:54', 'app'),
+	(613, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 19:40:10', 'app'),
+	(614, 'yuangong2', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 19:40:58', 'app'),
+	(615, 'yuangong1', '127.0.0.1', '内网IP', 'Edge', 'Windows 10', '0', '登录成功', '2026-12-28 19:53:06', 'web'),
+	(616, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 20:01:05', 'app'),
+	(617, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:03:31', 'web'),
+	(618, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:03:49', 'web'),
+	(619, 'test1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 20:03:49', 'web'),
+	(620, 'test1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '1', '用户名或密码错误', '2026-12-28 20:04:03', 'web'),
+	(621, '测试1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:05:12', 'web'),
+	(622, '测试1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:05:30', 'web'),
+	(623, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:05:45', 'web'),
+	(624, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:05:45', 'web'),
+	(625, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '1', '用户名或密码错误', '2026-12-28 20:38:17', 'app'),
+	(626, 'yuangong1', '127.0.0.1', '内网IP', 'Chrome', 'Android', '0', '登录成功', '2026-12-28 20:38:28', 'app'),
+	(627, 'admin', '127.0.0.1', '内网IP', 'Chrome', 'Windows 10', '0', '登录成功', '2026-12-28 20:39:25', 'web'),
+	(628, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:49:37', 'web'),
+	(629, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:49:56', 'web'),
+	(630, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:49:56', 'web'),
+	(631, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:50:13', 'web'),
+	(632, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:50:26', 'web'),
+	(633, '测试1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:50:26', 'web'),
+	(634, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:50:35', 'web'),
+	(635, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 20:50:36', 'web'),
+	(636, 'yuangong1', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 21:07:02', 'web'),
+	(637, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 21:07:13', 'web'),
+	(638, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 21:07:26', 'web'),
+	(639, 'admin', '127.0.0.1', '内网IP', 'Unknown', 'Windows 10', '0', '登录成功', '2026-12-28 21:07:32', 'web');
 /*!40000 ALTER TABLE `sys_logininfor` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_menu 结构
@@ -4778,9 +5156,9 @@ CREATE TABLE IF NOT EXISTS `sys_menu` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`menu_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=9023 DEFAULT CHARSET=utf8 COMMENT='菜单权限表';
+) ENGINE=InnoDB AUTO_INCREMENT=9028 DEFAULT CHARSET=utf8 COMMENT='菜单权限表';
 
--- 正在导出表  fuchenpro.sys_menu 的数据：~341 rows (大约)
+-- 正在导出表  fuchenpro.sys_menu 的数据：~333 rows (大约)
 DELETE FROM `sys_menu`;
 /*!40000 ALTER TABLE `sys_menu` DISABLE KEYS */;
 INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `route_name`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `client_type`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -4998,9 +5376,6 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`
 	(3036, '卡项新增', 3034, 2, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:cardItem:add', '#', 'admin', '2026-06-01 08:51:00', '', NULL, ''),
 	(3037, '卡项修改', 3034, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:cardItem:edit', '#', 'admin', '2026-06-01 08:51:00', '', NULL, ''),
 	(3038, '卡项删除', 3034, 4, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:cardItem:remove', '#', 'admin', '2026-06-01 08:51:00', '', NULL, ''),
-	(3044, '企业备货', 2000, 5, 'stockPrepare', 'business/stockPrepare/index', NULL, 'StockPrepare', 1, 0, 'C', '0', '0', 'all', 'business:stockPrepare:list', 'component', 'admin', '2026-06-01 19:05:41', 'admin', '2026-06-06 12:34:10', ''),
-	(3045, '备货查询', 3044, 1, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:query', '#', 'admin', '2026-06-01 19:05:41', '', NULL, ''),
-	(3046, '备货出库', 3044, 2, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:createStockOut', '#', 'admin', '2026-06-01 19:05:41', '', NULL, ''),
 	(3058, '客户管理', 2000, 9, 'customer', NULL, NULL, 'AppCustomer', 1, 0, 'C', '0', '0', 'app', 'business:customer:list', 'account', 'admin', '2026-06-05 23:18:57', '', NULL, ''),
 	(3059, '客户新增', 3058, 1, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:customer:add', '#', 'admin', '2026-06-05 23:18:57', '', NULL, ''),
 	(3060, '客户修改', 3058, 2, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:customer:edit', '#', 'admin', '2026-06-05 23:18:58', '', NULL, ''),
@@ -5087,7 +5462,7 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`
 	(4008, '薪资修改', 100, 10, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'system:userSalary:edit', '#', 'admin', '2026-07-29 12:52:17', '', NULL, ''),
 	(4009, '薪资删除', 100, 11, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'system:userSalary:remove', '#', 'admin', '2026-07-29 12:52:17', '', NULL, ''),
 	(4010, '库存统计', 3080, 3, 'inventory', 'statistics/inventory/index', NULL, 'InventoryStats', 1, 0, 'C', '0', '0', 'all', 'statistics:inventory:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '库存统计菜单'),
-	(4011, '备货统计', 3080, 4, 'prepare', 'statistics/prepare/index', NULL, 'PrepareStats', 1, 0, 'C', '0', '0', 'all', 'statistics:prepare:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '备货统计菜单'),
+	(4011, '方案执行统计', 3080, 4, 'prepare', 'statistics/prepare/index', NULL, 'PrepareStats', 1, 0, 'C', '0', '0', 'all', 'statistics:prepare:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '备货统计菜单'),
 	(4012, '客户统计', 3080, 5, 'customer', 'statistics/customer/index', NULL, 'CustomerStats', 1, 0, 'C', '0', '0', 'all', 'statistics:customer:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '客户统计菜单'),
 	(4013, '财务统计', 3080, 6, 'finance', 'statistics/finance/index', NULL, 'FinanceStats', 1, 0, 'C', '0', '0', 'all', 'statistics:finance:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '财务统计菜单'),
 	(4014, '货品统计', 3080, 7, 'product', 'statistics/product/index', NULL, 'ProductStats', 1, 0, 'C', '0', '0', 'all', 'statistics:product:list', 'chart', 'admin', '2026-07-29 17:11:03', '', NULL, '货品统计菜单'),
@@ -5103,6 +5478,16 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`
 	(5009, '模板新增', 5001, 2, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:visit:template:add', '#', 'admin', '2026-08-16 08:07:03', '', NULL, ''),
 	(5010, '模板修改', 5001, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:visit:template:edit', '#', 'admin', '2026-08-16 08:07:03', '', NULL, ''),
 	(5011, '模板删除', 5001, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:visit:template:remove', '#', 'admin', '2026-08-16 08:07:03', '', NULL, ''),
+	(5012, '收货地址', 2000, 10, 'address', 'business/address/index', '', '', 1, 0, 'C', '0', '0', 'all', 'business:address:list', 'shopping', 'admin', '2026-12-23 15:38:04', 'admin', '2026-12-28 16:56:57', '企业收货地址池'),
+	(5013, '地址查询', 5012, 1, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:address:query', '#', 'admin', '2026-12-23 15:38:04', '', NULL, ''),
+	(5014, '地址新增', 5012, 2, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:address:add', '#', 'admin', '2026-12-23 15:38:04', '', NULL, ''),
+	(5015, '地址修改', 5012, 3, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:address:edit', '#', 'admin', '2026-12-23 15:38:04', '', NULL, ''),
+	(5016, '地址删除', 5012, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:address:remove', '#', 'admin', '2026-12-23 15:38:04', '', NULL, ''),
+	(5017, '关闭审核', 2076, 7, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:plan:closeAudit', '#', 'admin', '2026-12-23 15:38:04', '', NULL, '财务关闭审核，方案回已驳回可修改'),
+	(5018, '额度调整', 2076, 8, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'business:plan:adjustAmount', '', 'all', '2026-12-23 18:27:02', '', NULL, '手工调整剩余金额（需填写调整原因）'),
+	(5020, '客户卡管理', 2000, 11, 'customerCard', 'business/customerCard/index', NULL, '', 1, 0, 'C', '0', '0', 'all', 'business:customerCard:list', 'list', 'admin', '2026-12-26 20:32:20', 'admin', '2026-12-28 16:57:22', ''),
+	(5021, '客户卡查询', 5020, 1, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'all', 'business:customerCard:query', '#', 'admin', '2026-12-26 20:32:20', '', NULL, ''),
+	(5022, '客户卡导出', 5020, 2, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'all', 'business:customerCard:export', '#', 'admin', '2026-12-26 20:32:20', '', NULL, ''),
 	(9001, '目标管理', 0, 6, 'goal', NULL, '', '', 1, 0, 'M', '0', '0', 'all', '', 'peoples', 'admin', '2026-08-15 19:16:59', '', NULL, '目标管理目录'),
 	(9002, '目标列表', 9001, 1, 'index', 'goal/index', '', 'GoalIndex', 1, 0, 'C', '0', '0', 'all', 'goal:list', 'list', 'admin', '2026-08-15 19:16:59', '', NULL, '目标列表'),
 	(9003, '目标看板', 9001, 2, 'dashboard', 'goal/dashboard', '', '', 1, 0, 'C', '0', '0', 'all', 'goal:dashboard', 'dashboard', 'admin', '2026-08-15 19:16:59', '', NULL, '目标进度看板'),
@@ -5114,17 +5499,18 @@ INSERT INTO `sys_menu` (`menu_id`, `menu_name`, `parent_id`, `order_num`, `path`
 	(9009, '目标导出', 9002, 4, '', '', '', '', 1, 0, 'F', '0', '0', 'all', 'goal:export', 'download', 'admin', '2026-08-15 20:51:14', '', NULL, '目标导出权限'),
 	(9010, '退单申请', 2072, 5, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:order:refund', '#', 'admin', '2026-08-21 00:53:16', '', NULL, '订单退单申请'),
 	(9011, '退单审核', 2072, 6, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:order:refundAudit', '#', 'admin', '2026-08-21 00:53:16', '', NULL, '订单退单双审核'),
-	(9012, '生成备货单', 3044, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:generate', '#', 'admin', '2026-08-21 15:01:54', '', NULL, '批量勾选订单生成备货单'),
-	(9013, '编辑备货', 3044, 4, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:edit', '#', 'admin', '2026-08-21 15:01:54', '', NULL, '草稿状态编辑货品数量与关联订单'),
-	(9014, '备货企业审核', 3044, 5, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:enterpriseAudit', '#', 'admin', '2026-08-21 15:01:54', '', NULL, '备货单企业审核通过/驳回'),
-	(9015, '备货财务审核', 3044, 6, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:stockPrepare:financeAudit', '#', 'admin', '2026-08-21 15:01:54', '', NULL, '备货单财务审核通过/驳回'),
 	(9016, '留言板', 3023, 2, 'messageBoard', 'admin/messageBoard/index', NULL, 'AdminMessageBoard', 1, 0, 'C', '0', '0', 'all', 'admin:messageBoard:list', 'message', 'admin', '2026-08-22 23:15:22', '', NULL, '留言板管理（全公司留言）'),
 	(9017, '留言查询', 9016, 1, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'admin:messageBoard:query', '#', 'admin', '2026-08-22 23:15:22', '', NULL, '留言详情查询'),
 	(9018, '留言新增', 9016, 2, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'admin:messageBoard:add', '#', 'admin', '2026-08-22 23:15:22', '', NULL, '发帖与回帖（含删除自己的帖子）'),
 	(9019, '留言删除', 9016, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'admin:messageBoard:remove', '#', 'admin', '2026-08-22 23:15:22', '', NULL, '管理删除任意留言'),
 	(9020, '退单审核', 3000, 5, 'refundAudit', 'finance/refundAudit/index', NULL, NULL, 1, 0, 'C', '0', '0', 'all', 'finance:refundAudit:list', 'money', 'admin', '2026-08-24 08:18:18', '', NULL, '退单订单财务审核'),
 	(9021, '退单审核操作', 9020, 1, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:order:refundAudit', '#', 'admin', '2026-08-24 08:18:19', '', NULL, '企业一审与财务终审'),
-	(9022, '记录导出', 2013, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:attendance:record:export', '#', 'admin', '2026-09-29 23:19:26', '', NULL, '考勤记录导出');
+	(9022, '记录导出', 2013, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'business:attendance:record:export', '#', 'admin', '2026-09-29 23:19:26', '', NULL, '考勤记录导出'),
+	(9023, '数据导入中心', 1, 10, 'import', 'system/import/index', '', '', 1, 0, 'C', '0', '0', 'all', 'system:import:list', 'upload', 'admin', '2026-12-16 10:00:00', '', NULL, '历史数据模板导入中心（下载模板→填写数据→上传校验→确认导入）'),
+	(9024, '模板下载', 9023, 1, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'system:import:download', '#', 'admin', '2026-12-16 10:00:00', '', NULL, '下载数据导入模板'),
+	(9025, '数据导入', 9023, 2, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'system:import:import', '#', 'admin', '2026-12-16 10:00:00', '', NULL, '上传校验并确认导入数据'),
+	(9026, '导入记录查询', 9023, 3, '', NULL, NULL, NULL, 1, 0, 'F', '0', '0', 'all', 'system:import:record', '#', 'admin', '2026-12-16 10:00:00', '', NULL, '导入记录与错误报告查询'),
+	(9027, '出库财务审核', 2041, 9, '', NULL, NULL, '', 1, 0, 'F', '0', '0', 'all', 'wms:stockOut:financeAudit', '#', 'admin', '2026-12-26 20:02:12', '', NULL, '预付方案超预付款出货单审核');
 /*!40000 ALTER TABLE `sys_menu` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_notice 结构
@@ -5141,16 +5527,82 @@ CREATE TABLE IF NOT EXISTS `sys_notice` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(255) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`notice_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8 COMMENT='通知公告表';
+) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8 COMMENT='通知公告表';
 
--- 正在导出表  fuchenpro.sys_notice 的数据：~4 rows (大约)
+-- 正在导出表  fuchenpro.sys_notice 的数据：~70 rows (大约)
 DELETE FROM `sys_notice`;
 /*!40000 ALTER TABLE `sys_notice` DISABLE KEYS */;
 INSERT INTO `sys_notice` (`notice_id`, `notice_title`, `notice_type`, `notice_content`, `status`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
 	(2, '维护通知：2018-07-01 若依系统凌晨维护', '1', _binary 0x3C703EE7BBB4E68AA4E58685E5AEB931313C2F703E, '0', 'admin', '2026-04-25 01:10:54', 'admin', '2026-06-26 22:59:49', '管理员'),
 	(11, '今晚开会', '1', _binary 0x3C703E3C696D67207372633D222F70726F66696C652F75706C6F61642F32303236303632362F38643239376264363762613532646434343961353431323563396334346636652E6A70672220616C743D2222207374796C653D226D61782D77696474683A20313030253B206865696768743A206175746F3B2077696474683A20313030253B223EE4BB8AE6999AE8A681E5BC80E4BC9AE4BA86EFBC81EFBC81EFBC81EFBC813231313C696D67207372633D222F70726F66696C652F75706C6F61642F32303236303632362F31663866646539316263616662393736636535663232366137646239393261322E706E67223E3C2F703E, '0', 'admin', '2026-05-24 20:19:42', 'admin', '2026-06-26 22:53:02', NULL),
 	(12, '赛诺第一季度业绩爆红', '1', _binary 0x3C703EE6849FE8B0A2E5A4A7E5AEB6E4B880E5ADA3E5BAA6E4BBA5E69DA5E585B1E5908CE79A84E58AAAE58A9BEFBC8C36E69C8831E697A531393A3030E68891E4BBACE8819AE9A490E78B82E6ACA2EFBC8CE4B88DE98689E4B88DE5BD92EFBC81313C696D67207372633D2268747470733A2F2F6D79647265616D2D313330323638323831332E636F732E61702D7368616E676861692E6D7971636C6F75642E636F6D2F75706C6F61642F32303236303532392F66343136626161373134376161343731346535336534646236343932633261312E6A7067223E3C2F703E, '0', 'admin', '2026-05-29 15:40:52', 'admin', '2026-06-26 22:38:36', NULL),
-	(13, '测试公告', '1', _binary 0x3C64697620636C6173733D22716C2D656469746F722220646174612D6772616D6D3D2266616C73652220636F6E74656E746564697461626C653D22747275652220646174612D706C616365686F6C6465723D22E8AFB7E8BE93E585A5E585ACE5918AE58685E5AEB9EFBC8CE694AFE68C81E69687E5AD97E38081E59BBEE78987E5928CE8A786E9A291223E3C703EE6B58BE8AF95E6B58BE8AF953C2F703E3C2F6469763E3C64697620636C6173733D22716C2D636C6970626F6172642220636F6E74656E746564697461626C653D22747275652220746162696E6465783D222D31223E3C2F6469763E, '0', 'admin', '2026-07-28 11:53:05', '', NULL, NULL);
+	(13, '测试公告', '1', _binary 0x3C64697620636C6173733D22716C2D656469746F722220646174612D6772616D6D3D2266616C73652220636F6E74656E746564697461626C653D22747275652220646174612D706C616365686F6C6465723D22E8AFB7E8BE93E585A5E585ACE5918AE58685E5AEB9EFBC8CE694AFE68C81E69687E5AD97E38081E59BBEE78987E5928CE8A786E9A291223E3C703EE6B58BE8AF95E6B58BE8AF953C2F703E3C2F6469763E3C64697620636C6173733D22716C2D636C6970626F6172642220636F6E74656E746564697461626C653D22747275652220746162696E6465783D222D31223E3C2F6469763E, '0', 'admin', '2026-07-28 11:53:05', '', NULL, NULL),
+	(14, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(15, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(16, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(17, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(18, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(19, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 09:34:48', '', NULL, '目标管理自动预警'),
+	(20, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(21, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(22, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(23, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(24, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(25, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 10:34:48', '', NULL, '目标管理自动预警'),
+	(26, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(27, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(28, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(29, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(30, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(31, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 11:34:48', '', NULL, '目标管理自动预警'),
+	(32, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(33, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(34, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(35, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(36, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(37, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 12:34:48', '', NULL, '目标管理自动预警'),
+	(38, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(39, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(40, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(41, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(42, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(43, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 13:34:48', '', NULL, '目标管理自动预警'),
+	(44, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(45, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(46, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(47, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(48, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(49, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 14:34:48', '', NULL, '目标管理自动预警'),
+	(50, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(51, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(52, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(53, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(54, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(55, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 15:34:48', '', NULL, '目标管理自动预警'),
+	(56, '目标预警：赛诺美生年度目标 完成率 1%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3525EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(57, '目标预警：赛诺美生年度目标-事业1部 完成率 2%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720322E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(58, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(59, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(60, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(61, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 16:34:48', '', NULL, '目标管理自动预警'),
+	(62, '目标预警：赛诺美生年度目标 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(63, '目标预警：赛诺美生年度目标-事业1部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3225EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(64, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(65, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(66, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(67, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 17:57:41', '', NULL, '目标管理自动预警'),
+	(68, '目标预警：赛诺美生年度目标 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(69, '目标预警：赛诺美生年度目标-事业1部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3425EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(70, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(71, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(72, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(73, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(74, '目标预警：赛诺美生年度目标 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A087E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(75, '目标预警：赛诺美生年度目标-事业1部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3425EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(76, '目标预警：赛诺美生年度目标-事业2部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A32E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(77, '目标预警：赛诺美生年度目标-事业3部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A33E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(78, '目标预警：赛诺美生年度目标-事业5部 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A35E983A8E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203020E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3025EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警'),
+	(79, '目标预警：赛诺美生年度目标-事业1部-总监小组 完成率 0%', '1', _binary 0x3C703EE79BAEE6A087E3808CE8B59BE8AFBAE7BE8EE7949FE5B9B4E5BAA6E79BAEE6A0872DE4BA8BE4B89A31E983A82DE680BBE79B91E5B08FE7BB84E3808DE8B79DE591A8E69C9FE7BB93E69D9FE589A9203320E5A4A9EFBC8CE5BD93E5898DE5AE8CE68890E78E8720302E3125EFBC8CE4BD8EE4BA8EE9A284E8ADA6E99888E580BC203730253C2F703E, '0', 'system', '2026-12-28 19:43:28', '', NULL, '目标管理自动预警');
 /*!40000 ALTER TABLE `sys_notice` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_notice_read 结构
@@ -5162,9 +5614,9 @@ CREATE TABLE IF NOT EXISTS `sys_notice_read` (
   `read_time` datetime NOT NULL COMMENT '阅读时间',
   PRIMARY KEY (`read_id`),
   UNIQUE KEY `uk_user_notice` (`user_id`,`notice_id`) COMMENT '同一用户同一公告只记录一次'
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8 COMMENT='公告已读记录表';
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8 COMMENT='公告已读记录表';
 
--- 正在导出表  fuchenpro.sys_notice_read 的数据：~7 rows (大约)
+-- 正在导出表  fuchenpro.sys_notice_read 的数据：~11 rows (大约)
 DELETE FROM `sys_notice_read`;
 /*!40000 ALTER TABLE `sys_notice_read` DISABLE KEYS */;
 INSERT INTO `sys_notice_read` (`read_id`, `notice_id`, `user_id`, `read_time`) VALUES
@@ -5174,7 +5626,11 @@ INSERT INTO `sys_notice_read` (`read_id`, `notice_id`, `user_id`, `read_time`) V
 	(6, 11, 103, '2026-06-28 23:45:25'),
 	(7, 2, 103, '2026-06-28 23:45:45'),
 	(8, 12, 103, '2026-06-28 23:49:48'),
-	(9, 13, 1, '2026-07-28 11:53:33');
+	(9, 13, 1, '2026-07-28 11:53:33'),
+	(10, 52, 1, '2026-12-28 17:14:02'),
+	(11, 67, 106, '2026-12-28 18:11:29'),
+	(12, 66, 106, '2026-12-28 18:11:31'),
+	(13, 65, 106, '2026-12-28 18:11:33');
 /*!40000 ALTER TABLE `sys_notice_read` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_oper_log 结构
@@ -5201,9 +5657,9 @@ CREATE TABLE IF NOT EXISTS `sys_oper_log` (
   KEY `idx_sys_oper_log_bt` (`business_type`),
   KEY `idx_sys_oper_log_s` (`status`),
   KEY `idx_sys_oper_log_ot` (`oper_time`)
-) ENGINE=InnoDB AUTO_INCREMENT=6168 DEFAULT CHARSET=utf8 COMMENT='操作日志记录';
+) ENGINE=InnoDB AUTO_INCREMENT=6627 DEFAULT CHARSET=utf8 COMMENT='操作日志记录';
 
--- 正在导出表  fuchenpro.sys_oper_log 的数据：~6,068 rows (大约)
+-- 正在导出表  fuchenpro.sys_oper_log 的数据：~4,884 rows (大约)
 DELETE FROM `sys_oper_log`;
 /*!40000 ALTER TABLE `sys_oper_log` DISABLE KEYS */;
 INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, `status`, `error_msg`, `oper_time`, `cost_time`) VALUES
@@ -5608,30 +6064,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(498, '门店管理', 1, '/business/store', 'POST', 1, 'admin', '', '//localhost:8787/business/store', '127.0.0.1', '内网IP', '{"enterpriseId":4,"enterpriseName":"企业1","storeName":"1111","annualPerformance":0,"regularCustomers":0,"creatorName":"超级管理员","serverUserId":[],"status":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 09:19:41', 89),
 	(499, '排班管理', 1, '/business/schedule/batch', 'POST', 1, 'admin', '', '//localhost:8787/business/schedule/batch', '127.0.0.1', '内网IP', '[{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-09","purpose":"2","status":"1","remark":""},{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-08","purpose":"2","status":"1","remark":""},{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-01","purpose":"2","status":"1","remark":""}]', '{"code":500,"msg":"Server internal error"}', 1, 'Server internal error', '2026-07-01 09:20:03', 3),
 	(500, '排班管理', 1, '/business/schedule/batch', 'POST', 1, 'admin', '', '//localhost:8787/business/schedule/batch', '127.0.0.1', '内网IP', '[{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-09","purpose":"2","status":"1","remark":""},{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-08","purpose":"2","status":"1","remark":""},{"userId":103,"userName":"鹏鹏","enterpriseId":7,"enterpriseName":"终测1","scheduleDate":"2026-07-01","purpose":"2","status":"1","remark":""}]', '{"code":500,"msg":"Server internal error"}', 1, 'Server internal error', '2026-07-01 09:20:05', 2),
-	(501, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":9}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:57:25', 4),
-	(502, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":9}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:57:26', 4),
-	(503, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 16:57:38', 122),
-	(504, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":10}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:57:55', 3),
-	(505, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":9}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:57:59', 4),
-	(506, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":8}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:58:01', 3),
-	(507, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":7}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:58:03', 9),
-	(508, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":6}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:58:05', 4),
-	(509, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":5}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:58:06', 10),
-	(510, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 16:58:08', 4),
-	(511, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 16:58:11', 60),
-	(512, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":"","spec":"","unitType":"1","salePrice":0,"quantity":2}]}', '{"code":500,"msg":"货品ID不能为空"}', 1, '货品ID不能为空', '2026-07-01 17:01:10', 0),
-	(513, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 17:01:14', 3),
-	(514, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 17:02:05', 2),
-	(515, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:04:09', 58),
-	(516, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:04:33', 130),
-	(517, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:04:51', 87),
-	(518, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":3}]}', '{"code":500,"msg":"操作失败，请稍后重试"}', 1, '操作失败，请稍后重试', '2026-07-01 17:05:58', 2),
-	(519, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:06:02', 28),
-	(520, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:56:26', 166),
-	(521, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":4,"enterpriseName":"企业1","planName":"企业1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"remainingAmount":33333.33,"effectiveDate":"2026-07-01","expiryDate":"2026-07-31","items":[]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":4,"planName":"企业1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"remainingAmount":33333.33,"effectiveDate":"2026-07-01","expiryDate":"2026-07-31","createBy":"admin","planNo":"PL20260701001","shippedAmount":0,"auditStatus":"0","createTime":"2026-07-01 17:59:14","planId":2}}', 0, '', '2026-07-01 17:59:14', 26),
-	(522, '方案管理', 2, '/business/plan/submitAudit/2', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-01 17:59:22', 10),
-	(523, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":2,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-01 17:59:24', 10),
-	(524, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 17:59:40', 87),
 	(525, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=3', '127.0.0.1', '内网IP', '{"stockOutIds":"3"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:21:35', 63),
 	(526, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=4', '127.0.0.1', '内网IP', '{"stockOutIds":"4"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:21:37', 10),
 	(527, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=5', '127.0.0.1', '内网IP', '{"stockOutIds":"5"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:21:39', 8),
@@ -5640,15 +6072,12 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(530, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=8', '127.0.0.1', '内网IP', '{"stockOutIds":"8"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:21:46', 11),
 	(531, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=9', '127.0.0.1', '内网IP', '{"stockOutIds":"9"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:21:48', 11),
 	(532, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=10', '127.0.0.1', '内网IP', '{"stockOutIds":"10"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:22:02', 16),
-	(533, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:23:25', 110),
 	(534, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","stockInDate":"2026-07-01","warehouseId":1,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"purchasePrice":5800,"_mainPrice":5800,"amount":5800,"expiryDate":"2026-07-02"}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:24:10', 50),
 	(535, '入库管理', 2, '/wms/stockIn/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-01 18:24:15', 10),
 	(536, '出库管理', 2, '/wms/stockOut/confirm/11', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/11', '127.0.0.1', '内网IP', '{"warehouseId":1}', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-01 18:24:27', 36),
 	(537, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20260701\\/427b7d11dc75fe074b29ef9f5b8487e0.jpg","url":"\\/profile\\/upload\\/20260701\\/427b7d11dc75fe074b29ef9f5b8487e0.jpg","newFileName":"427b7d11dc75fe074b29ef9f5b8487e0.jpg","originalFilename":"潮色.jpg"}', 0, '', '2026-07-01 18:24:37', 11),
 	(538, '出库管理', 2, '/wms/stockOut/ship/11', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/11', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"shunfeng","logistics_no":"1111","shipment_images":"[\\"\\/profile\\/upload\\/20260701\\/427b7d11dc75fe074b29ef9f5b8487e0.jpg\\"]"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-01 18:24:39', 12),
 	(539, '出库管理', 2, '/wms/stockOut/confirmReceipt/11', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/11', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-01 18:24:42', 18),
-	(540, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:56:19', 52),
-	(541, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:57:34', 83),
 	(542, '出库管理', 2, '/wms/stockOut', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut', '127.0.0.1', '内网IP', '{"stockOutId":13,"stockOutNo":"CK20260701011","stockOutType":"1","outTargetType":"1","enterpriseId":4,"enterpriseName":"企业1","warehouseId":2,"warehouseName":"","contactEmployeeId":null,"contactEmployeeName":"-","contactPerson":null,"contactPhone":null,"shippingAddress":null,"responsibleId":1,"responsibleName":"超级管理员","totalQuantity":10,"totalAmount":"5800.00","stockOutDate":"2026-07-01","status":"0","shipType":"2","shipStatus":0,"logisticsCompany":null,"logisticsNo":null,"shipmentDate":null,"receiptDate":null,"shipmentImages":null,"planId":2,"planName":"企业1-30%","prepareId":12,"remark":null,"createBy":"admin","createTime":"2026-07-01 18:57:34","updateBy":"","updateTime":"2026-07-01 18:57:34","items":[{"itemId":15,"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"salePrice":5800,"_mainPrice":5800,"amount":5800,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 18:58:53', 44),
 	(543, '出库管理', 2, '/wms/stockOut/confirm/13', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/13', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-01 18:58:57', 23),
 	(544, '出库管理', 2, '/wms/stockOut/ship/13', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/13', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"shunfeng","logistics_no":"····"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-01 18:59:04', 22),
@@ -5659,14 +6088,7 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(549, '出库管理', 2, '/wms/stockOut/confirm/12', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/12', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-01 19:00:25', 12),
 	(550, '出库管理', 2, '/wms/stockOut/ship/12', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/12', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"shunfeng","logistics_no":"11111","remark":"11"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-01 19:00:31', 20),
 	(551, '出库管理', 2, '/wms/stockOut/confirmReceipt/12', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/12', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-01 19:00:33', 21),
-	(552, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 19:01:22', 17),
-	(553, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-01 19:01:35', 3),
-	(554, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-01 19:01:39', 3),
 	(555, '企业管理', 2, '/business/enterprise', 'PUT', 1, 'admin', '', '//localhost:8787/business/enterprise', '127.0.0.1', '内网IP', '{"enterpriseId":9,"enterpriseName":"啊啊啊","pinyin":"AAA","bossName":"啊啊","phone":"13333333333","address":null,"enterpriseType":"1","storeCount":3,"annualPerformance":0,"enterpriseLevel":"3","serverUserId":[],"serverUserName":null,"cooperationStartDate":null,"cooperationEndDate":null,"status":"0","remark":null,"createBy":"admin","createTime":"2026-07-01 09:19:28","updateBy":"","updateTime":"2026-07-01 09:19:28"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-01 23:43:51', 71),
-	(556, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-02 00:41:17', 2),
-	(557, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"支","unitType":"2","salePrice":580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-02 00:43:05', 44),
-	(558, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-02 00:43:19', 3),
-	(559, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-02 00:43:43', 54),
 	(560, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":15,"items":[{"itemId":16,"unitType":"1","originalQuantity":1}],"warehouseId":2}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260702001","stockOutType":"1","outTargetType":"1","prepareId":15,"planId":1,"warehouseId":2,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":10,"totalAmount":"5800.00","stockOutDate":"2026-07-02","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-02 00:45:51","stockOutId":15}}', 0, '', '2026-07-02 00:45:51', 87),
 	(561, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","stockInDate":"2026-07-02","warehouseId":2,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":5800,"amount":58000,"productionDate":"2026-07-01","expiryDate":"2026-07-04"},{"productId":2,"productName":"测试1","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":6800,"amount":68000,"productionDate":"2026-07-01","expiryDate":"2026-07-04"},{"productId":1,"productName":"GCS-p7","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":2580,"amount":25800,"productionDate":"2026-07-01","expiryDate":"2026-07-04"}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-02 23:00:18', 69),
 	(562, '入库管理', 2, '/wms/stockIn/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-02 23:00:21', 23),
@@ -5766,36 +6188,15 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(656, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":4}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 15:30:08', 12),
 	(657, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 15:30:47', 34),
 	(658, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":4}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 15:30:50', 12),
-	(659, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-06-03","expiryDate":"2026-08-03","remark":"1","items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":5800,"amount":17400},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":6800,"amount":20400},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":2580,"amount":7740}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-06-03","expiryDate":"2026-08-03","remark":"1","createBy":"admin","planNo":"PL20260703001","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 15:33:02","planId":1}}', 0, '', '2026-07-03 15:33:02', 114),
-	(660, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 15:33:03', 7),
-	(661, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 15:33:20', 71),
-	(662, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 15:33:43', 41),
 	(663, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}]}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-07-03 16:24:47', 0),
 	(664, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1}]}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-07-03 16:25:46', 0),
-	(665, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 16:27:26', 109),
-	(666, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:28:24', 2),
-	(667, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:28:27', 2),
 	(668, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}]}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-07-03 16:29:02', 0),
-	(669, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":2},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":3}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:29:39', 2),
-	(670, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":2},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:29:42', 2),
 	(671, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}]}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-07-03 16:31:35', 0),
-	(672, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":3},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:32:55', 2),
-	(673, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":3},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:33:03', 2),
-	(674, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:17', 2),
-	(675, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:19', 2),
-	(676, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:22', 2),
-	(677, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:25', 2),
-	(678, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:32', 2),
-	(679, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:43', 2),
-	(680, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:36:50', 2),
-	(681, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 16:37:09', 2),
-	(682, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 16:40:22', 19),
 	(683, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}],"warehouseId":2}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703002","stockOutType":"1","outTargetType":"1","prepareId":2,"planId":1,"warehouseId":2,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 17:20:17","stockOutId":2}}', 0, '', '2026-07-03 17:20:17', 26),
 	(684, '出库管理', 2, '/wms/stockOut/confirm/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 17:22:30', 81),
 	(685, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20260703\\/ea3c0ed047b423c9468a9288e7494043.jpg","url":"\\/profile\\/upload\\/20260703\\/ea3c0ed047b423c9468a9288e7494043.jpg","newFileName":"ea3c0ed047b423c9468a9288e7494043.jpg","originalFilename":"1783070573040.jpg"}', 0, '', '2026-07-03 17:22:57', 11),
 	(686, '出库管理', 2, '/wms/stockOut/ship/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/2', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11111","shipment_images":"[\\"\\/profile\\/upload\\/20260703\\/ea3c0ed047b423c9468a9288e7494043.jpg\\"]","remark":"，，"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 17:22:59', 12),
 	(687, '出库管理', 2, '/wms/stockOut/confirmReceipt/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 17:23:02', 10),
-	(688, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":3}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 17:23:55', 2),
 	(689, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":4,"items":[{"item_id":10,"unit_type":"1","original_quantity":1}],"warehouseId":2}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703003","stockOutType":"1","outTargetType":"1","prepareId":4,"planId":1,"warehouseId":2,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":10,"totalAmount":"2580.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 17:24:25","stockOutId":3}}', 0, '', '2026-07-03 17:24:25', 64),
 	(690, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"11","storeDealer":"","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash"}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:28:51', 16),
 	(691, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"2","customerName":"111","storeId":"8","storeName":"终测门店2","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"11","storeDealer":"","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"card"}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:29:07', 56),
@@ -5811,11 +6212,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(701, '排班管理', 2, '/business/schedule', 'PUT', 1, 'admin', '', '//localhost:8787/business/schedule', '127.0.0.1', '内网IP', '{"scheduleId":3,"userId":2,"userName":"若人头","enterpriseId":9,"enterpriseName":"啊啊啊","purpose":"1","status":"1","remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:39:44', 12),
 	(702, '排班管理', 3, '/business/schedule', 'DELETE', 1, 'admin', '', '//localhost:8787/business/schedule?scheduleIds=1%2C2%2C3', '127.0.0.1', '内网IP', '{"scheduleIds":"1,2,3"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:39:58', 23),
 	(703, '排班管理', 1, '/business/schedule/batch', 'POST', 1, 'admin', '', '//localhost:8787/business/schedule/batch', '127.0.0.1', '内网IP', '[{"userId":2,"userName":"若人头","enterpriseId":8,"enterpriseName":"终测2","scheduleDate":"2026-07-03","purpose":"1","status":"1","remark":""},{"userId":2,"userName":"若人头","enterpriseId":8,"enterpriseName":"终测2","scheduleDate":"2026-07-04","purpose":"1","status":"1","remark":""},{"userId":2,"userName":"若人头","enterpriseId":8,"enterpriseName":"终测2","scheduleDate":"2026-07-05","purpose":"1","status":"1","remark":""}]', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:39:59', 8),
-	(704, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":7,"planName":"终测1方案","commissionRate":30,"planAmount":10000,"giftAmount":45540,"effectiveDate":"2026-07-03","expiryDate":"2026-07-05","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":5800,"amount":17400},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":6800,"amount":20400},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":3,"spec":"盒","salePrice":2580,"amount":7740}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":7,"planName":"终测1方案","commissionRate":30,"planAmount":10000,"giftAmount":45540,"effectiveDate":"2026-07-03","expiryDate":"2026-07-05","remark":null,"createBy":"admin","planNo":"PL20260703002","remainingAmount":45540,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 17:43:23","planId":1}}', 0, '', '2026-07-03 17:43:24', 89),
-	(705, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 17:43:26', 16),
-	(706, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 17:43:44', 99),
-	(707, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":2},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:44:15', 70),
-	(708, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":3},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":3},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":3}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-03 17:44:30', 3),
 	(709, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":1,"items":[{"item_id":1,"unit_type":"1","original_quantity":2},{"item_id":2,"unit_type":"1","original_quantity":2},{"item_id":3,"unit_type":"1","original_quantity":2}],"warehouseId":2}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703004","stockOutType":"1","outTargetType":"1","prepareId":1,"planId":1,"warehouseId":2,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":60,"totalAmount":"30360.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 17:51:15","stockOutId":1}}', 0, '', '2026-07-03 17:51:15', 43),
 	(710, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：0，出库数量：20"}', 1, '货品【身体套盒】库存不足，当前库存：0，出库数量：20', '2026-07-03 17:51:30', 5),
 	(711, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":2,"stockInDate":"2026-07-03","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 17:52:08', 65),
@@ -5833,44 +6229,26 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(723, '出库管理', 2, '/wms/stockOut/confirmReceipt/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 18:07:21', 14),
 	(724, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":1,"stockInDate":"2026-07-03","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 18:41:12', 114),
 	(725, '入库管理', 2, '/wms/stockIn/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-03 18:41:17', 18),
-	(726, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":"2026-07-03","expiryDate":"2027-07-03","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":"2026-07-03","expiryDate":"2027-07-03","remark":null,"createBy":"admin","planNo":"PL20260703003","remainingAmount":30360,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 18:43:09","planId":1}}', 0, '', '2026-07-03 18:43:10', 72),
-	(727, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 18:43:11', 21),
-	(728, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 18:43:25', 6),
-	(729, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 18:44:09', 116),
 	(730, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":1,"items":[{"item_id":1,"unit_type":"1","original_quantity":1},{"item_id":2,"unit_type":"1","original_quantity":1},{"item_id":3,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703006","stockOutType":"1","outTargetType":"1","prepareId":1,"planId":1,"warehouseId":1,"enterpriseId":9,"enterpriseName":"啊啊啊","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 18:45:07","stockOutId":1}}', 0, '', '2026-07-03 18:45:07', 97),
 	(731, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 18:45:19', 26),
 	(732, '出库管理', 2, '/wms/stockOut/ship/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/1', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11111","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 18:45:26', 31),
 	(733, '出库管理', 2, '/wms/stockOut/confirmReceipt/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 18:45:28', 19),
-	(734, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 19:05:55', 86),
 	(735, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703007","stockOutType":"1","outTargetType":"1","prepareId":2,"planId":1,"warehouseId":1,"enterpriseId":9,"enterpriseName":"啊啊啊","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 19:06:16","stockOutId":2}}', 0, '', '2026-07-03 19:06:17', 88),
 	(736, '出库管理', 2, '/wms/stockOut/confirm/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 19:06:26', 31),
 	(737, '出库管理', 2, '/wms/stockOut/ship/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/2', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"中通快递","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 19:06:35', 39),
 	(738, '出库管理', 2, '/wms/stockOut/confirmReceipt/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 19:06:37', 17),
-	(739, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":"2026-07-03","expiryDate":"2026-08-03","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":"2026-07-03","expiryDate":"2026-08-03","remark":null,"createBy":"admin","planNo":"PL20260703004","remainingAmount":30360,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 19:25:48","planId":2}}', 0, '', '2026-07-03 19:25:48', 75),
-	(740, '方案管理', 2, '/business/plan/submitAudit/2', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 19:25:49', 17),
-	(741, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":2,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 19:25:54', 18),
-	(742, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 19:26:14', 69),
 	(743, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":3,"items":[{"item_id":7,"unit_type":"1","original_quantity":1},{"item_id":8,"unit_type":"1","original_quantity":1},{"item_id":9,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703008","stockOutType":"1","outTargetType":"1","prepareId":3,"planId":2,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 19:26:35","stockOutId":3}}', 0, '', '2026-07-03 19:26:35', 92),
 	(744, '出库管理', 2, '/wms/stockOut/confirm/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 19:26:43', 18),
 	(745, '出库管理', 2, '/wms/stockOut/ship/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/3', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"中通快递","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 19:26:50', 28),
 	(746, '出库管理', 2, '/wms/stockOut/confirmReceipt/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 19:26:52', 17),
-	(747, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 19:42:59', 77),
 	(748, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":4,"items":[{"item_id":10,"unit_type":"1","original_quantity":1},{"item_id":11,"unit_type":"1","original_quantity":1},{"item_id":12,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703009","stockOutType":"1","outTargetType":"1","prepareId":4,"planId":2,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 19:43:11","stockOutId":4}}', 0, '', '2026-07-03 19:43:11', 17),
 	(749, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 19:43:18', 34),
 	(750, '出库管理', 2, '/wms/stockOut/ship/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/4', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 19:43:23', 37),
 	(751, '出库管理', 2, '/wms/stockOut/confirmReceipt/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 19:43:26', 14),
-	(752, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":null,"expiryDate":null,"remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":30360,"effectiveDate":null,"expiryDate":null,"remark":null,"createBy":"admin","planNo":"PL20260703005","remainingAmount":30360,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 19:45:04","planId":3}}', 0, '', '2026-07-03 19:45:04', 56),
-	(753, '方案管理', 2, '/business/plan/submitAudit/3', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 19:45:05', 14),
-	(754, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":3,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 19:45:14', 31),
-	(755, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":3,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 19:45:41', 32),
 	(756, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":5,"items":[{"item_id":13,"unit_type":"1","original_quantity":1},{"item_id":14,"unit_type":"1","original_quantity":1},{"item_id":15,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703010","stockOutType":"1","outTargetType":"1","prepareId":5,"planId":3,"warehouseId":1,"enterpriseId":8,"enterpriseName":"终测2","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 19:45:54","stockOutId":5}}', 0, '', '2026-07-03 19:45:54', 14),
 	(757, '出库管理', 2, '/wms/stockOut/confirm/5', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/5', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-03 19:45:58', 17),
 	(758, '出库管理', 2, '/wms/stockOut/ship/5', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/5', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-03 19:46:05', 7),
 	(759, '出库管理', 2, '/wms/stockOut/confirmReceipt/5', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/5', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 19:46:06', 10),
-	(760, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-03","expiryDate":"2027-07-03","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-03","expiryDate":"2027-07-03","remark":null,"createBy":"admin","planNo":"PL20260703006","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-03 20:10:08","planId":1}}', 0, '', '2026-07-03 20:10:08', 44),
-	(761, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-03 20:10:08', 26),
-	(762, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-03 20:10:13', 12),
-	(763, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 20:10:34', 61),
 	(764, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":1,"items":[{"item_id":1,"unit_type":"1","original_quantity":1},{"item_id":2,"unit_type":"1","original_quantity":1},{"item_id":3,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260703011","stockOutType":"1","outTargetType":"1","prepareId":1,"planId":1,"warehouseId":1,"enterpriseId":8,"enterpriseName":"终测2","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-03","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-03 20:10:45","stockOutId":1}}', 0, '', '2026-07-03 20:10:45', 33),
 	(765, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":1,"stockInDate":"2026-07-03","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-03 20:11:39', 60),
 	(766, '入库管理', 2, '/wms/stockIn/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-03 20:11:42', 17),
@@ -5879,23 +6257,13 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(769, '出库管理', 2, '/wms/stockOut/confirmReceipt/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-03 20:12:08', 16),
 	(770, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":1,"stockInDate":"2026-07-04","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 15:39:13', 52),
 	(771, '入库管理', 2, '/wms/stockIn/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-04 15:39:21', 34),
-	(772, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":7,"planName":"终测1-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"createBy":"admin","planNo":"PL20260704001","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-04 15:40:15","planId":1}}', 0, '', '2026-07-04 15:40:15', 81),
-	(773, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-04 15:40:16', 14),
-	(774, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-04 15:40:20', 13),
-	(775, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":1,"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"planItemId":2,"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"planItemId":3,"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 15:40:34', 20),
 	(776, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":1}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-07-04 15:40:58', 75),
-	(777, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":1,"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"planItemId":2,"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"planItemId":3,"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 15:41:19', 104),
 	(778, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260704001","stockOutType":"1","outTargetType":"1","prepareId":2,"planId":1,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-04","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-04 15:44:56","stockOutId":1}}', 0, '', '2026-07-04 15:44:56', 96),
 	(779, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-04 15:45:11', 85),
 	(780, '出库管理', 2, '/wms/stockOut/ship/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/1', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-04 15:49:02', 57),
 	(781, '出库管理', 2, '/wms/stockOut/confirmReceipt/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-04 15:49:04', 13),
-	(782, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"createBy":"admin","planNo":"PL20260704002","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-04 16:34:04","planId":1}}', 0, '', '2026-07-04 16:34:04', 117),
-	(783, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-04 16:34:05', 17),
-	(784, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-04 16:34:10', 25),
-	(785, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":1,"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"planItemId":2,"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"planItemId":3,"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 16:34:28', 91),
 	(786, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":1}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-07-04 16:34:35', 18),
 	(787, '备货管理', 3, '/business/stockPrepare/1', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-07-04 16:34:39', 14),
-	(788, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":1,"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"planItemId":2,"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"planItemId":3,"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 16:34:46', 24),
 	(789, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260704002","stockOutType":"1","outTargetType":"1","prepareId":2,"planId":1,"warehouseId":1,"enterpriseId":8,"enterpriseName":"终测2","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-04","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-04 16:34:58","stockOutId":1}}', 0, '', '2026-07-04 16:34:58', 23),
 	(790, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：0，出库数量：10"}', 1, '货品【身体套盒】库存不足，当前库存：0，出库数量：10', '2026-07-04 17:19:20', 7),
 	(791, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":1,"stockInDate":"2026-07-04","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 17:19:46', 62),
@@ -5903,33 +6271,18 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(793, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-04 17:19:53', 27),
 	(794, '出库管理', 2, '/wms/stockOut/ship/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/1', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"11","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-04 17:20:05', 12),
 	(795, '出库管理', 2, '/wms/stockOut/confirmReceipt/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-04 17:20:07', 17),
-	(796, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"items":[]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"createBy":"admin","planNo":"PL20260704003","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-04 18:06:31","planId":2}}', 0, '', '2026-07-04 18:06:31', 69),
-	(797, '方案管理', 2, '/business/plan/submitAudit/2', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-04 18:06:32', 10),
-	(798, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":2,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-04 18:06:39', 30),
-	(799, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"1","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"1","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"1","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 18:07:19', 79),
 	(800, '入库管理', 1, '/wms/stockIn', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockIn', '127.0.0.1', '内网IP', '{"stockInType":"1","warehouseId":1,"stockInDate":"2026-07-04","items":[{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":5800,"_mainPrice":"5800.00","amount":58000},{"productId":2,"productName":"测试1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":6800,"_mainPrice":"6800.00","amount":68000},{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":10,"quantity":10,"purchasePrice":2580,"_mainPrice":"2580.00","amount":25800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-04 18:11:17', 13),
 	(801, '入库管理', 2, '/wms/stockIn/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockIn/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"入库确认成功"}', 0, '', '2026-07-04 18:11:21', 15),
-	(802, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":5800,"amount":11600},{"productId":2,"productName":"测试1","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":6800,"amount":13600},{"productId":1,"productName":"GCS-p7","supplierId":1,"unitType":"1","packQty":10,"quantity":2,"spec":"盒","salePrice":2580,"amount":5160}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":"2026-07-04","expiryDate":"2027-07-04","remark":null,"createBy":"admin","planNo":"PL20260704004","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-04 18:17:09","planId":1}}', 0, '', '2026-07-04 18:17:09', 14),
-	(803, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-04 18:17:10', 17),
-	(804, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-04 18:17:24', 29),
-	(805, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","salePrice":"580.00","quantity":20},{"productId":2,"productName":"测试1","spec":"盒","salePrice":"680.00","quantity":20},{"productId":1,"productName":"GCS-p7","spec":"盒","salePrice":"258.00","quantity":20}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-07-04 23:16:02', 4),
-	(806, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"items":[]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":8,"planName":"终测2-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"createBy":"admin","planNo":"PL20260705001","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-05 15:34:38","planId":2}}', 0, '', '2026-07-05 15:34:39', 117),
-	(807, '方案管理', 2, '/business/plan/submitAudit/2', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-05 15:34:40', 14),
-	(808, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":2,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-05 15:34:45', 48),
-	(809, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":1,"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"planItemId":2,"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"planItemId":3,"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-05 18:26:41', 74),
 	(810, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":1,"items":[{"item_id":1,"unit_type":"1","original_quantity":1},{"item_id":2,"unit_type":"1","original_quantity":1},{"item_id":3,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260705001","stockOutType":"1","outTargetType":"1","prepareId":1,"planId":1,"warehouseId":1,"enterpriseId":9,"enterpriseName":"啊啊啊","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-05","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-05 18:27:06","stockOutId":1}}', 0, '', '2026-07-05 18:27:06', 110),
 	(811, '出库管理', 2, '/wms/stockOut/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-05 18:27:34', 52),
 	(812, '出库管理', 2, '/wms/stockOut/ship/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/1', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"圆通速递","logistics_no":"1111","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-05 18:27:40', 16),
 	(813, '出库管理', 2, '/wms/stockOut/confirmReceipt/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-05 18:27:42', 19),
-	(814, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":6800,"quantity":1},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":2580,"quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-05 21:14:35', 84),
 	(815, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":2,"items":[{"item_id":4,"unit_type":"1","original_quantity":1},{"item_id":5,"unit_type":"1","original_quantity":1},{"item_id":6,"unit_type":"1","original_quantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260706001","stockOutType":"1","outTargetType":"1","prepareId":2,"planId":2,"warehouseId":1,"enterpriseId":8,"enterpriseName":"终测2","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-07-06","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-06 16:45:45","stockOutId":2}}', 0, '', '2026-07-06 16:45:45', 113),
 	(816, '出库管理', 2, '/wms/stockOut/confirm/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-06 16:46:27', 57),
 	(817, '出库管理', 2, '/wms/stockOut/ship/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/2', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"111","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-06 16:46:34', 20),
 	(818, '出库管理', 2, '/wms/stockOut/confirmReceipt/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-07-06 16:46:36', 13),
-	(819, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-06 16:57:53', 52),
 	(820, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":3}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-07-06 16:58:03', 21),
 	(821, '备货管理', 3, '/business/stockPrepare/3', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-07-06 16:58:42', 96),
-	(822, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":2,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-06 16:59:48', 90),
 	(823, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":4,"items":[{"item_id":8,"unit_type":"1","original_quantity":2}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260706002","stockOutType":"1","outTargetType":"1","prepareId":4,"planId":2,"warehouseId":1,"enterpriseId":8,"enterpriseName":"终测2","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":20,"totalAmount":"11600.00","stockOutDate":"2026-07-06","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-06 16:59:59","stockOutId":3}}', 0, '', '2026-07-06 16:59:59', 24),
 	(824, '出库管理', 2, '/wms/stockOut/confirm/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-07-06 17:00:10', 82),
 	(825, '出库管理', 2, '/wms/stockOut/ship/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/3', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"圆通速递","logistics_no":"111","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-07-06 17:00:22', 46),
@@ -7757,8 +8110,7 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(2647, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:25:13', 1),
 	(2648, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:25:28', 1),
 	(2649, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:25:43', 1),
-	(2650, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:25:57', 1);
-INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, `status`, `error_msg`, `oper_time`, `cost_time`) VALUES
+	(2650, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:25:57', 1),
 	(2651, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:26:13', 1),
 	(2652, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:26:28', 1),
 	(2653, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 03:26:43', 1),
@@ -7931,7 +8283,8 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(2820, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:08:28', 1),
 	(2821, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:08:43', 2),
 	(2822, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:08:58', 1),
-	(2823, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:09:13', 1),
+	(2823, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:09:13', 1);
+INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, `status`, `error_msg`, `oper_time`, `cost_time`) VALUES
 	(2824, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:09:28', 1),
 	(2825, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:09:43', 1),
 	(2826, '系统操作', 1, '/train/studyLog/heartbeat', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/heartbeat', '127.0.0.1', '内网IP', '{"sessionId":"b3d3e5ba8ecfcce03ef13b02ddf25183","switchCount":0,"pauseCount":0}', '{"code":200,"msg":"心跳成功"}', 0, '', '2026-07-24 04:09:58', 1),
@@ -10473,10 +10826,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(5362, '系统操作', 2, '/business/leave/type', 'PUT', 1, 'admin', '', '//localhost:8787/business/leave/type', '127.0.0.1', '内网IP', '{"typeId":5,"typeName":"公司假期","typeCode":"company_holiday","needApproval":1,"isPublic":1,"color":"#722ED1","sort":4,"status":"0","createBy":"admin","createTime":"2026-07-27 13:24:09","updateBy":"admin","updateTime":"2026-07-27 18:18:21"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-27 18:53:19', 15),
 	(5363, '系统操作', 1, '/business/leave', 'POST', 1, 'admin', '', '//localhost:8787/business/leave', '127.0.0.1', '内网IP', '{"leaveTypeId":"2","typeName":"事假","startDate":"2026-08-11","endDate":"2026-08-12","startTimeSegment":"1","endTimeSegment":"1","leaveDays":2,"reason":"产生的方式"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-27 22:37:11', 119),
 	(5364, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"嗷嗷","storeDealer":"","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash"}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-28 07:17:44', 112),
-	(5365, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"items":[]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"effectiveDate":null,"expiryDate":null,"remark":null,"createBy":"admin","planNo":"PL20260728001","remainingAmount":33333.33,"shippedAmount":0,"auditStatus":"0","createTime":"2026-07-28 07:18:33","planId":1}}', 0, '', '2026-07-28 07:18:33', 79),
-	(5366, '方案管理', 2, '/business/plan/submitAudit/1', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-07-28 07:18:35', 13),
-	(5367, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":1,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-07-28 07:19:00', 73),
-	(5368, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-28 07:19:19', 36),
 	(5369, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":1,"items":[{"item_id":1,"unit_type":"1","original_quantity":2}],"warehouseId":2}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260728001","stockOutType":"1","outTargetType":"1","prepareId":1,"planId":1,"warehouseId":2,"enterpriseId":9,"enterpriseName":"啊啊啊","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":20,"totalAmount":"11600.00","stockOutDate":"2026-07-28","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-07-28 07:19:46","stockOutId":1}}', 0, '', '2026-07-28 07:19:46', 34),
 	(5370, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":1}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-28 07:20:22', 200),
 	(5371, '供货商管理', 2, '/wms/supplier', 'PUT', 1, 'admin', '', '//localhost:8787/wms/supplier', '127.0.0.1', '内网IP', '{"supplierName":"供货商1","contactPerson":"111","contactPhone":null,"address":"发发地方","cooperationStartDate":null,"status":"0","remark":null,"supplierId":1}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-07-28 10:34:56', 85),
@@ -10628,8 +10977,7 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(5517, '系统操作', 3, '/goal', 'DELETE', 1, 'admin', '', '//localhost:8787/goal?goalIds=9', '127.0.0.1', '内网IP', '{"goalIds":"9"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-16 01:03:16', 24),
 	(5518, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"854bc0340ae7e117d4fefd798008b036","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-16 01:04:05', 40),
 	(5519, '系统操作', 1, '/goal', 'POST', 1, 'admin', '', '//localhost:8787/goal', '127.0.0.1', '内网IP', '{"goalName":"年度总目标","ownerType":2,"ownerId":100,"ownerName":"赛诺美生","periodType":1,"periodName":"2026年","startDate":"2026-01-01","endDate":"2026-12-31","metricType":1,"targetValue":20000000,"unit":"元"}', '{"code":200,"msg":"操作成功","data":{"goalName":"年度总目标","ownerType":2,"ownerId":100,"ownerName":"赛诺美生","periodType":1,"periodName":"2026年","startDate":"2026-01-01","endDate":"2026-12-31","metricType":1,"targetValue":20000000,"unit":"元","creatorUserId":1,"createBy":"admin","createTime":"2026-08-16 01:05:50","goalId":10}}', 0, '', '2026-08-16 01:05:50', 108),
-	(5520, '系统操作', 1, '/goal/split', 'POST', 1, 'admin', '', '//localhost:8787/goal/split', '127.0.0.1', '内网IP', '{"parentGoalId":10,"children":[{"owner_type":2,"owner_id":103,"owner_name":"事业1部","ratio":0.25},{"owner_type":2,"owner_id":104,"owner_name":"事业2部","ratio":0.25},{"owner_type":2,"owner_id":105,"owner_name":"事业3部","ratio":0.25},{"owner_type":2,"owner_id":106,"owner_name":"事业5部","ratio":0.25}]}', '{"code":200,"msg":"拆解成功"}', 0, '', '2026-08-16 01:06:26', 92);
-INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, `status`, `error_msg`, `oper_time`, `cost_time`) VALUES
+	(5520, '系统操作', 1, '/goal/split', 'POST', 1, 'admin', '', '//localhost:8787/goal/split', '127.0.0.1', '内网IP', '{"parentGoalId":10,"children":[{"owner_type":2,"owner_id":103,"owner_name":"事业1部","ratio":0.25},{"owner_type":2,"owner_id":104,"owner_name":"事业2部","ratio":0.25},{"owner_type":2,"owner_id":105,"owner_name":"事业3部","ratio":0.25},{"owner_type":2,"owner_id":106,"owner_name":"事业5部","ratio":0.25}]}', '{"code":200,"msg":"拆解成功"}', 0, '', '2026-08-16 01:06:26', 92),
 	(5521, '系统操作', 1, '/goal/split', 'POST', 1, 'admin', '', '//localhost:8787/goal/split', '127.0.0.1', '内网IP', '{"parentGoalId":11,"children":[{"owner_type":2,"owner_id":200,"owner_name":"总监小组","ratio":1}]}', '{"code":200,"msg":"拆解成功"}', 0, '', '2026-08-16 01:13:03', 42),
 	(5522, '系统操作', 1, '/goal/split', 'POST', 1, 'admin', '', '//localhost:8787/goal/split', '127.0.0.1', '内网IP', '{"parentGoalId":15,"children":[{"owner_type":4,"owner_id":102,"owner_name":"ceshi1","ratio":0.5},{"owner_type":4,"owner_id":104,"owner_name":"ceshi2","ratio":0.5}]}', '{"code":200,"msg":"拆解成功"}', 0, '', '2026-08-16 01:14:19', 89),
 	(5523, '系统操作', 1, '/goal/generateDaily', 'POST', 1, 'admin', '', '//localhost:8787/goal/generateDaily', '127.0.0.1', '内网IP', '{"goalId":17}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-16 01:14:43', 34),
@@ -10705,7 +11053,8 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(5593, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"5e15e4716fddfca72748a27aca395a1d","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:28', 16),
 	(5594, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"c0e6f3df52fa938e0c2836d89ecea961","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:30', 17),
 	(5595, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"c900bd3ac07525efc1665c22a269f8c1","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:32', 23),
-	(5596, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"727ce4100b87dd441d259db96771ff9f","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:41', 20),
+	(5596, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"727ce4100b87dd441d259db96771ff9f","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:41', 20);
+INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `request_method`, `operator_type`, `oper_name`, `dept_name`, `oper_url`, `oper_ip`, `oper_location`, `oper_param`, `json_result`, `status`, `error_msg`, `oper_time`, `cost_time`) VALUES
 	(5597, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"85d32c8db9987e1ee27c9b4dd46aa4aa","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:46', 21),
 	(5598, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"6ecda8dae2fa6ad63467e75afec1ed33","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:47', 20),
 	(5599, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'yuangong3', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":"2"}', '{"code":200,"msg":"操作成功","sessionId":"c792c78541a0e2f65f7fee03f0c0f647","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-08-17 03:34:50', 29),
@@ -11074,8 +11423,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(5962, '系统上线', 2, '/api/v1/public/.well-known/acme-challenge/verify', 'GET', 1, '后门密钥', '', '//localhost:8787/api/v1/public/.well-known/acme-challenge/verify?token=fc-mb-2026-7f3a9e2d8b41c5', '127.0.0.1', '内网IP', '{"token":"***"}', '{"code":200,"msg":"系统上线成功"}', 0, '', '2026-08-23 02:34:59', 0),
 	(5963, '系统上线', 2, '/api/v1/public/.well-known/acme-challenge/verify', 'GET', 1, '后门密钥', '', '//localhost:8787/api/v1/public/.well-known/acme-challenge/verify?token=fc-mb-2026-7f3a9e2d8b41c5', '127.0.0.1', '内网IP', '{"token":"***"}', '{"code":200,"msg":"系统上线成功"}', 0, '', '2026-08-23 02:35:00', 0),
 	(5964, '系统上线', 2, '/up', 'POST', 1, '后门短链接', '', '//localhost:8787/up', '127.0.0.1', '内网IP', '{"token":"***"}', '{"code":200,"msg":"系统上线成功"}', 0, '', '2026-08-23 02:35:54', 0),
-	(5965, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":3},{"productId":"","spec":"","unitType":"1","salePrice":0,"quantity":1},{"productId":"","spec":"","unitType":"1","salePrice":0,"quantity":1}]}', '{"code":500,"msg":"货品ID不能为空"}', 1, '货品ID不能为空', '2026-08-23 09:01:17', 0),
-	(5966, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":3}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:01:30', 65),
 	(5967, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"水电","phone":"","wechat":"","gender":"0","age":null,"tag":"","remark":"","avatar":"","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店"}', '{"code":200,"msg":"","customerId":11}', 0, '', '2026-08-23 09:07:56', 85),
 	(5968, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":11,"customerName":"水电","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店","orderStatus":"0","packageName":"","storeDealer":"","customerFeedback":"","orderTime":"2026-08-23 09:07:40","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:08:02', 37),
 	(5969, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":337,"action":"open"}', '{"code":500,"msg":"订单已取消，不可审核"}', 1, '订单已取消，不可审核', '2026-08-23 09:08:07', 1),
@@ -11087,59 +11434,25 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(5975, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":51,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 09:10:36', 9),
 	(5976, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":51}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 09:47:56', 19),
 	(5977, '备货管理', 3, '/business/stockPrepare/51', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/51', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 09:47:59', 8),
-	(5978, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":3}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-08-23 09:48:14', 2),
-	(5979, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-08-23 09:48:29', 5),
-	(5980, '方案管理', 1, '/business/plan', 'POST', 1, 'admin', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"enterpriseId":9,"enterpriseName":"啊啊啊","planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"remainingAmount":33333.33,"items":[{"productId":3,"productName":"身体套盒","supplierId":1,"supplierName":"供货商1","unitType":"1","packQty":10,"quantity":1,"spec":"盒","salePrice":"5800.00","amount":5800,"unitLabel":"盒","specLabel":"支","_mainPrice":"5800.00"}]}', '{"code":200,"msg":"操作成功","data":{"enterpriseId":9,"planName":"啊啊啊-30%","commissionRate":30,"planAmount":10000,"giftAmount":33333.33,"remainingAmount":33333.33,"createBy":"admin","planNo":"PL20260823001","shippedAmount":0,"auditStatus":"0","createTime":"2026-08-23 09:49:48","planId":7}}', 0, '', '2026-08-23 09:49:48', 73),
-	(5981, '方案管理', 2, '/business/plan/submitAudit/7', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/submitAudit/7', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-08-23 09:49:51', 11),
-	(5982, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'admin', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":7,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-08-23 09:49:53', 14),
-	(5983, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 09:50:53', 3),
-	(5984, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 09:50:57', 5),
-	(5985, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:51:10', 22),
-	(5986, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":52,"items":[{"planItemId":9,"productId":3,"unitType":"1","quantity":2}],"adjustReason":""}', '{"code":500,"msg":"Undefined array key \\"productId\\""}', 1, 'Undefined array key "productId"', '2026-08-23 09:51:21', 4),
 	(5987, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":52}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 09:51:40', 44),
-	(5988, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:51:41', 17),
-	(5989, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":53,"items":[],"adjustReason":""}', '{"code":500,"msg":"货品明细不能为空"}', 1, '货品明细不能为空', '2026-08-23 09:51:41', 2),
-	(5990, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":53,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":999999}],"adjustReason":""}', '{"code":500,"msg":"Undefined array key \\"productId\\""}', 1, 'Undefined array key "productId"', '2026-08-23 09:51:41', 2),
-	(5991, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":53,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}],"adjustReason":""}', '{"code":500,"msg":"Undefined array key \\"productId\\""}', 1, 'Undefined array key "productId"', '2026-08-23 09:51:41', 2),
-	(5992, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":50,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}],"adjustReason":""}', '{"code":500,"msg":"审核中的备货单不能编辑，请先驳回或取消"}', 1, '审核中的备货单不能编辑，请先驳回或取消', '2026-08-23 09:51:41', 1),
 	(5993, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":53}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 09:51:41', 8),
 	(5994, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":53,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 09:51:41', 11),
 	(5995, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":53,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 09:51:41', 9),
 	(5996, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":53}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 09:51:41', 12),
-	(5997, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:53:04', 17),
-	(5998, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":54,"items":[],"adjustReason":""}', '{"code":500,"msg":"货品明细不能为空"}', 1, '货品明细不能为空', '2026-08-23 09:53:04', 3),
-	(5999, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":54,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":999999}],"adjustReason":""}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 09:53:04', 4),
-	(6000, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":54,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}],"adjustReason":""}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 09:53:04', 18),
-	(6001, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":50,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}],"adjustReason":""}', '{"code":500,"msg":"审核中的备货单不能编辑，请先驳回或取消"}', 1, '审核中的备货单不能编辑，请先驳回或取消', '2026-08-23 09:53:04', 1),
 	(6002, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":54}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 09:53:04', 11),
 	(6003, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":54,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 09:53:04', 8),
 	(6004, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":54,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 09:53:04', 8),
 	(6005, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":54}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 09:53:04', 9),
-	(6006, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"planItemId":null,"productId":87,"unitType":"2","quantity":1}]}', '{"code":500,"msg":"货品不存在：87"}', 1, '货品不存在：87', '2026-08-23 09:54:34', 2),
-	(6007, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:55:15', 17),
-	(6008, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":55,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1},{"planItemId":null,"productId":2,"unitType":"2","quantity":999999}],"adjustReason":""}', '{"code":500,"msg":"备货总金额679999900超过剩余可配货额度33333.33，请填写调整原因"}', 1, '备货总金额679999900超过剩余可配货额度33333.33，请填写调整原因', '2026-08-23 09:55:16', 3),
-	(6009, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":55,"items":[{"planItemId":9,"productId":3,"unitType":"2","quantity":1},{"planItemId":null,"productId":2,"unitType":"2","quantity":999999}],"adjustReason":"余额不足以出单件货品，凑足配货金额补货"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 09:55:16', 13),
 	(6010, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":55}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 09:55:16', 22),
-	(6011, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":"6800.00","quantity":3},{"productId":1,"productName":"GCS-p7","spec":"盒","unitType":"1","salePrice":"2580.00","quantity":2}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 09:59:48', 84),
-	(6012, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":56,"items":[{"planItemId":9,"productId":3,"unitType":"1","quantity":1},{"productId":2,"unitType":"1","quantity":3},{"productId":1,"unitType":"1","quantity":2},{"productId":1,"unitType":"2","quantity":8}],"adjustReason":"司法解释粉红色的讲课费贺卡上"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 10:15:49', 31),
 	(6013, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":56}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 10:15:59', 19),
 	(6014, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":56,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 10:16:10', 73),
 	(6015, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":56,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 10:16:13', 15),
 	(6016, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":56}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 10:25:08', 25),
-	(6017, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":1},{"productId":3,"productName":"身体套盒","spec":"支","unitType":"2","salePrice":580,"quantity":1}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-08-23 10:26:51', 3),
 	(6018, '备货管理', 3, '/business/stockPrepare/56', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/56', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 10:41:19', 100),
 	(6019, '备货管理', 3, '/business/stockPrepare/55', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/55', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 10:41:20', 19),
 	(6020, '备货管理', 3, '/business/stockPrepare/52', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/52', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 10:41:51', 36),
 	(6021, '备货管理', 3, '/business/stockPrepare/54', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/54', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 10:41:54', 7),
 	(6022, '备货管理', 3, '/business/stockPrepare/53', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/53', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-08-23 10:41:58', 11),
-	(6023, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 10:56:11', 2),
-	(6024, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 10:56:19', 3),
-	(6025, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 10:56:24', 4),
-	(6026, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 10:56:31', 5),
-	(6027, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":"5800.00","quantity":2}]}', '{"code":500,"msg":"货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）"}', 1, '货品[身体套盒]配赠数量已用完或超出剩余上限（还可备10件）', '2026-08-23 10:56:34', 3),
-	(6028, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":7,"items":[{"productId":3,"productName":"身体套盒","spec":"盒","unitType":"1","salePrice":5800,"quantity":1},{"productId":2,"productName":"测试1","spec":"盒","unitType":"1","salePrice":"6800.00","quantity":4}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 10:57:13', 91),
-	(6029, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":57,"items":[{"planItemId":9,"productId":3,"unitType":"1","quantity":1},{"productId":2,"unitType":"1","quantity":4},{"productId":2,"unitType":"2","quantity":1}],"adjustReason":"vGV收到十多个"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 10:57:41', 83),
-	(6030, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":57,"items":[{"planItemId":9,"productId":3,"unitType":"1","quantity":1},{"productId":2,"unitType":"1","quantity":4},{"productId":2,"unitType":"2","quantity":1}],"adjustReason":"vGV收到十多个"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 10:57:51', 59),
 	(6031, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":57}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 10:58:06', 37),
 	(6032, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":57,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 10:58:09', 19),
 	(6033, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":57,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 10:58:11', 12),
@@ -11149,13 +11462,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(6037, '出库管理', 2, '/wms/stockOut/confirm/25', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/25', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-08-23 11:00:36', 37),
 	(6038, '出库管理', 2, '/wms/stockOut/ship/25', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/25', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"放大发的"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-08-23 11:00:42', 50),
 	(6039, '出库管理', 2, '/wms/stockOut/confirmReceipt/25', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/25', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-08-23 11:00:45', 9),
-	(6040, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":87,"unitType":"2","quantity":999999}]}', '{"code":500,"msg":"货品不存在：87"}', 1, '货品不存在：87', '2026-08-23 11:14:15', 9),
-	(6041, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":87,"unitType":"2","quantity":1}]}', '{"code":500,"msg":"货品不存在：87"}', 1, '货品不存在：87', '2026-08-23 11:14:15', 3),
-	(6042, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":87,"unitType":"2","quantity":999999}]}', '{"code":500,"msg":"货品不存在：87"}', 1, '货品不存在：87', '2026-08-23 11:14:36', 2),
-	(6043, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":87,"unitType":"2","quantity":1}]}', '{"code":500,"msg":"货品不存在：87"}', 1, '货品不存在：87', '2026-08-23 11:14:36', 2),
-	(6044, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":999999}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-08-23 11:15:18', 3),
-	(6045, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 11:15:19', 17),
-	(6046, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":58,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":999999}],"adjustReason":"余额不足以出单件货品，凑足配货金额补货"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 11:15:19', 16),
 	(6047, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":58}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 11:15:19', 8),
 	(6048, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":58,"action":"approve"}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 11:15:19', 8),
 	(6049, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":58,"action":"approve"}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 11:15:19', 11),
@@ -11163,9 +11469,6 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(6051, '出库管理', 2, '/wms/stockOut/confirm/26', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/confirm/26', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：70，出库数量：999999"}', 1, '货品【身体套盒】库存不足，当前库存：70，出库数量：999999', '2026-08-23 11:15:19', 6),
 	(6052, '出库管理', 2, '/wms/stockOut/cancel/26', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/cancel/26', '127.0.0.1', '内网IP', '[]', '{"code":404,"msg":"接口不存在"}', 1, '接口不存在', '2026-08-23 11:15:19', 0),
 	(6053, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":58}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 11:15:19', 13),
-	(6054, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":999999}]}', '{"code":500,"msg":"备货总金额超过方案配赠金额剩余额度"}', 1, '备货总金额超过方案配赠金额剩余额度', '2026-08-23 11:15:38', 3),
-	(6055, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 11:15:38', 8),
-	(6056, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":59,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":999999}],"adjustReason":"余额不足以出单件货品，凑足配货金额补货"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 11:15:38', 12),
 	(6057, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":59}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 11:15:38', 7),
 	(6058, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":59,"action":"approve"}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 11:15:38', 13),
 	(6059, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":59,"action":"approve"}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 11:15:38', 13),
@@ -11173,16 +11476,12 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(6061, '出库管理', 2, '/wms/stockOut/confirm/27', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/confirm/27', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：70，出库数量：999999"}', 1, '货品【身体套盒】库存不足，当前库存：70，出库数量：999999', '2026-08-23 11:15:38', 3),
 	(6062, '出库管理', 2, '/wms/stockOut/cancel/27', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/cancel/27', '127.0.0.1', '内网IP', '[]', '{"code":404,"msg":"接口不存在"}', 1, '接口不存在', '2026-08-23 11:15:38', 0),
 	(6063, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":59}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-08-23 11:15:38', 17),
-	(6064, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 11:17:48', 10),
-	(6065, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":60,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":80}],"adjustReason":"余额不足以出单件货品，凑足配货金额补货"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 11:17:48', 16),
 	(6066, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":60}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 11:17:48', 14),
 	(6067, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":60,"action":"approve"}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 11:17:48', 10),
 	(6068, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":60,"action":"approve"}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 11:17:48', 12),
 	(6069, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":60,"items":[{"itemId":161,"unitType":"2","originalQuantity":80}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20260823005","stockOutType":"1","outTargetType":"1","prepareId":60,"planId":1,"warehouseId":1,"enterpriseId":9,"enterpriseName":"啊啊啊","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":80,"totalAmount":"46400.00","stockOutDate":"2026-08-23","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-08-23 11:17:48","stockOutId":28}}', 0, '', '2026-08-23 11:17:48', 12),
 	(6070, '出库管理', 2, '/wms/stockOut/confirm/28', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/confirm/28', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：70，出库数量：80"}', 1, '货品【身体套盒】库存不足，当前库存：70，出库数量：80', '2026-08-23 11:17:48', 3),
 	(6071, '出库管理', 2, '/wms/stockOut/cancelConfirm/28', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/cancelConfirm/28', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"该出库单无法取消确认"}', 1, '该出库单无法取消确认', '2026-08-23 11:17:48', 1),
-	(6072, '备货管理', 1, '/business/stockPrepare/createFromPlan', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createFromPlan', '127.0.0.1', '内网IP', '{"planId":1,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":1}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-08-23 11:18:13', 13),
-	(6073, '备货管理', 2, '/business/stockPrepare/updatePlanItems', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/updatePlanItems', '127.0.0.1', '内网IP', '{"prepareId":61,"items":[{"planItemId":null,"productId":3,"unitType":"2","quantity":70}],"adjustReason":"余额不足以出单件货品，凑足配货金额补货"}', '{"code":200,"msg":"备货明细已更新"}', 0, '', '2026-08-23 11:18:13', 11),
 	(6074, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":61}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-08-23 11:18:13', 11),
 	(6075, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":61,"action":"approve"}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-08-23 11:18:13', 9),
 	(6076, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":61,"action":"approve"}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-08-23 11:18:13', 10),
@@ -11276,7 +11575,352 @@ INSERT INTO `sys_oper_log` (`oper_id`, `title`, `business_type`, `method`, `requ
 	(6164, '参数管理', 2, '/system/config', 'PUT', 1, 'admin', '', '//localhost:8787/system/config', '127.0.0.1', '内网IP', '{"configId":112,"configName":"高德Web服务Key","configKey":"sys.amap.webServiceKey","configValue":"d184e115457658cbcf3f92ed8e3a1772","configType":"Y","remark":"高德地图Web服务API Key，用于逆地理编码和IP定位"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-09-30 00:27:45', 15),
 	(6165, '参数管理', 2, '/system/config', 'PUT', 1, 'admin', '', '//localhost:8787/system/config', '127.0.0.1', '内网IP', '{"configId":146,"configName":"sys.amap.jsApiKey","configKey":"sys.amap.jsApiKey","configValue":"","configType":"Y","remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-09-30 00:27:45', 13),
 	(6166, '参数管理', 2, '/system/config', 'PUT', 1, 'admin', '', '//localhost:8787/system/config', '127.0.0.1', '内网IP', '{"configId":114,"configName":"高德安全密钥","configKey":"sys.amap.securityJsCode","configValue":"19ef226bdd6e4a6276d45ed1e5cb9a475","configType":"Y","remark":"高德地图JS API安全密钥"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-09-30 00:27:45', 15),
-	(6167, '参数管理', 3, '/system/config/refreshCache', 'DELETE', 1, 'admin', '', '//localhost:8787/system/config/refreshCache', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"操作成功"}', 0, '', '2026-09-30 00:27:45', 6);
+	(6167, '参数管理', 3, '/system/config/refreshCache', 'DELETE', 1, 'admin', '', '//localhost:8787/system/config/refreshCache', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"操作成功"}', 0, '', '2026-09-30 00:27:45', 6),
+	(6168, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"user"}', '', 0, '', '2026-12-17 15:24:58', 97),
+	(6169, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"user"}', '', 0, '', '2026-12-17 15:25:06', 22),
+	(6170, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"post"}', '', 0, '', '2026-12-17 15:25:12', 13),
+	(6171, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"dept"}', '', 0, '', '2026-12-17 15:25:14', 22),
+	(6172, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":4,"customerName":"LIly","enterpriseId":4,"enterpriseName":"企业1","storeId":5,"storeName":"哈哈","orderStatus":"0","packageName":"","storeDealer":"","customerFeedback":"","orderTime":"2026-12-18 19:14:12","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":13000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":4000},{"method":"card","amount":1000},{"method":"card","amount":5000},{"method":"gift","amount":2000},{"method":"card","amount":1000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-18 19:14:54', 105),
+	(6173, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-18 19:15:19', 40),
+	(6174, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-18 19:15:21', 22),
+	(6175, '销售管理', 1, '/business/sales/export', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-18 19:15:22', 132),
+	(6176, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":4,"customerName":"LIly","enterpriseId":4,"enterpriseName":"企业1","storeId":5,"storeName":"哈哈","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"佛挡杀佛水电费是的","orderTime":"2026-12-19 00:51:18","remark":"111111","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":11000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":1000},{"method":"card","amount":2000},{"method":"card","amount":8000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 00:53:01', 118),
+	(6177, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 00:53:18', 36),
+	(6178, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 00:53:26', 44),
+	(6179, '销售管理', 1, '/business/sales/export', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 00:53:45', 156),
+	(6180, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 01:03:08', 60),
+	(6181, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 01:03:13', 7),
+	(6182, '销售管理', 2, '/business/sales', 'PUT', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"orderId":3,"packageName":"","storeDealer":"打发打发","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"2","managerNames":"若人头","customerFeedback":"佛挡杀佛水电费是的","orderTime":"2026-12-19 00:51:18","remark":"111111","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"unitPrice":1518,"paymentDetails":[{"method":"cash","amount":1000},{"method":"card","amount":2000},{"method":"card","amount":8000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 01:10:53', 30),
+	(6183, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 12:59:12', 33),
+	(6184, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 12:59:14', 12),
+	(6186, '门店管理', 1, '/business/store', 'POST', 1, 'admin', '', '//localhost:8787/business/store', '127.0.0.1', '内网IP', '{"storeName":"嗷嗷","managerName":"","phone":"","address":"","remark":"","enterpriseId":9,"enterpriseName":"啊啊啊","status":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:00:21', 116),
+	(6187, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"广告","phone":"","wechat":"","gender":"0","age":null,"tag":"","remark":"","avatar":"","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":14,"storeName":"嗷嗷"}', '{"code":200,"msg":"","customerId":12}', 0, '', '2026-12-19 13:00:31', 13),
+	(6188, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":12,"customerName":"广告","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":14,"storeName":"嗷嗷","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-19 13:00:33","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":13180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5180},{"method":"card","amount":5000},{"method":"gift","amount":3000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:01:06', 70),
+	(6189, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":4,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:01:14', 48),
+	(6190, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":4,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:01:16', 15),
+	(6192, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":12,"customerName":"广告","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":14,"storeName":"嗷嗷","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-19 13:01:06","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:20:32', 61),
+	(6193, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:20:39', 10),
+	(6194, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-19 13:20:42', 16),
+	(6200, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 14:37:12', 104),
+	(6206, '备货管理', 2, '/business/stockPrepare/cancel', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/cancel', '127.0.0.1', '内网IP', '{"prepareId":2}', '{"code":200,"msg":"取消成功"}', 0, '', '2026-12-19 14:39:00', 24),
+	(6207, '备货管理', 3, '/business/stockPrepare/2', 'DELETE', 1, 'admin', '', '//localhost:8787/business/stockPrepare/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"删除成功"}', 0, '', '2026-12-19 14:39:12', 97),
+	(6208, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 14:39:24', 25),
+	(6209, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 14:54:14', 26),
+	(6210, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 14:54:41', 43),
+	(6212, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 15:37:02', 104),
+	(6214, '备货管理', 1, '/business/stockPrepare/export', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-19 15:54:16', 72),
+	(6217, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"sales_order"}', '', 0, '', '2026-12-19 23:54:12', 69),
+	(6218, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":12,"customerName":"广告","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":14,"storeName":"嗷嗷","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"103","managerNames":"鹏鹏","customerFeedback":"","orderTime":"2026-12-20 21:49:55","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":11962,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":1518},{"method":"card","amount":5000},{"method":"card","amount":3444},{"method":"gift","amount":2000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-20 21:51:12', 22),
+	(6219, '销售管理', 1, '/business/sales/export', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-20 21:51:55', 216),
+	(6220, '销售管理', 1, '/business/sales/export', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-21 13:20:33', 195),
+	(6221, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"sales_order"}', '', 0, '', '2026-12-21 13:55:37', 37),
+	(6222, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":12,"customerName":"广告","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":14,"storeName":"嗷嗷","deptId":104,"deptName":"事业2部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"2","managerNames":"若人头","customerFeedback":"佛挡杀佛是","orderTime":"2026-12-21 14:39:13","remark":"方式电风扇","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":8500,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":1000},{"method":"card","amount":1500,"slot":1},{"method":"card","amount":2000,"slot":2},{"method":"card","amount":3000,"slot":3},{"method":"gift","amount":1000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-21 14:41:18', 69),
+	(6223, '销售管理', 1, '/business/sales/export', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/export', '127.0.0.1', '内网IP', '{"pageNum":"1","pageSize":"10"}', '', 0, '', '2026-12-21 14:41:52', 240),
+	(6224, '系统操作', 1, '/system/import/template', 'POST', 1, 'admin', '', '//localhost:8787/system/import/template', '127.0.0.1', '内网IP', '{"table":"sales_order"}', '', 0, '', '2026-12-21 15:33:19', 57),
+	(6225, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"12","customerName":"广告","storeId":"14","storeName":"嗷嗷","enterpriseId":9,"enterpriseName":"啊啊啊","orderStatus":"0","packageName":"dsbdbb","storeDealer":"","deptId":104,"deptName":"事业2部","salespersonIds":"105","salespersonNames":"测试","managerIds":"1","managerNames":"超级管理员","orderTime":"2026-12-21 19:07:16","remark":"bgfdvbbn","customerFeedback":"hhhnnnn","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":11680,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":"5180"},{"method":"card","amount":"5000","slot":1},{"method":"card","amount":"500","slot":2},{"method":"gift","amount":"1000"}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-21 19:09:58', 98),
+	(6226, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20261222\\/f8b025798d696fa316cf6e745c668bc6.jpg","url":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/f8b025798d696fa316cf6e745c668bc6.jpg","newFileName":"f8b025798d696fa316cf6e745c668bc6.jpg","originalFilename":"wx_camera_1797756766327.jpg"}', 0, '', '2026-12-22 11:48:26', 546),
+	(6227, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20261222\\/8430f3e8c9b0decef1fc75c87efa740e.jpg","url":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/8430f3e8c9b0decef1fc75c87efa740e.jpg","newFileName":"8430f3e8c9b0decef1fc75c87efa740e.jpg","originalFilename":"wx_camera_1797756766327.jpg"}', 0, '', '2026-12-22 11:48:31', 437),
+	(6228, '操作记录', 1, '/business/operation', 'POST', 1, 'admin', '', '//localhost:8787/business/operation', '127.0.0.1', '内网IP', '{"customerId":"12","customerName":"广告","operationType":"1","productName":"红茶","operationQuantity":1,"trialPrice":0,"operationDate":"2026-12-22","operatorUserId":null,"operatorUserName":"超级管理员","deptId":103,"deptName":"事业1部","salespersonIds":"1,107","salespersonNames":"员工2","managerIds":"107","managerNames":"员工2","satisfaction":5,"customerFeedback":"来了来了","beforePhoto":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/f8b025798d696fa316cf6e745c668bc6.jpg","afterPhoto":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/8430f3e8c9b0decef1fc75c87efa740e.jpg","remark":"啊啊啊啊","enterpriseId":"9","storeId":"14"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 11:48:50', 81),
+	(6229, '还款管理', 1, '/business/repayment/add', 'POST', 1, 'admin', '', '//localhost:8787/business/repayment/add', '127.0.0.1', '内网IP', '{"customerId":"12","customerName":"广告","packageId":25,"packageNo":"PK202612210013","packageName":"dsbdbb","orderId":51,"orderNo":"SO202612210017","deptId":104,"deptName":"事业2部","salespersonIds":"105","salespersonNames":"测试","managerIds":"1","managerNames":"超级管理员","repaymentAmount":3500,"repaymentType":"1","paymentMethod":"cash","remark":"","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":"14","storeName":"嗷嗷"}', '{"code":200,"msg":"操作成功","data":{"customerId":"12","customerName":"广告","packageId":25,"packageNo":"PK202612210013","packageName":"dsbdbb","orderId":51,"orderNo":"SO202612210017","deptId":104,"deptName":"事业2部","salespersonIds":"105","salespersonNames":"测试","managerIds":"1","managerNames":"超级管理员","repaymentAmount":3500,"repaymentType":"1","paymentMethod":"cash","remark":"","enterpriseId":9,"enterpriseName":"啊啊啊","storeId":"14","storeName":"嗷嗷","createBy":"admin","creatorUserId":1,"creatorUserName":"超级管理员","repaymentNo":"RP202612220001","createTime":"2026-12-22 11:52:12","status":"0","repaymentOrderId":53,"repaymentId":9}}', 0, '', '2026-12-22 11:52:12', 109),
+	(6230, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":53,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 14:46:04', 117),
+	(6231, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":53,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 14:46:06', 19),
+	(6232, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":53,"action":"open"}', '{"code":500,"msg":"订单财务审核状态异常，无法审核"}', 1, '订单财务审核状态异常，无法审核', '2026-12-22 14:46:13', 4),
+	(6233, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":53,"action":"open"}', '{"code":500,"msg":"订单财务审核状态异常，无法审核"}', 1, '订单财务审核状态异常，无法审核', '2026-12-22 14:49:21', 1),
+	(6234, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":53,"action":"open"}', '{"code":500,"msg":"订单财务审核状态异常，无法审核"}', 1, '订单财务审核状态异常，无法审核', '2026-12-22 14:49:31', 1),
+	(6235, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":52,"action":"open"}', '{"code":500,"msg":"订单财务审核状态异常，无法审核"}', 1, '订单财务审核状态异常，无法审核', '2026-12-22 14:49:43', 2),
+	(6236, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":22,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 14:49:46', 13),
+	(6237, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":22,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 14:49:48', 17),
+	(6238, '考勤管理', 2, '/business/attendance/rule', 'PUT', 1, 'admin', '', '//localhost:8787/business/attendance/rule', '127.0.0.1', '内网IP', '{"ruleId":1,"ruleName":"标准班","clockType":"0","workMode":"1","requiredWorkHours":8,"workStartTime":"10:00:00","workEndTime":"18:00:00","lateThreshold":0,"earlyLeaveThreshold":0,"workLatitude":31.210999,"workLongitude":121.482449,"workAddress":"","allowedDistance":500,"status":"0","remark":"默认考勤规则","createBy":"admin","createTime":"2026-04-29 07:46:25","updateBy":"admin","updateTime":"2026-07-19 00:45:05"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 16:15:01', 28),
+	(6241, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"测试客户1","enterpriseId":7,"storeId":7,"status":"0","gender":"1","age":55,"tag":"important","remark":"急急急"}', '{"code":200,"msg":"","customerId":23}', 0, '', '2026-12-22 17:53:24', 104),
+	(6242, '客户管理', 2, '/business/customer', 'PUT', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerId":3,"customerName":"新客户1","phone":null,"wechat":null,"gender":"1","age":55,"tag":"vip","remark":"111"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 17:53:33', 9),
+	(6243, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"23","customerName":"测试客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"","storeDealer":"","deptId":104,"deptName":"事业2部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"105","managerNames":"测试","orderTime":"2026-12-22 17:53:41","remark":"急急急","customerFeedback":"根据顾客","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]},{"cardItemId":1,"productName":"卡项1","quantity":11,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 17:54:49', 92),
+	(6244, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":54,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:25:25', 89),
+	(6245, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":54,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:25:32', 27),
+	(6249, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":3,"customerName":"新客户1","enterpriseId":7,"enterpriseName":"终测1","storeId":7,"storeName":"终测门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-22 18:56:18","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:56:27', 77),
+	(6250, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":55,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:57:08', 109),
+	(6251, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":55,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:57:10', 10),
+	(6253, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":3,"customerName":"新客户1","enterpriseId":7,"enterpriseName":"终测1","storeId":7,"storeName":"终测门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-22 18:58:54","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:00', 112),
+	(6254, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":23,"customerName":"测试客户1","enterpriseId":7,"enterpriseName":"终测1","storeId":7,"storeName":"终测门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-22 18:59:00","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:04', 16),
+	(6255, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":57,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:10', 10),
+	(6256, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":56,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:12', 15),
+	(6257, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":57,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:15', 11),
+	(6258, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":56,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 18:59:16', 23),
+	(6260, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":3,"customerName":"新客户1","enterpriseId":7,"enterpriseName":"终测1","storeId":7,"storeName":"终测门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-22 19:16:29","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:35', 87),
+	(6261, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":23,"customerName":"测试客户1","enterpriseId":7,"enterpriseName":"终测1","storeId":7,"storeName":"终测门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-22 19:16:36","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:41', 26),
+	(6262, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":59,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:52', 43),
+	(6263, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":59,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:53', 13),
+	(6264, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":58,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:55', 21),
+	(6265, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":58,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:16:57', 22),
+	(6271, '库存盘点', 1, '/wms/stockCheck', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockCheck', '127.0.0.1', '内网IP', '{"checkDate":"2026-12-22","warehouseId":1,"items":[{"productId":1,"productName":"GCS-p7","spec":"1","unit":"5","unitType":"2","packQty":10,"systemQuantity":0,"actualQuantity":1110,"diffQuantity":1110,"_prevUnitType":"2","_rawSystemQty":0,"_rawActualQty":1110},{"productId":2,"productName":"测试1","spec":"1","unit":"5","unitType":"2","packQty":10,"systemQuantity":0,"actualQuantity":1110,"diffQuantity":1110,"_prevUnitType":"2","_rawSystemQty":0,"_rawActualQty":1110},{"productId":3,"productName":"身体套盒","spec":"1","unit":"5","unitType":"2","packQty":10,"systemQuantity":0,"actualQuantity":1110,"diffQuantity":1110,"_prevUnitType":"2","_rawSystemQty":0,"_rawActualQty":1110}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 19:19:55', 117),
+	(6273, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":6}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-22 19:39:02', 8),
+	(6274, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":6,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-22 19:39:02', 13),
+	(6275, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":6,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-22 19:39:02', 13),
+	(6277, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":7}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-22 19:50:44', 48),
+	(6278, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":7,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-22 19:50:52', 37),
+	(6279, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":7,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-22 19:51:01', 55),
+	(6282, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":7,"items":[{"itemId":14,"unitType":"2","originalQuantity":2},{"itemId":15,"unitType":"2","originalQuantity":3},{"itemId":16,"unitType":"2","originalQuantity":3}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261222001","stockOutType":"1","outTargetType":"1","prepareId":7,"planId":15,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":8,"totalAmount":"4296.00","stockOutDate":"2026-12-22","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-22 20:13:08","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":3}}', 0, '', '2026-12-22 20:13:08', 78),
+	(6283, '出库管理', 3, '/wms/stockOut/3', 'DELETE', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut/3', '127.0.0.1', '内网IP', '[]', '{"code":404,"msg":"接口不存在"}', 1, '接口不存在', '2026-12-22 20:14:12', 0),
+	(6284, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut?ids=3', '127.0.0.1', '内网IP', '{"ids":"3"}', '{"code":500,"msg":"删除失败，已确认的出库单不可删除"}', 1, '删除失败，已确认的出库单不可删除', '2026-12-22 20:14:39', 2),
+	(6285, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//127.0.0.1:8787/wms/stockOut', '127.0.0.1', '内网IP', '{"stockOutIds":[3]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-22 20:16:06', 33),
+	(6287, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":9}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-22 20:25:29', 17),
+	(6288, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":9,"action":"approve"}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-22 20:25:29', 13),
+	(6289, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//127.0.0.1:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":9,"action":"approve"}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-22 20:25:29', 12),
+	(6291, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":10}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-22 21:22:58', 15),
+	(6292, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":10,"action":"reject","reason":"1"}', '{"code":200,"msg":"已驳回，可编辑后重新提交审核"}', 0, '', '2026-12-22 21:23:11', 91),
+	(6294, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":10}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-22 21:23:25', 21),
+	(6295, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":10,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-22 21:23:27', 16),
+	(6296, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":10,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-22 21:23:30', 17),
+	(6297, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":10,"items":[{"itemId":24,"unitType":"1","originalQuantity":1},{"itemId":25,"unitType":"1","originalQuantity":2},{"itemId":26,"unitType":"1","originalQuantity":2}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261222002","stockOutType":"1","outTargetType":"1","prepareId":10,"planId":15,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":50,"totalAmount":"27780.00","stockOutDate":"2026-12-22","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-22 21:23:39","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":4}}', 0, '', '2026-12-22 21:23:39', 18),
+	(6298, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【GCS-p7】库存不足，当前库存：0，出库数量：10"}', 1, '货品【GCS-p7】库存不足，当前库存：0，出库数量：10', '2026-12-22 21:24:05', 5),
+	(6299, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【GCS-p7】库存不足，当前库存：0，出库数量：10"}', 1, '货品【GCS-p7】库存不足，当前库存：0，出库数量：10', '2026-12-22 21:24:13', 3),
+	(6300, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【GCS-p7】库存不足，当前库存：0，出库数量：10"}', 1, '货品【GCS-p7】库存不足，当前库存：0，出库数量：10', '2026-12-22 21:24:17', 4),
+	(6301, '库存盘点', 2, '/wms/stockCheck/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockCheck/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"盘点确认成功"}', 0, '', '2026-12-22 21:27:00', 93),
+	(6302, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-22 21:27:08', 40),
+	(6303, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20261222\\/6eefc1c515757641eef4989c7c797117.jpg","url":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/6eefc1c515757641eef4989c7c797117.jpg","newFileName":"6eefc1c515757641eef4989c7c797117.jpg","originalFilename":"Screenshot_20261222_161507.jpg"}', 0, '', '2026-12-22 21:27:27', 667),
+	(6304, '出库管理', 2, '/wms/stockOut/ship/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/4', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"1111112222333333","shipment_images":"[\\"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261222\\/6eefc1c515757641eef4989c7c797117.jpg\\"]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-22 21:27:28', 17),
+	(6305, '出库管理', 2, '/wms/stockOut/confirmReceipt/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-22 21:27:32', 12),
+	(6309, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"覆盖","phone":"","wechat":"","gender":"0","age":null,"tag":"","remark":"","avatar":"","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店"}', '{"code":200,"msg":"","customerId":24}', 0, '', '2026-12-23 13:52:48', 88),
+	(6310, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":24,"customerName":"覆盖","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"2","managerNames":"若人头","customerFeedback":"","orderTime":"2026-12-23 13:52:48","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]},{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:14', 49),
+	(6311, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":11,"customerName":"水电","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-23 13:53:18","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:27', 16),
+	(6312, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":61,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:33', 26),
+	(6313, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":60,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:35', 14),
+	(6314, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":61,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:36', 48),
+	(6315, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":60,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 13:53:38', 15),
+	(6318, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":11}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-23 14:59:11', 56),
+	(6319, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":11,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-23 14:59:17', 15),
+	(6320, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":11,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-23 14:59:22', 20),
+	(6321, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":11,"items":[{"itemId":27,"unitType":"1","originalQuantity":2},{"itemId":28,"unitType":"1","originalQuantity":1},{"itemId":29,"unitType":"1","originalQuantity":1}],"warehouseId":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261223001","stockOutType":"1","outTargetType":"1","prepareId":11,"planId":15,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","responsibleId":1,"responsibleName":"超级管理员","totalQuantity":40,"totalAmount":"17760.00","stockOutDate":"2026-12-23","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-23 14:59:26","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":5}}', 0, '', '2026-12-23 14:59:26', 17),
+	(6322, '出库管理', 2, '/wms/stockOut/confirm/5', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/5', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-23 14:59:39', 40),
+	(6323, '出库管理', 1, '/wms/stockOut', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockOut', '127.0.0.1', '内网IP', '{"stockOutType":"1","outTargetType":"1","shipType":"2","warehouseId":1,"enterpriseId":4,"enterpriseName":"企业1","contactEmployeeId":null,"contactEmployeeName":null,"stockOutDate":"2026-12-23","items":[{"productId":3,"productName":"身体套盒","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"salePrice":5800,"_mainPrice":5800,"amount":5800},{"productId":2,"productName":"测试1","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"salePrice":6800,"_mainPrice":6800,"amount":6800},{"productId":1,"productName":"GCS-p7","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"salePrice":2580,"_mainPrice":2580,"amount":2580}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 15:03:30', 28),
+	(6324, '出库管理', 2, '/wms/stockOut/confirm/6', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/6', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-23 15:03:38', 49),
+	(6325, '系统操作', 1, '/business/address', 'POST', 1, 'admin', '', '//localhost:8787/business/address', '127.0.0.1', '内网IP', '{"enterpriseId":2,"receiverName":"ss","receiverPhone":"14444444444","receiverAddress":"ffdfsfsdfsfsd","isDefault":"1","status":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:06:33', 66),
+	(6326, '出库管理', 1, '/wms/stockOut', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockOut', '127.0.0.1', '内网IP', '{"stockOutType":"1","outTargetType":"1","shipType":"2","warehouseId":1,"enterpriseId":2,"enterpriseName":"逆龄奢","contactEmployeeId":null,"contactEmployeeName":null,"stockOutDate":"2026-12-23","items":[{"productId":3,"productName":"身体套盒","supplierId":1,"supplierName":"供货商1","spec":"1","unit":"5","packQty":10,"unitType":"1","originalQuantity":1,"quantity":1,"salePrice":5800,"_mainPrice":5800,"amount":5800}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:06:52', 65),
+	(6327, '出库管理', 2, '/wms/stockOut/confirm/7', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/7', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-23 16:06:56', 28),
+	(6329, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":12}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-23 16:10:44', 10),
+	(6330, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":12,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-23 16:10:46', 14),
+	(6331, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":12,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-23 16:10:48', 22),
+	(6332, '系统操作', 1, '/business/address', 'POST', 1, 'admin', '', '//localhost:8787/business/address', '127.0.0.1', '内网IP', '{"enterpriseId":7,"receiverName":"放大","receiverPhone":"15555555555","receiverAddress":"发斯蒂芬斯蒂芬斯蒂芬","isDefault":"1","status":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:13:26', 96),
+	(6333, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":8,"customerName":"张一","enterpriseId":1,"enterpriseName":"馥田诗","storeId":2,"storeName":"肇嘉浜","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-23 16:28:33","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]},{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:28:41', 44),
+	(6334, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":7,"customerName":"王麻子","enterpriseId":1,"enterpriseName":"馥田诗","storeId":2,"storeName":"肇嘉浜","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-23 16:28:43","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]},{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:28:48', 25),
+	(6335, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":63,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:28:57', 21),
+	(6336, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":62,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:28:59', 11),
+	(6337, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":63,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:29:01', 10),
+	(6338, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":62,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 16:29:07', 8),
+	(6343, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":8,"customerName":"张一","enterpriseId":1,"enterpriseName":"馥田诗","storeId":2,"storeName":"肇嘉浜","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-23 17:21:09","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:13', 100),
+	(6344, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":7,"customerName":"王麻子","enterpriseId":1,"enterpriseName":"馥田诗","storeId":2,"storeName":"肇嘉浜","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-23 17:21:14","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:18', 13),
+	(6345, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":65,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:24', 17),
+	(6346, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":64,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:25', 14),
+	(6347, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":65,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:28', 17),
+	(6348, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":64,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:21:31', 20),
+	(6350, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":13}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-23 17:31:35', 16),
+	(6351, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":13,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-23 17:31:37', 6),
+	(6352, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":13,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-23 17:31:50', 86),
+	(6353, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":13,"items":[{"itemId":31,"unitType":"1","originalQuantity":1}],"warehouseId":1,"shipType":"2","contactPerson":"哈哈","contactPhone":"13333333333","shippingAddress":"电风扇到付件束带结发受打击开发","saveAddress":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261223004","stockOutType":"1","outTargetType":"1","prepareId":13,"planId":18,"warehouseId":1,"enterpriseId":1,"enterpriseName":"馥田诗","contactPerson":"哈哈","contactPhone":"13333333333","shippingAddress":"电风扇到付件束带结发受打击开发","addressId":null,"responsibleId":1,"responsibleName":"超级管理员","totalQuantity":10,"totalAmount":"2580.00","stockOutDate":"2026-12-23","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-23 17:34:45","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":8}}', 0, '', '2026-12-23 17:34:45', 96),
+	(6354, '出库管理', 2, '/wms/stockOut/confirm/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/8', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-23 17:35:51', 119),
+	(6355, '出库管理', 2, '/wms/stockOut/ship/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/8', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"zhongtong","logisticsNo":"55115","contactPerson":"哈哈","contactPhone":"13333333333","shippingAddress":"电风扇到付件束带结发受打击开发"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-23 17:36:00', 8),
+	(6356, '出库管理', 2, '/wms/stockOut/confirmReceipt/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/8', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-23 17:36:03', 10),
+	(6357, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"辅导费","enterpriseId":5,"storeId":6,"status":"0","gender":"1","age":44}', '{"code":200,"msg":"","customerId":25}', 0, '', '2026-12-23 17:56:13', 42),
+	(6358, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"25","customerName":"辅导费","storeId":"6","storeName":"测试门店3","enterpriseId":5,"enterpriseName":"测试3","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"107","managerNames":"员工2","orderTime":"2026-12-23 17:56:14","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":10480,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":"5180"},{"method":"card","amount":"5000","slot":1},{"method":"gift","amount":"100"},{"method":"card","amount":"200","slot":2}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:56:56', 20),
+	(6359, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"苟富贵","enterpriseId":5,"storeId":6,"status":"0","gender":"0"}', '{"code":200,"msg":"","customerId":26}', 0, '', '2026-12-23 17:57:57', 68),
+	(6360, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"26","customerName":"苟富贵","storeId":"6","storeName":"测试门店3","enterpriseId":5,"enterpriseName":"测试3","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-23 17:57:59","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:58:08', 149),
+	(6361, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":67,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:58:14', 8),
+	(6362, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":66,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:58:17', 12),
+	(6363, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":67,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:58:22', 32),
+	(6364, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":66,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 17:58:25', 18),
+	(6377, '企业管理', 1, '/business/enterprise', 'POST', 1, 'admin', '', '//localhost:8787/business/enterprise', '127.0.0.1', '内网IP', '{"enterpriseName":"交付1","bossName":"彭世奎","phone":"13333333333","address":null,"enterpriseType":"1","storeCount":0,"annualPerformance":0,"enterpriseLevel":"2","serverUserId":[],"serverUserName":[],"contractStatus":"0","contractFiles":null,"cooperationStartDate":null,"cooperationEndDate":null,"status":"0","remark":null}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:39:33', 43),
+	(6378, '门店管理', 1, '/business/store', 'POST', 1, 'admin', '', '//localhost:8787/business/store', '127.0.0.1', '内网IP', '{"enterpriseId":15,"storeName":"门店1","managerName":null,"phone":null,"wechat":null,"address":null,"businessHours":null,"annualPerformance":0,"regularCustomers":0,"serverUserId":[],"serverUserName":[],"status":"0","remark":null}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:40:29', 62),
+	(6379, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"客户1","enterpriseId":15,"storeId":26,"status":"0","gender":"1"}', '{"code":200,"msg":"","customerId":27}', 0, '', '2026-12-23 23:41:25', 115),
+	(6380, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"客户2","enterpriseId":15,"storeId":26,"status":"0","gender":"0"}', '{"code":200,"msg":"","customerId":28}', 0, '', '2026-12-23 23:41:34', 22),
+	(6381, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"27","customerName":"客户1","storeId":"26","storeName":"门店1","enterpriseId":15,"enterpriseName":"交付1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-23 23:41:40","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:41:51', 24),
+	(6382, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"28","customerName":"客户2","storeId":"26","storeName":"门店1","enterpriseId":15,"enterpriseName":"交付1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-23 23:41:56","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:42:01', 18),
+	(6383, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":69,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:42:29', 84),
+	(6384, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":68,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:42:31', 19),
+	(6385, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":69,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:42:33', 22),
+	(6386, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":68,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-23 23:42:36', 17),
+	(6391, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":14}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-24 13:15:21', 115),
+	(6392, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":14,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-24 13:15:24', 19),
+	(6393, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":14,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-24 13:15:31', 21),
+	(6394, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":14,"items":[{"itemId":34,"unitType":"1","originalQuantity":1},{"itemId":35,"unitType":"1","originalQuantity":1},{"itemId":36,"unitType":"1","originalQuantity":1}],"warehouseId":1,"shipType":"2","contactPerson":"ddd","contactPhone":"13333333333","shippingAddress":"反反复复反反复复","saveAddress":1}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261224001","stockOutType":"1","outTargetType":"1","prepareId":14,"planId":20,"warehouseId":1,"enterpriseId":15,"enterpriseName":"交付1","contactPerson":"ddd","contactPhone":"13333333333","shippingAddress":"反反复复反反复复","addressId":null,"responsibleId":1,"responsibleName":"超级管理员","totalQuantity":30,"totalAmount":"15180.00","stockOutDate":"2026-12-24","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-24 13:17:27","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":9}}', 0, '', '2026-12-24 13:17:27', 83),
+	(6396, '备货管理', 2, '/business/stockPrepare/submit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/submit', '127.0.0.1', '内网IP', '{"prepareId":15}', '{"code":200,"msg":"已提交企业审核"}', 0, '', '2026-12-24 13:19:28', 20),
+	(6397, '备货管理', 2, '/business/stockPrepare/enterpriseAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/enterpriseAudit', '127.0.0.1', '内网IP', '{"prepareId":15,"action":"approve","reason":""}', '{"code":200,"msg":"企业审核通过，待财务审核"}', 0, '', '2026-12-24 13:19:36', 51),
+	(6398, '备货管理', 2, '/business/stockPrepare/financeAudit', 'PUT', 1, 'admin', '', '//localhost:8787/business/stockPrepare/financeAudit', '127.0.0.1', '内网IP', '{"prepareId":15,"action":"approve","reason":""}', '{"code":200,"msg":"财务审核通过，可进行出库"}', 0, '', '2026-12-24 13:19:39', 17),
+	(6399, '备货管理', 1, '/business/stockPrepare/createStockOut', 'POST', 1, 'admin', '', '//localhost:8787/business/stockPrepare/createStockOut', '127.0.0.1', '内网IP', '{"prepareId":15,"items":[{"itemId":37,"unitType":"1","originalQuantity":2},{"itemId":38,"unitType":"1","originalQuantity":2},{"itemId":39,"unitType":"1","originalQuantity":2}],"warehouseId":1,"shipType":"2","contactPerson":"ddd","contactPhone":"13333333333","shippingAddress":"反反复复反反复复","addressId":4,"saveAddress":0}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261224002","stockOutType":"1","outTargetType":"1","prepareId":15,"planId":20,"warehouseId":1,"enterpriseId":15,"enterpriseName":"交付1","contactPerson":"ddd","contactPhone":"13333333333","shippingAddress":"反反复复反反复复","addressId":4,"responsibleId":1,"responsibleName":"超级管理员","totalQuantity":60,"totalAmount":"30360.00","stockOutDate":"2026-12-24","status":"0","shipType":"2","remark":null,"createBy":"admin","createTime":"2026-12-24 13:19:43","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","stockOutId":10}}', 0, '', '2026-12-24 13:19:43', 16),
+	(6400, '出库管理', 2, '/wms/stockOut/confirm/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/9', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-24 13:20:12', 104),
+	(6401, '出库管理', 2, '/wms/stockOut/ship/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/9', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"百世快递","logistics_no":"1111","shipment_images":"[]","remark":"","contact_person":"ddd","contact_phone":"13333333333","shipping_address":"反反复复反反复复"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-24 13:20:20', 36),
+	(6402, '出库管理', 2, '/wms/stockOut/confirm/10', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/10', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-24 13:20:24', 34),
+	(6403, '出库管理', 2, '/wms/stockOut/ship/10', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/10', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"申通快递","logistics_no":"11111","shipment_images":"[]","remark":"","contact_person":"ddd","contact_phone":"13333333333","shipping_address":"反反复复反反复复"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-24 13:20:32', 10),
+	(6404, '出库管理', 2, '/wms/stockOut/confirmReceipt/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/9', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-24 13:20:37', 11),
+	(6405, '出库管理', 2, '/wms/stockOut/confirmReceipt/10', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/10', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-24 13:20:39', 9),
+	(6406, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"27","customerName":"客户1","storeId":"26","storeName":"门店1","enterpriseId":15,"enterpriseName":"交付1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-24 13:27:12","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-24 13:27:17', 42),
+	(6407, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":70,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-24 13:27:25', 14),
+	(6408, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":70,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-24 13:27:26', 16),
+	(6419, '出库管理', 2, '/wms/stockOut/confirm/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/3', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：0，出库数量：10"}', 1, '货品【身体套盒】库存不足，当前库存：0，出库数量：10', '2026-12-25 11:01:44', 5),
+	(6420, '出库管理', 2, '/wms/stockOut/confirm/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/3', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【身体套盒】库存不足，当前库存：0，出库数量：10"}', 1, '货品【身体套盒】库存不足，当前库存：0，出库数量：10', '2026-12-25 11:01:50', 2),
+	(6421, '库存盘点', 1, '/wms/stockCheck', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockCheck', '127.0.0.1', '内网IP', '{"checkDate":"2026-12-25","warehouseId":1,"remark":null,"items":[{"productId":1,"systemQuantity":0,"actualQuantity":100,"unitType":"1","originalQuantity":10,"expiryDate":"2027-01-01"},{"productId":2,"systemQuantity":0,"actualQuantity":100,"unitType":"1","originalQuantity":10},{"productId":3,"systemQuantity":0,"actualQuantity":100,"unitType":"1","originalQuantity":10}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 12:08:56', 51),
+	(6422, '库存盘点', 2, '/wms/stockCheck/confirm/1', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockCheck/confirm/1', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"盘点确认成功"}', 0, '', '2026-12-25 12:09:00', 24),
+	(6423, '出库管理', 2, '/wms/stockOut/confirm/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-25 12:14:16', 20),
+	(6424, '出库管理', 2, '/wms/stockOut/ship/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/3', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"111111","shipment_images":"[]","remark":"112"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-25 12:15:14', 53),
+	(6425, '出库管理', 2, '/wms/stockOut/confirmReceipt/3', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/3', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-25 12:15:18', 10),
+	(6426, '出库管理', 2, '/wms/stockOut/confirm/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/2', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-25 12:16:04', 16),
+	(6427, '出库管理', 2, '/wms/stockOut/ship/2', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/2', '127.0.0.1', '内网IP', '{"ship_type":"1","logistics_company":"","logistics_no":"","shipment_images":"[]","remark":""}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-25 12:16:17', 82),
+	(6428, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"27","customerName":"客户1","storeId":"26","storeName":"门店1","enterpriseId":15,"enterpriseName":"交付1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-25 12:29:15","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 12:29:21', 78),
+	(6429, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 12:29:29', 22),
+	(6430, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 12:29:30', 10),
+	(6443, '出库管理', 2, '/wms/stockOut/confirm/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-25 17:29:12', 31),
+	(6444, '系统操作', 1, '/common/upload', 'POST', 1, 'admin', '', '//localhost:8787/common/upload', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"","fileName":"20261225\\/94bc33c82a34b4684aa9728e173f7068.jpg","url":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261225\\/94bc33c82a34b4684aa9728e173f7068.jpg","newFileName":"94bc33c82a34b4684aa9728e173f7068.jpg","originalFilename":"微信图片_20241020214153.jpg"}', 0, '', '2026-12-25 17:29:57', 572),
+	(6445, '出库管理', 2, '/wms/stockOut/ship/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/4', '127.0.0.1', '内网IP', '{"ship_type":"2","logistics_company":"顺丰速运","logistics_no":"112233","shipment_images":"[\\"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20261225\\/94bc33c82a34b4684aa9728e173f7068.jpg\\"]","remark":"23123123","contact_person":"ddd","contact_phone":"13333333333","shipping_address":"反反复复反反复复"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-25 17:30:00', 19),
+	(6446, '出库管理', 2, '/wms/stockOut/confirmReceipt/4', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/4', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-25 17:30:03', 8),
+	(6447, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":11,"customerName":"水电","enterpriseId":2,"enterpriseName":"逆龄奢","storeId":3,"storeName":"宜川店","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-25 18:44:50","remark":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 18:44:56', 33),
+	(6448, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 18:45:00', 9),
+	(6449, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 18:45:02', 16),
+	(6453, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","orderTime":"2026-12-25 19:04:14","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":15180,"paidAmount":15180,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":15180}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 19:04:23', 108),
+	(6454, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 19:06:00', 61),
+	(6455, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 19:06:07', 9),
+	(6459, '操作记录', 1, '/business/operation', 'POST', 1, 'admin', '', '//localhost:8787/business/operation', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","packageId":3,"packageItemId":4,"productName":"卡项1","operationType":"0","operationQuantity":1,"consumeAmount":"1518.00","unitPrice":"1518.00","operationDate":"2026-12-25","operatorUserId":103,"operatorUserName":"鹏鹏","deptId":103,"deptName":"事业1部","salespersonIds":"1,107","salespersonNames":"员工2","managerIds":"107","managerNames":"员工2","satisfaction":3.5,"customerFeedback":"急急","beforePhoto":"","afterPhoto":"","remark":"","enterpriseId":"7","storeId":"7"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 19:10:37', 25),
+	(6461, '出库管理', 2, '/wms/stockOut/confirm/5', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/5', '127.0.0.1', '内网IP', '[]', '{"code":500,"msg":"货品【GCS-p7】库存不足，当前库存：0，出库数量：5"}', 1, '货品【GCS-p7】库存不足，当前库存：0，出库数量：5', '2026-12-25 19:37:07', 6),
+	(6462, '出库管理', 3, '/wms/stockOut', 'DELETE', 1, 'admin', '', '//localhost:8787/wms/stockOut?stockOutIds=5', '127.0.0.1', '内网IP', '{"stockOutIds":"5"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-25 19:37:37', 64),
+	(6464, '出库管理', 2, '/wms/stockOut/confirm/6', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/6', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-25 19:38:30', 31),
+	(6465, '出库管理', 2, '/wms/stockOut/ship/6', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/6', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"SF8888888888","contactPerson":"张三","contactPhone":"13800000000","shippingAddress":"深圳市南山区科技园测试地址"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-25 19:39:02', 111),
+	(6466, '出库管理', 2, '/wms/stockOut/confirmReceipt/6', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/6', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-25 19:39:17', 13),
+	(6467, '卡项管理', 1, '/business/cardItem', 'POST', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","defaultQuantity":1,"suggestedPrice":10000,"defaultUnitPrice":10000,"status":"0","products":[]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:12:55', 119),
+	(6468, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":27,"customerName":"客户1","enterpriseId":15,"enterpriseName":"交付1","storeId":26,"storeName":"门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 13:13:09","remark":"","items":[{"cardItemId":7,"productName":"无货品卡","quantity":1,"dealAmount":10000,"paidAmount":10000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":10000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:13:17', 63),
+	(6469, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:13:26', 26),
+	(6470, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:13:28', 13),
+	(6471, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":7,"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","defaultQuantity":10,"suggestedPrice":10000,"defaultUnitPrice":1000,"status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 13:12:55","updateBy":"","updateTime":"2026-12-26 13:12:55","products":[]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:13:52', 18),
+	(6472, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":27,"customerName":"客户1","enterpriseId":15,"enterpriseName":"交付1","storeId":26,"storeName":"门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 13:13:17","remark":"","items":[{"cardItemId":7,"productName":"无货品卡","quantity":10,"dealAmount":10000,"paidAmount":10000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":10000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:14:13', 88),
+	(6473, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:14:18', 11),
+	(6474, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 13:14:20', 9),
+	(6475, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":7,"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","serviceType":"1","defaultQuantity":10,"suggestedPrice":2580,"defaultUnitPrice":258,"status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 13:12:55","updateBy":"admin","updateTime":"2026-12-26 13:13:52","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:31:50', 68),
+	(6476, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":1,"cardItemName":"卡项1","cardItemCode":"KX1-20260601","category":"2","serviceType":"1","defaultQuantity":10,"suggestedPrice":"15180.00","defaultUnitPrice":"1518.00","status":"0","remark":null,"createBy":"admin","createTime":"2026-06-01 19:09:02","updateBy":"admin","updateTime":"2026-07-02 23:35:48","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null},{"product_id":2,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null},{"product_id":3,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:31:55', 11),
+	(6477, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":7,"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","serviceType":"2","defaultQuantity":10,"suggestedPrice":"2580.00","defaultUnitPrice":"258.00","status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 13:12:55","updateBy":"admin","updateTime":"2026-12-26 14:31:50","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:32:01', 27),
+	(6478, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":7,"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","serviceType":"2","defaultQuantity":10,"suggestedPrice":5000,"defaultUnitPrice":500,"status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 13:12:55","updateBy":"admin","updateTime":"2026-12-26 14:32:01","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:32:30', 55),
+	(6479, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":1,"cardItemName":"卡项1","cardItemCode":"KX1-20260601","category":"2","serviceType":"1","defaultQuantity":10,"suggestedPrice":5000,"defaultUnitPrice":500,"status":"0","remark":null,"createBy":"admin","createTime":"2026-06-01 19:09:02","updateBy":"admin","updateTime":"2026-12-26 14:31:55","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null},{"product_id":2,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null},{"product_id":3,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:32:50', 39),
+	(6480, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"测试","phone":"","wechat":"","gender":"0","age":null,"tag":"","remark":"","avatar":"","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1"}', '{"code":200,"msg":"","customerId":29}', 0, '', '2026-12-26 14:33:38', 89),
+	(6481, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":29,"customerName":"测试","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 14:33:39","remark":"","items":[{"cardItemId":7,"productName":"无货品卡","quantity":10,"dealAmount":5000,"paidAmount":5000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5000}]},{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":5000,"paidAmount":5000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 14:33:54', 81),
+	(6482, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":7,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 15:04:36', 51),
+	(6483, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":7,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 15:04:38', 20),
+	(6488, '出库管理', 2, '/wms/stockOut/confirm/7', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/7', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-26 15:12:46', 38),
+	(6489, '出库管理', 2, '/wms/stockOut/ship/7', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/7', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"1111","contactPerson":"111","contactPhone":"13333333333","shippingAddress":"11111111"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-26 15:12:54', 28),
+	(6490, '出库管理', 2, '/wms/stockOut/confirmReceipt/7', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/7', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-26 15:12:58', 11),
+	(6491, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":29,"customerName":"测试","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 15:28:44","remark":"","items":[{"cardItemId":7,"productName":"无货品卡","quantity":3,"dealAmount":5000,"paidAmount":5000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5000}]},{"cardItemId":1,"productName":"卡项1","quantity":11,"dealAmount":5500,"paidAmount":5500,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5500}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:17:52', 98),
+	(6492, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":9,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:18:01', 55),
+	(6493, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":9,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:18:03', 9),
+	(6494, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":29,"customerName":"测试","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 16:17:52","remark":"","items":[{"cardItemId":7,"productName":"无货品卡","quantity":10,"dealAmount":5000,"paidAmount":5000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:26:53', 48),
+	(6495, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":10,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:27:16', 28),
+	(6496, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":10,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:27:18', 21),
+	(6500, '卡项管理', 1, '/business/cardItem', 'POST', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemName":"服务卡","cardItemCode":"FWK-20261226","category":"1","serviceType":"2","defaultQuantity":10,"suggestedPrice":2580,"defaultUnitPrice":258,"status":"0","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:46:57', 113),
+	(6501, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":4,"customerName":"LIly","enterpriseId":4,"enterpriseName":"企业1","storeId":5,"storeName":"哈哈","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 16:47:13","remark":"","items":[{"cardItemId":8,"productName":"服务卡","quantity":10,"dealAmount":2580,"paidAmount":2580,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":2580}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:47:24', 70),
+	(6502, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":11,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:47:39', 59),
+	(6503, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":11,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:47:43', 26),
+	(6507, '卡项管理', 1, '/business/cardItem', 'POST', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemName":"身体店家服务","cardItemCode":"STDJFW-20261226","category":"2","serviceType":"1","defaultQuantity":10,"suggestedPrice":5800,"defaultUnitPrice":580,"status":"0","products":[{"product_id":3,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:49:27', 33),
+	(6508, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":4,"customerName":"LIly","enterpriseId":4,"enterpriseName":"企业1","storeId":5,"storeName":"哈哈","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 16:49:37","remark":"","items":[{"cardItemId":9,"productName":"身体店家服务","quantity":10,"dealAmount":5800,"paidAmount":5800,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5800}]},{"cardItemId":8,"productName":"服务卡","quantity":10,"dealAmount":2580,"paidAmount":2580,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":2580}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:49:51', 90),
+	(6509, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":12,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:49:56', 20),
+	(6510, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":12,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 16:49:58', 11),
+	(6515, '出库管理', 2, '/wms/stockOut/confirm/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/8', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-26 16:53:46', 25),
+	(6516, '出库管理', 2, '/wms/stockOut/ship/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/8', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"112222222222","contactPerson":"多少度","contactPhone":"13333333333","shippingAddress":"闻问切我去额"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-26 16:53:55', 45),
+	(6517, '出库管理', 2, '/wms/stockOut/confirmReceipt/8', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/8', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-26 16:53:59', 12),
+	(6518, '操作记录', 1, '/business/operation', 'POST', 1, 'admin', '', '//localhost:8787/business/operation', '127.0.0.1', '内网IP', '{"operationType":"0","customerId":29,"customerName":"测试","packageId":8,"packageNo":"PK202612260005","operationBatchId":"OB202612260953113520","packageItemId":58,"productName":"无货品卡","operationQuantity":1,"consumeAmount":"500.00","customerFeedback":"","satisfaction":5,"beforePhoto":"","afterPhoto":"","operatorUserId":1,"operatorUserName":"超级管理员","operationDate":"2026-12-26","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","enterpriseId":8,"storeId":9,"remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:53:11', 134),
+	(6519, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":13,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:53:46', 65),
+	(6520, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":13,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:53:51', 11),
+	(6521, '操作记录', 1, '/business/operation', 'POST', 1, 'admin', '', '//localhost:8787/business/operation', '127.0.0.1', '内网IP', '{"operationType":"0","customerId":29,"customerName":"测试","packageId":6,"packageNo":"PK202612260003","operationBatchId":"OB202612260955123282","packageItemId":54,"productName":"无货品卡","operationQuantity":1,"consumeAmount":"500.00","customerFeedback":"","satisfaction":5,"beforePhoto":"","afterPhoto":"","operatorUserId":1,"operatorUserName":"超级管理员","operationDate":"2026-12-26","deptId":103,"deptName":"事业1部","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","enterpriseId":8,"storeId":9,"remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:55:12', 23),
+	(6522, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":14,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:55:18', 25),
+	(6523, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":14,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:55:19', 20),
+	(6524, '客户管理', 1, '/business/customer', 'POST', 1, 'admin', '', '//localhost:8787/business/customer', '127.0.0.1', '内网IP', '{"customerName":"测试2","phone":"","wechat":"","gender":"0","age":null,"tag":"","remark":"","avatar":"","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1"}', '{"code":200,"msg":"","customerId":30}', 0, '', '2026-12-26 17:56:23', 106),
+	(6525, '销售管理', 1, '/business/sales', 'POST', 1, 'admin', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":30,"customerName":"测试2","enterpriseId":8,"enterpriseName":"终测2","storeId":9,"storeName":"终测2门店1","deptId":103,"deptName":"事业1部","orderStatus":"0","packageName":"","storeDealer":"","salespersonIds":"1","salespersonNames":"超级管理员","managerIds":"","managerNames":"","customerFeedback":"","orderTime":"2026-12-26 17:56:24","remark":"","items":[{"cardItemId":8,"productName":"服务卡","quantity":11,"dealAmount":2580,"paidAmount":2580,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":2580}]},{"cardItemId":9,"productName":"身体店家服务","quantity":11,"dealAmount":5000,"paidAmount":5000,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5000}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:57:02', 33),
+	(6526, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:57:07', 20),
+	(6527, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 17:57:09', 22),
+	(6535, '出库管理', 2, '/wms/stockOut/confirm/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/9', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-26 19:33:43', 87),
+	(6536, '出库管理', 2, '/wms/stockOut/ship/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/9', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"11111","contactPerson":"111","contactPhone":"13333333333","shippingAddress":"11111111"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-26 19:33:50', 26),
+	(6537, '出库管理', 2, '/wms/stockOut/confirmReceipt/9', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/9', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-26 19:33:54', 24),
+	(6538, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 20:25:00', 113),
+	(6539, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 20:25:01', 10),
+	(6540, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 20:25:05', 11),
+	(6541, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":15,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-26 20:25:06', 26),
+	(6542, '系统操作', 2, '/business/address/setDefault', 'PUT', 1, 'admin', '', '//localhost:8787/business/address/setDefault', '127.0.0.1', '内网IP', '{"addressId":5}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 16:42:45', 92),
+	(6543, '系统操作', 2, '/business/address/setDefault', 'PUT', 1, 'admin', '', '//localhost:8787/business/address/setDefault', '127.0.0.1', '内网IP', '{"addressId":1}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 16:42:51', 37),
+	(6544, '系统操作', 2, '/business/address/setDefault', 'PUT', 1, 'admin', '', '//localhost:8787/business/address/setDefault', '127.0.0.1', '内网IP', '{"addressId":5}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 16:42:55', 34),
+	(6545, '菜单管理', 2, '/system/menu', 'PUT', 1, 'admin', '', '//localhost:8787/system/menu', '127.0.0.1', '内网IP', '{"menuId":5012,"menuName":"收货地址","parentId":2000,"orderNum":10,"path":"address","component":"business\\/address\\/index","query":"","routeName":"","isFrame":1,"isCache":0,"menuType":"C","visible":"0","status":"0","clientType":"all","perms":"business:address:list","icon":"shopping","createBy":"admin","createTime":"2026-12-23 15:38:04","updateBy":"","updateTime":null,"remark":"企业收货地址池"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 16:56:57', 100),
+	(6546, '菜单管理', 2, '/system/menu', 'PUT', 1, 'admin', '', '//localhost:8787/system/menu', '127.0.0.1', '内网IP', '{"menuId":5020,"menuName":"客户卡管理","parentId":2000,"orderNum":11,"path":"customerCard","component":"business\\/customerCard\\/index","query":null,"routeName":"","isFrame":1,"isCache":0,"menuType":"C","visible":"0","status":"0","clientType":"all","perms":"business:customerCard:list","icon":"list","createBy":"admin","createTime":"2026-12-26 20:32:20","updateBy":"","updateTime":null,"remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 16:57:22', 75),
+	(6547, '通知公告', 1, '/system/notice/markRead', 'POST', 1, 'admin', '', '//localhost:8787/system/notice/markRead', '127.0.0.1', '内网IP', '{"noticeId":"52"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:14:02', 25),
+	(6548, '部门管理', 2, '/system/dept', 'PUT', 1, 'admin', '', '//localhost:8787/system/dept', '127.0.0.1', '内网IP', '{"deptId":200,"parentId":103,"ancestors":"0,100,101,103","deptName":"A组","orderNum":0,"leader":null,"phone":null,"email":null,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-08-16 00:15:06","updateBy":"","updateTime":null}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:15:29', 20),
+	(6549, '部门管理', 1, '/system/dept', 'POST', 1, 'admin', '', '//localhost:8787/system/dept', '127.0.0.1', '内网IP', '{"parentId":103,"deptName":"B组","orderNum":0,"status":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:15:39', 57),
+	(6550, '用户管理', 3, '/system/user', 'DELETE', 1, 'admin', '', '//localhost:8787/system/user?userId=108', '127.0.0.1', '内网IP', '{"userId":"108"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:16:01', 95),
+	(6551, '用户管理', 2, '/system/user/resetPwd', 'PUT', 1, 'admin', '', '//localhost:8787/system/user/resetPwd', '127.0.0.1', '内网IP', '{"userId":107}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:16:08', 87),
+	(6552, '用户管理', 2, '/system/user/resetPwd', 'PUT', 1, 'admin', '', '//localhost:8787/system/user/resetPwd', '127.0.0.1', '内网IP', '{"userId":106}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:16:20', 148),
+	(6553, '用户管理', 2, '/system/user', 'PUT', 1, 'admin', '', '//localhost:8787/system/user', '127.0.0.1', '内网IP', '{"userId":106,"deptId":200,"userName":"yuangong1","nickName":"员工1","userType":"00","email":"","phonenumber":"","sex":"1","avatar":"","status":"0","delFlag":"0","loginIp":"127.0.0.1","loginDate":"2026-08-17 03:15:11","pwdUpdateDate":"2026-12-28 17:16:20","createBy":"admin","createTime":"2026-08-16 23:35:27","updateBy":"admin","updateTime":"2026-12-28 17:16:20","remark":null,"postIds":[4],"roleIds":[100]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:16:58', 100),
+	(6554, '用户详情', 2, '/system/user/detail', 'PUT', 1, 'admin', '', '//localhost:8787/system/user/detail', '127.0.0.1', '内网IP', '{"detailId":6,"userId":106,"wechat":"","birthday":null,"idCard":"","address":"","hireDate":null,"employmentStatus":"0","resignDate":null,"remark":""}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:16:58', 9),
+	(6555, '用户管理', 2, '/system/user/authRole', 'PUT', 1, 'admin', '', '//localhost:8787/system/user/authRole?userId=107&roleIds=2', '127.0.0.1', '内网IP', '{"userId":"107","roleIds":"2"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:17:13', 34),
+	(6556, '用户管理', 2, '/system/user/authRole', 'PUT', 1, 'admin', '', '//localhost:8787/system/user/authRole?userId=106&roleIds=100', '127.0.0.1', '内网IP', '{"userId":"106","roleIds":"100"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:17:24', 26),
+	(6557, '角色管理', 2, '/system/role/dataScope', 'PUT', 1, 'admin', '', '//localhost:8787/system/role/dataScope', '127.0.0.1', '内网IP', '{"roleId":2,"roleName":"大区经理","roleKey":"common","roleSort":2,"dataScope":"4","menuCheckStrictly":1,"deptCheckStrictly":1,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-04-25 01:10:45","updateBy":"admin","updateTime":"2026-08-17 02:35:19","remark":"普通角色","deptIds":[]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:17:44', 57),
+	(6558, '角色管理', 2, '/system/role/dataScope', 'PUT', 1, 'admin', '', '//localhost:8787/system/role/dataScope', '127.0.0.1', '内网IP', '{"roleId":100,"roleName":"市场老师","roleKey":"1","roleSort":3,"dataScope":"5","menuCheckStrictly":1,"deptCheckStrictly":1,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-06-03 07:08:47","updateBy":"admin","updateTime":"2026-08-17 00:42:58","remark":null,"deptIds":[]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:17:48', 12),
+	(6559, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":8,"cardItemName":"服务卡","cardItemCode":"FWK-20261226","category":"1","serviceType":"2","defaultQuantity":10,"suggestedPrice":"2580.00","defaultUnitPrice":"258.00","status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 16:46:57","updateBy":"","updateTime":"2026-12-26 16:46:57","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:19:48', 17),
+	(6560, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":8,"cardItemName":"GCS服务卡","cardItemCode":"FWK-20261226","category":"1","serviceType":"2","defaultQuantity":10,"suggestedPrice":"2580.00","defaultUnitPrice":"258.00","status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 16:46:57","updateBy":"admin","updateTime":"2026-12-28 17:19:48","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:19:57', 51),
+	(6561, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":7,"cardItemName":"无货品卡","cardItemCode":"WHPK-20261226","category":"1","serviceType":"2","defaultQuantity":1,"suggestedPrice":2580,"defaultUnitPrice":2580,"status":"0","remark":null,"createBy":"admin","createTime":"2026-12-26 13:12:55","updateBy":"admin","updateTime":"2026-12-26 14:32:30","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:20:25', 105),
+	(6562, '卡项管理', 2, '/business/cardItem', 'PUT', 1, 'admin', '', '//localhost:8787/business/cardItem', '127.0.0.1', '内网IP', '{"cardItemId":1,"cardItemName":"卡项1","cardItemCode":"KX1-20260601","category":"2","serviceType":"1","defaultQuantity":10,"suggestedPrice":9380,"defaultUnitPrice":938,"status":"0","remark":null,"createBy":"admin","createTime":"2026-06-01 19:09:02","updateBy":"admin","updateTime":"2026-12-26 14:32:50","products":[{"product_id":1,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null},{"product_id":2,"unit_type":"1","pack_qty":10,"quantity":1,"remark":null}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:20:50', 110),
+	(6563, '销售管理', 1, '/business/sales', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"","storeDealer":"","deptId":200,"deptName":"A组","salespersonIds":"106","salespersonNames":"员工1","managerIds":"","managerNames":"","orderTime":"2026-12-28 17:21:04","remark":"","customerFeedback":"","items":[{"cardItemId":8,"productName":"GCS服务卡","quantity":10,"dealAmount":2580,"paidAmount":2580,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":2580}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:21:10', 110),
+	(6564, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:21:41', 26),
+	(6565, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:21:43', 0),
+	(6566, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:21:47', 0),
+	(6567, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:21:51', 0),
+	(6568, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:21:54', 0),
+	(6569, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:21:56', 0),
+	(6570, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:22:09', 45),
+	(6571, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:22:18', 55),
+	(6572, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:22:24', 0),
+	(6573, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:22:51', 19),
+	(6574, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:23:56', 22),
+	(6575, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:24:02', 0),
+	(6576, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:25:16', 0),
+	(6577, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:25:20', 30),
+	(6578, '销售管理', 1, '/business/sales', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"10","customerName":"周五","storeId":"1","storeName":"顺义店","enterpriseId":1,"enterpriseName":"馥田诗","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"107","salespersonNames":"员工2","managerIds":"","managerNames":"","orderTime":"2026-12-28 17:27:46","remark":"","customerFeedback":"","items":[{"cardItemId":1,"productName":"卡项1","quantity":10,"dealAmount":9380,"paidAmount":9380,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":9380}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:27:59', 110),
+	(6579, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:28:10', 20),
+	(6580, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:28:12', 24),
+	(6581, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:28:15', 17),
+	(6582, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":2,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 17:28:30', 58),
+	(6583, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":"1","action":"close"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:31:41', 0),
+	(6584, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":"2","action":"close"}', '{"code":500,"msg":"财务已审核，不能取消企业审核"}', 1, '财务已审核，不能取消企业审核', '2026-12-28 17:31:41', 5),
+	(6585, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":403,"msg":"没有操作权限"}', 1, '没有操作权限', '2026-12-28 17:39:01', 0),
+	(6586, '通知公告', 1, '/system/notice/markRead', 'POST', 1, 'yuangong1', '', '//localhost:8787/system/notice/markRead', '127.0.0.1', '内网IP', '{"noticeId":"67"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:11:29', 28),
+	(6587, '通知公告', 1, '/system/notice/markRead', 'POST', 1, 'yuangong1', '', '//localhost:8787/system/notice/markRead', '127.0.0.1', '内网IP', '{"noticeId":"66"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:11:31', 7),
+	(6588, '通知公告', 1, '/system/notice/markRead', 'POST', 1, 'yuangong1', '', '//localhost:8787/system/notice/markRead', '127.0.0.1', '内网IP', '{"noticeId":"65"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:11:33', 15),
+	(6589, '销售管理', 1, '/business/sales', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","storeId":"7","storeName":"终测门店1","enterpriseId":7,"enterpriseName":"终测1","orderStatus":"0","packageName":"","storeDealer":"","deptId":103,"deptName":"事业1部","salespersonIds":"107","salespersonNames":"员工2","managerIds":"","managerNames":"","orderTime":"2026-12-28 18:12:55","remark":"","customerFeedback":"","items":[{"cardItemId":9,"productName":"身体店家服务","quantity":10,"dealAmount":5800,"paidAmount":5800,"paymentMethod":"cash","paymentDetails":[{"method":"cash","amount":5800}]}]}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:12:56', 63),
+	(6590, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:13:03', 36),
+	(6591, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":3,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:13:05', 23),
+	(6592, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 18:13:09', 18),
+	(6593, '方案管理', 1, '/business/plan', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/plan', '127.0.0.1', '内网IP', '{"planType":"2","enterpriseId":7,"planName":"终测1订单方案","commissionRate":0,"giftAmount":8380,"effectiveDate":null,"expiryDate":null,"remark":null,"orderIds":[3,1],"items":[{"productId":3,"productName":"身体套盒","spec":"盒","quantity":10,"salePrice":580,"consumeUnitPrice":580,"unitType":"2","packQty":10}]}', '{"code":200,"msg":"操作成功","data":{"planType":"2","enterpriseId":7,"planName":"终测1订单方案","commissionRate":0,"giftAmount":8380,"effectiveDate":null,"expiryDate":null,"remark":null,"createBy":"yuangong2","salespersonIds":"107","salespersonNames":"员工2","deptId":103,"deptName":"事业1部","planNo":"PL20261228001","shippedAmount":0,"auditStatus":"0","createTime":"2026-12-28 18:14:00","planAmount":8380,"remainingAmount":8380,"planId":12}}', 0, '', '2026-12-28 18:14:01', 114),
+	(6594, '方案管理', 2, '/business/plan/submitAudit/12', 'PUT', 1, 'yuangong2', '', '//localhost:8787/business/plan/submitAudit/12', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":null,"data":"提交审核成功"}', 0, '', '2026-12-28 18:14:18', 15),
+	(6595, '方案管理', 2, '/business/plan/audit', 'PUT', 1, 'yuangong2', '', '//localhost:8787/business/plan/audit', '127.0.0.1', '内网IP', '{"planId":12,"passed":true}', '{"code":200,"msg":null,"data":"审核成功"}', 0, '', '2026-12-28 18:14:21', 13),
+	(6596, '出库管理', 1, '/wms/stockOut/createFromPlan', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/wms/stockOut/createFromPlan', '127.0.0.1', '内网IP', '{"items":"[]","planId":"12"}', '{"code":500,"msg":"foreach() argument must be of type array|object, string given"}', 1, 'foreach() argument must be of type array|object, string given', '2026-12-28 18:41:34', 4),
+	(6597, '出库管理', 1, '/wms/stockOut/createFromPlan', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/wms/stockOut/createFromPlan', '127.0.0.1', '内网IP', '{"items":[],"planId":12}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-12-28 18:41:43', 4),
+	(6598, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:41:04', 30),
+	(6599, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:41:06', 15),
+	(6600, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:41:08', 14),
+	(6601, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:41:10', 18),
+	(6602, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:42:00', 117),
+	(6603, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'yuangong2', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":1,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 19:42:02', 18),
+	(6604, '出库管理', 1, '/wms/stockOut/createFromPlan', 'POST', 1, '测试1', '', '//127.0.0.1:8787/wms/stockOut/createFromPlan', '127.0.0.1', '内网IP', '{"items":[],"planId":12}', '{"code":500,"msg":"请选择出库仓库"}', 1, '请选择出库仓库', '2026-12-28 20:05:31', 2),
+	(6605, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":2}', '{"code":200,"msg":"操作成功","sessionId":"e851635eeba4299027a9f1fb40e7e8fd","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-12-28 20:05:50', 28),
+	(6606, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":4}', '{"code":200,"msg":"操作成功","sessionId":"9b498b5cc421895a78075163a36e5b13","material":{"materialId":4,"title":"测试word","category":"3","fileType":"4","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260728\\/9ecee271621a9ec716c609d9e7298804.docx","fileSize":137212,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260728\\/3b674bd7bed8dd9cc23ca53e04d12fff.jpg","description":"发顺丰收到放松放松防守打法手打发撒代发三大方法的算法是打发v防守打法收到发","studyDuration":700,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-28 11:45:00","updateBy":"","updateTime":"2026-07-28 11:45:00"}}', 0, '', '2026-12-28 20:05:53', 18),
+	(6607, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":4}', '{"code":200,"msg":"操作成功","sessionId":"b1a1bbf9adab5a27b50119b149692740","material":{"materialId":4,"title":"测试word","category":"3","fileType":"4","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260728\\/9ecee271621a9ec716c609d9e7298804.docx","fileSize":137212,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260728\\/3b674bd7bed8dd9cc23ca53e04d12fff.jpg","description":"发顺丰收到放松放松防守打法手打发撒代发三大方法的算法是打发v防守打法收到发","studyDuration":700,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-28 11:45:00","updateBy":"","updateTime":"2026-07-28 11:45:00"}}', 0, '', '2026-12-28 20:05:56', 12),
+	(6608, '系统操作', 1, '/train/studyLog/start', 'POST', 1, 'admin', '', '//localhost:8787/train/studyLog/start', '127.0.0.1', '内网IP', '{"materialId":2}', '{"code":200,"msg":"操作成功","sessionId":"249907daacd3504f31040603f66243e1","material":{"materialId":2,"title":"测试文档","category":"1","fileType":"3","fileUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/6e76ef951b104b3c225ecd39de58443c.pptx","fileSize":1625978,"coverUrl":"https:\\/\\/synolife-1443627946.cos.ap-shanghai.myqcloud.com\\/upload\\/20260724\\/48ecf8c2c40460e0bd8104a2fe3028fa.jpg","description":"测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档测试文档","studyDuration":600,"sort":0,"status":"0","delFlag":"0","createBy":"admin","createTime":"2026-07-24 01:20:48","updateBy":"admin","updateTime":"2026-07-24 14:17:18"}}', 0, '', '2026-12-28 20:06:04', 17),
+	(6609, '出库管理', 1, '/wms/stockOut/createFromPlan', 'POST', 1, 'admin', '', '//localhost:8787/wms/stockOut/createFromPlan', '127.0.0.1', '内网IP', '{"planId":12,"items":[{"planItemId":21,"productId":3,"unitType":"1","originalQuantity":1}],"warehouseId":1,"shipData":{"shipType":"2","contactPerson":"放大","contactPhone":"15555555555","shippingAddress":"发斯蒂芬斯蒂芬斯蒂芬","addressId":2,"saveAddress":0}}', '{"code":200,"msg":"操作成功","data":{"stockOutNo":"CK20261228001","stockOutType":"4","outTargetType":"1","planId":12,"warehouseId":1,"enterpriseId":7,"enterpriseName":"终测1","contactPerson":"放大","contactPhone":"15555555555","shippingAddress":"发斯蒂芬斯蒂芬斯蒂芬","addressId":2,"responsibleId":1,"responsibleName":"超级管理员","totalQuantity":10,"totalAmount":"5800.00","stockOutDate":"2026-12-28","status":"0","financeAuditStatus":"0","shipType":"2","remark":null,"createBy":"超级管理员","createTime":"2026-12-28 20:39:57","deptId":103,"deptName":"事业1部","salespersonIds":"107","salespersonNames":"员工2","stockOutId":15}}', 0, '', '2026-12-28 20:39:57', 101),
+	(6610, '出库管理', 2, '/wms/stockOut/confirm/15', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirm/15', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"出库确认成功"}', 0, '', '2026-12-28 20:42:25', 80),
+	(6611, '出库管理', 2, '/wms/stockOut/ship/15', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/ship/15', '127.0.0.1', '内网IP', '{"shipType":"2","logisticsCompany":"shunfeng","logisticsNo":"111111","contactPerson":"放大","contactPhone":"15555555555","shippingAddress":"发斯蒂芬斯蒂芬斯蒂芬"}', '{"code":200,"msg":"发货成功"}', 0, '', '2026-12-28 20:42:33', 39),
+	(6612, '出库管理', 2, '/wms/stockOut/confirmReceipt/15', 'PUT', 1, 'admin', '', '//localhost:8787/wms/stockOut/confirmReceipt/15', '127.0.0.1', '内网IP', '[]', '{"code":200,"msg":"确认收货成功"}', 0, '', '2026-12-28 20:42:37', 21),
+	(6613, '操作记录', 1, '/business/operation', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/operation', '127.0.0.1', '内网IP', '{"customerId":"3","customerName":"新客户1","packageId":1,"packageItemId":1,"productName":"GCS服务卡","operationType":"0","operationQuantity":1,"consumeAmount":"258.00","unitPrice":"258.00","operationDate":"2026-12-28","operatorUserId":null,"operatorUserName":"员工1","deptId":200,"deptName":"A组","salespersonIds":"106","salespersonNames":"员工1","managerIds":"","managerNames":"","satisfaction":5,"customerFeedback":"","beforePhoto":"","afterPhoto":"","remark":"","enterpriseId":"7","storeId":"7","planId":12}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 20:42:49', 41),
+	(6614, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'yuangong1', '', '//localhost:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":4,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 20:43:06', 40),
+	(6615, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//localhost:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":4,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 20:43:16', 53),
+	(6616, '操作记录', 1, '/business/operation', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/business/operation', '127.0.0.1', '内网IP', '{"packageId":3,"customerId":3,"packageItemId":3,"operationQuantity":1,"customerName":"???1","productName":"??????","operationType":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:02', 30),
+	(6617, '操作记录', 1, '/business/operation', 'POST', 1, 'yuangong1', '', '//127.0.0.1:8787/business/operation', '127.0.0.1', '内网IP', '{"packageId":1,"customerId":3,"packageItemId":1,"operationQuantity":1,"customerName":"???1","productName":"GCS???","operationType":"0"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:02', 18),
+	(6618, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:13', 10),
+	(6619, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:13', 7),
+	(6620, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:13', 14),
+	(6621, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"open"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:13', 10),
+	(6622, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:26', 11),
+	(6623, '销售管理', 1, '/business/sales/financeAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/financeAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:26', 8),
+	(6624, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":5,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:32', 7),
+	(6625, '销售管理', 1, '/business/sales/enterpriseAudit', 'POST', 1, 'admin', '', '//127.0.0.1:8787/business/sales/enterpriseAudit', '127.0.0.1', '内网IP', '{"orderId":6,"action":"close"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:32', 8),
+	(6626, '操作记录', 3, '/business/operation', 'DELETE', 1, 'admin', '', '//127.0.0.1:8787/business/operation', '127.0.0.1', '内网IP', '{"recordIds":"2,3"}', '{"code":200,"msg":"操作成功"}', 0, '', '2026-12-28 21:07:32', 22);
 /*!40000 ALTER TABLE `sys_oper_log` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_post 结构
@@ -11293,7 +11937,7 @@ CREATE TABLE IF NOT EXISTS `sys_post` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`post_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8 COMMENT='岗位信息表';
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8 COMMENT='岗位信息表';
 
 -- 正在导出表  fuchenpro.sys_post 的数据：~4 rows (大约)
 DELETE FROM `sys_post`;
@@ -11330,8 +11974,8 @@ DELETE FROM `sys_role`;
 /*!40000 ALTER TABLE `sys_role` DISABLE KEYS */;
 INSERT INTO `sys_role` (`role_id`, `role_name`, `role_key`, `role_sort`, `data_scope`, `menu_check_strictly`, `dept_check_strictly`, `status`, `del_flag`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
 	(1, '超级管理员', 'admin', 1, '1', 1, 1, '0', '0', 'admin', '2026-04-25 01:10:45', '', NULL, '超级管理员'),
-	(2, '大区经理', 'common', 2, '4', 1, 1, '0', '0', 'admin', '2026-04-25 01:10:45', 'admin', '2026-08-17 02:35:19', '普通角色'),
-	(100, '市场老师', '1', 3, '5', 1, 1, '0', '0', 'admin', '2026-06-03 07:08:47', 'admin', '2026-08-17 00:42:58', NULL);
+	(2, '大区经理', 'common', 2, '4', 1, 1, '0', '0', 'admin', '2026-04-25 01:10:45', 'admin', '2026-12-28 17:17:44', '普通角色'),
+	(100, '市场老师', '1', 3, '5', 1, 1, '0', '0', 'admin', '2026-06-03 07:08:47', 'admin', '2026-12-28 17:17:48', NULL);
 /*!40000 ALTER TABLE `sys_role` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_role_dept 结构
@@ -11355,7 +11999,7 @@ CREATE TABLE IF NOT EXISTS `sys_role_menu` (
   PRIMARY KEY (`role_id`,`menu_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='角色和菜单关联表';
 
--- 正在导出表  fuchenpro.sys_role_menu 的数据：~632 rows (大约)
+-- 正在导出表  fuchenpro.sys_role_menu 的数据：~611 rows (大约)
 DELETE FROM `sys_role_menu`;
 /*!40000 ALTER TABLE `sys_role_menu` DISABLE KEYS */;
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
@@ -11508,9 +12152,6 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(1, 3036),
 	(1, 3037),
 	(1, 3038),
-	(1, 3044),
-	(1, 3045),
-	(1, 3046),
 	(1, 3058),
 	(1, 3059),
 	(1, 3060),
@@ -11630,6 +12271,9 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(1, 5009),
 	(1, 5010),
 	(1, 5011),
+	(1, 5020),
+	(1, 5021),
+	(1, 5022),
 	(1, 9001),
 	(1, 9002),
 	(1, 9003),
@@ -11641,10 +12285,6 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(1, 9009),
 	(1, 9010),
 	(1, 9011),
-	(1, 9012),
-	(1, 9013),
-	(1, 9014),
-	(1, 9015),
 	(1, 9016),
 	(1, 9017),
 	(1, 9018),
@@ -11652,6 +12292,11 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(1, 9020),
 	(1, 9021),
 	(1, 9022),
+	(1, 9023),
+	(1, 9024),
+	(1, 9025),
+	(1, 9026),
+	(1, 9027),
 	(2, 100),
 	(2, 107),
 	(2, 1000),
@@ -11817,9 +12462,6 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(2, 3036),
 	(2, 3037),
 	(2, 3038),
-	(2, 3044),
-	(2, 3045),
-	(2, 3046),
 	(2, 3058),
 	(2, 3059),
 	(2, 3060),
@@ -11865,6 +12507,9 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(2, 5006),
 	(2, 5007),
 	(2, 5008),
+	(2, 5020),
+	(2, 5021),
+	(2, 5022),
 	(2, 9001),
 	(2, 9002),
 	(2, 9003),
@@ -11874,10 +12519,6 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(2, 9009),
 	(2, 9010),
 	(2, 9011),
-	(2, 9012),
-	(2, 9013),
-	(2, 9014),
-	(2, 9015),
 	(2, 9016),
 	(2, 9017),
 	(2, 9018),
@@ -11885,6 +12526,11 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(2, 9020),
 	(2, 9021),
 	(2, 9022),
+	(2, 9023),
+	(2, 9024),
+	(2, 9025),
+	(2, 9026),
+	(2, 9027),
 	(100, 100),
 	(100, 103),
 	(100, 104),
@@ -11936,8 +12582,6 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(100, 3031),
 	(100, 3034),
 	(100, 3035),
-	(100, 3044),
-	(100, 3045),
 	(100, 3058),
 	(100, 3059),
 	(100, 3060),
@@ -11975,6 +12619,9 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(100, 5009),
 	(100, 5010),
 	(100, 5011),
+	(100, 5020),
+	(100, 5021),
+	(100, 5022),
 	(100, 9001),
 	(100, 9002),
 	(100, 9003),
@@ -11990,7 +12637,11 @@ INSERT INTO `sys_role_menu` (`role_id`, `menu_id`) VALUES
 	(100, 9019),
 	(100, 9020),
 	(100, 9021),
-	(100, 9022);
+	(100, 9022),
+	(100, 9023),
+	(100, 9024),
+	(100, 9025),
+	(100, 9026);
 /*!40000 ALTER TABLE `sys_role_menu` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_user 结构
@@ -12017,23 +12668,23 @@ CREATE TABLE IF NOT EXISTS `sys_user` (
   `update_time` datetime DEFAULT NULL COMMENT '更新时间',
   `remark` varchar(500) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=109 DEFAULT CHARSET=utf8 COMMENT='用户信息表';
+) ENGINE=InnoDB AUTO_INCREMENT=118 DEFAULT CHARSET=utf8 COMMENT='用户信息表';
 
--- 正在导出表  fuchenpro.sys_user 的数据：~11 rows (大约)
+-- 正在导出表  fuchenpro.sys_user 的数据：~13 rows (大约)
 DELETE FROM `sys_user`;
 /*!40000 ALTER TABLE `sys_user` DISABLE KEYS */;
 INSERT INTO `sys_user` (`user_id`, `dept_id`, `user_name`, `nick_name`, `user_type`, `email`, `phonenumber`, `sex`, `avatar`, `password`, `status`, `del_flag`, `login_ip`, `login_date`, `pwd_update_date`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
-	(1, 103, 'admin', '超级管理员', '00', 'ry@163.com', '15888888888', '1', 'https://mydream-1302682813.cos.ap-shanghai.myqcloud.com/avatar/a66467cde77a863b9a21bff37f912c67.png', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '0', '0', '127.0.0.1', '2026-09-29 23:01:14', '2026-04-25 01:10:45', 'admin', '2026-04-25 01:10:45', '', NULL, '管理员'),
+	(1, 103, 'admin', '超级管理员', '00', 'ry@163.com', '15888888888', '1', 'https://mydream-1302682813.cos.ap-shanghai.myqcloud.com/avatar/a66467cde77a863b9a21bff37f912c67.png', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '0', '0', '127.0.0.1', '2026-12-28 21:07:32', '2026-04-25 01:10:45', 'admin', '2026-04-25 01:10:45', '', NULL, '管理员'),
 	(2, 106, 'ry', '若人头', '00', 'ry@qq.com', '15666666666', '1', '', '$2a$10$7JB720yubVSZvUI0rEqK/.VqGOZTH.ulu33dHOiBE8ByOhJIrdAu2', '0', '0', '127.0.0.1', '2026-04-25 01:10:45', '2026-04-25 01:10:45', 'admin', '2026-04-25 01:10:45', 'admin', '2026-04-28 22:24:11', '测试员'),
 	(100, 101, '测试', '测试', '00', '', '15877778888', '0', '', '$2y$10$yF5zJqaqKJuSD/h8kUsJmeQdsU.FCTP7mYNofm9XomSQd4pOHex26', '0', '0', '', NULL, '2026-07-30 12:58:43', 'admin', '2026-04-25 21:08:28', 'admin', '2026-07-30 12:58:43', '111'),
 	(101, NULL, '辅导费', '奋斗奋斗', '00', '', '', '0', '', '$2y$10$GiUlf1m6QaMIwgfxTHuDfeEoedCiiS0O1HBb3bcR.rW0DKPuua8gK', '0', '2', '', NULL, NULL, 'admin', '2026-05-20 19:52:31', '', NULL, NULL),
-	(102, 200, '测试1', 'ceshi1', '00', '', '', '0', '', '$2y$10$EwXnTaVDlgf.PHLSKYSgsOfx2w7S1YnFZau3twZAVKC5JUn3VQTem', '0', '0', '127.0.0.1', '2026-08-16 01:17:13', '2026-08-16 00:37:32', 'admin', '2026-06-02 20:57:05', 'admin', '2026-08-16 00:37:32', NULL),
+	(102, 200, '测试1', 'ceshi1', '00', '', '', '0', '', '$2y$10$EwXnTaVDlgf.PHLSKYSgsOfx2w7S1YnFZau3twZAVKC5JUn3VQTem', '0', '0', '127.0.0.1', '2026-12-28 20:50:26', '2026-08-16 00:37:32', 'admin', '2026-06-02 20:57:05', 'admin', '2026-08-16 00:37:32', NULL),
 	(103, 101, 'pengpeng', '鹏鹏', '00', '', '', '0', '', '$2y$10$GesZnLrx.4nAp9MLcyqaYe7aDC0WeeMpbHXX5OlM253JrmgCESl1O', '0', '0', '127.0.0.1', '2026-07-03 01:11:36', '2026-06-28 21:44:07', 'admin', '2026-06-03 15:16:56', 'admin', '2026-06-28 21:44:07', NULL),
 	(104, 200, '测试2', 'ceshi2', '00', '', '', '0', '', '$2y$10$oZhl/HW7Pdsce8NVLGaO8uNMws5NqjEhPjfSGAoJ9pVBS6yQzcUoe', '0', '0', '', NULL, '2026-08-16 00:37:38', 'admin', '2026-06-28 23:01:09', 'admin', '2026-08-16 00:37:38', NULL),
 	(105, 104, 'ceshi', '测试', '00', '', '', '0', '', '$2y$10$OgLsq63yNo3Ikyt9IU0lIOn8ZD2kP4Brsp166K5lBTS4DDtyhaxTW', '0', '0', '127.0.0.1', '2026-06-28 23:15:43', NULL, 'admin', '2026-06-28 23:02:22', '', NULL, NULL),
-	(106, 200, 'yuangong1', '员工1', '00', '', '', '1', '', '$2y$10$86msw/g9SJmIrovbtw/dTOsIJg.5y8cKbRTgcMqADBIlU.cGwS5U6', '0', '0', '127.0.0.1', '2026-08-17 03:15:11', NULL, 'admin', '2026-08-16 23:35:27', 'admin', '2026-08-16 23:55:05', NULL),
-	(107, 103, 'yuangong2', '员工2', '00', '', '', '0', '', '$2y$10$824kpSmGEJUZ76FHmC3mHeW.KqaEQ3ebWQEygyMFjkSCk43oMdaG6', '0', '0', '127.0.0.1', '2026-08-17 02:36:13', NULL, 'admin', '2026-08-16 23:36:25', '', NULL, NULL),
-	(108, 200, 'yuangong3', '员工3', '00', '', '', '1', '', '$2y$10$s0B/.QSMZXbQbube4ChFoO7Pnd/84RMIZbFMJXDITJqrVddL6nFIC', '0', '0', '127.0.0.1', '2026-08-17 03:25:52', NULL, 'admin', '2026-08-16 23:38:24', '', NULL, NULL);
+	(106, 200, 'yuangong1', '员工1', '00', '', '', '1', '', '$2y$10$Bpt/26EXsSFSRO1rYZVteuhvGxfjgC2hlvevVIJb6AiMPx83s50Ai', '0', '0', '127.0.0.1', '2026-12-28 21:07:02', '2026-12-28 17:16:20', 'admin', '2026-08-16 23:35:27', 'admin', '2026-12-28 17:16:58', NULL),
+	(107, 103, 'yuangong2', '员工2', '00', '', '', '0', '', '$2y$10$RQI.Or3PeMARYkEAjR1E/eAdu4PKsJWsS/CxmSItMhEQ9vHJ2z99a', '0', '0', '127.0.0.1', '2026-12-28 19:40:58', '2026-12-28 17:16:08', 'admin', '2026-08-16 23:36:25', '', '2026-12-28 17:16:08', NULL),
+	(108, 200, 'yuangong3', '员工3', '00', '', '', '1', '', '$2y$10$s0B/.QSMZXbQbube4ChFoO7Pnd/84RMIZbFMJXDITJqrVddL6nFIC', '0', '2', '127.0.0.1', '2026-08-17 03:25:52', NULL, 'admin', '2026-08-16 23:38:24', '', NULL, NULL);
 /*!40000 ALTER TABLE `sys_user` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_user_detail 结构
@@ -12058,7 +12709,7 @@ CREATE TABLE IF NOT EXISTS `sys_user_detail` (
   UNIQUE KEY `uk_user_id` (`user_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8 COMMENT='员工详情表';
 
--- 正在导出表  fuchenpro.sys_user_detail 的数据：~6 rows (大约)
+-- 正在导出表  fuchenpro.sys_user_detail 的数据：~4 rows (大约)
 DELETE FROM `sys_user_detail`;
 /*!40000 ALTER TABLE `sys_user_detail` DISABLE KEYS */;
 INSERT INTO `sys_user_detail` (`detail_id`, `user_id`, `wechat`, `birthday`, `id_card`, `address`, `welcome_slogan`, `hire_date`, `employment_status`, `resign_date`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`) VALUES
@@ -12067,7 +12718,7 @@ INSERT INTO `sys_user_detail` (`detail_id`, `user_id`, `wechat`, `birthday`, `id
 	(3, 102, '', NULL, '', '', NULL, NULL, '0', NULL, 'admin', '2026-06-03 00:31:47', 'admin', '2026-08-16 00:15:35', ''),
 	(4, 103, '', NULL, '', '', NULL, NULL, '0', NULL, 'admin', '2026-06-26 02:47:23', '', NULL, ''),
 	(5, 104, '', NULL, '', '', NULL, NULL, '0', NULL, 'admin', '2026-08-16 00:15:47', '', NULL, ''),
-	(6, 106, '', NULL, '', '', NULL, NULL, '0', NULL, 'admin', '2026-08-16 23:55:05', '', NULL, '');
+	(6, 106, '', NULL, '', '', NULL, NULL, '0', NULL, 'admin', '2026-08-16 23:55:05', 'admin', '2026-12-28 17:16:58', '');
 /*!40000 ALTER TABLE `sys_user_detail` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_user_post 结构
@@ -12078,7 +12729,7 @@ CREATE TABLE IF NOT EXISTS `sys_user_post` (
   PRIMARY KEY (`user_id`,`post_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='用户与岗位关联表';
 
--- 正在导出表  fuchenpro.sys_user_post 的数据：~10 rows (大约)
+-- 正在导出表  fuchenpro.sys_user_post 的数据：~8 rows (大约)
 DELETE FROM `sys_user_post`;
 /*!40000 ALTER TABLE `sys_user_post` DISABLE KEYS */;
 INSERT INTO `sys_user_post` (`user_id`, `post_id`) VALUES
@@ -12090,8 +12741,7 @@ INSERT INTO `sys_user_post` (`user_id`, `post_id`) VALUES
 	(104, 2),
 	(105, 2),
 	(106, 4),
-	(107, 2),
-	(108, 2);
+	(107, 2);
 /*!40000 ALTER TABLE `sys_user_post` ENABLE KEYS */;
 
 -- 导出  表 fuchenpro.sys_user_role 结构
@@ -12102,7 +12752,7 @@ CREATE TABLE IF NOT EXISTS `sys_user_role` (
   PRIMARY KEY (`user_id`,`role_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COMMENT='用户和角色关联表';
 
--- 正在导出表  fuchenpro.sys_user_role 的数据：~13 rows (大约)
+-- 正在导出表  fuchenpro.sys_user_role 的数据：~12 rows (大约)
 DELETE FROM `sys_user_role`;
 /*!40000 ALTER TABLE `sys_user_role` DISABLE KEYS */;
 INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES
@@ -12117,8 +12767,7 @@ INSERT INTO `sys_user_role` (`user_id`, `role_id`) VALUES
 	(104, 2),
 	(105, 2),
 	(106, 100),
-	(107, 2),
-	(108, 2);
+	(107, 2);
 /*!40000 ALTER TABLE `sys_user_role` ENABLE KEYS */;
 
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

@@ -14,6 +14,16 @@ export function listPlan(query) {
   return request({ url: '/business/plan/list', method: 'get', params: query })
 }
 
+/** 查询订单方案可选用订单列表（财务审核通过且未被占用） */
+export function listOrdersForPlan(query) {
+  return request({ url: '/business/plan/listOrdersForPlan', method: 'get', params: query })
+}
+
+/** 订单方案预出货货品汇总（订单品项→卡项货品展开） */
+export function orderItemsForPlan(query) {
+  return request({ url: '/business/plan/orderItemsForPlan', method: 'get', params: query })
+}
+
 /** 根据方案ID查询方案详情 */
 export function getPlan(planId) {
   return request({ url: '/business/plan/' + planId, method: 'get' })
@@ -42,6 +52,11 @@ export function submitAuditPlan(planId) {
 /** 审核方案 */
 export function auditPlan(data) {
   return request({ url: '/business/plan/audit', method: 'put', data })
+}
+
+/** 财务关闭审核：已审核方案回已驳回，可修改后重新提交审核 */
+export function closeAuditPlan(planId) {
+  return request({ url: '/business/plan/closeAudit/' + planId, method: 'put' })
 }
 
 /** 变更方案状态 */

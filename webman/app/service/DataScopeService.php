@@ -54,6 +54,8 @@ class DataScopeService
                     }
                     break;
                 case '5':
+                default:
+                    // 未知/异常data_scope按仅本人兜底，防止条件缺失导致数据全部放开
                     $conditions[] = [$userAlias . '.user_id', '=', $loginUser->userId];
                     break;
             }
@@ -63,7 +65,8 @@ class DataScopeService
             $query->where(function ($q) use ($conditions) {
                 foreach ($conditions as $condition) {
                     if (is_callable($condition)) {
-                        $condition($q);
+                        // 闭包条件整体作为嵌套分组OR并入，避免与相邻条件拼接产生AND/OR优先级错误
+                        $q->orWhere($condition);
                     } elseif ($condition[1] === 'in') {
                         $q->orWhereIn($condition[0], $condition[2]);
                     } else {
@@ -94,12 +97,20 @@ class DataScopeService
 
         switch ($scopeType) {
             case 'enterprise':
+                // 服务人口径（用户拍板）：企业设置了服务人→仅服务人可见；未设置服务人→所有人可见
+                $servicedIds = BizEnterprise::whereNotNull('server_user_id')
+                    ->where('server_user_id', '<>', '')
+                    ->pluck('enterprise_id')->toArray();
                 $enterpriseIds = BizEnterprise::where(function($q) use ($visibleUserIds) {
                     foreach ($visibleUserIds as $uid) {
                         $q->orWhereRaw('FIND_IN_SET(?, server_user_id)', [$uid]);
                     }
                 })->pluck('enterprise_id')->toArray();
-                return $query->whereIn($userField, $enterpriseIds);
+                return $query->where(function ($q) use ($userField, $servicedIds, $enterpriseIds) {
+                    $q->whereNull($userField)
+                      ->orWhereNotIn($userField, $servicedIds)
+                      ->orWhereIn($userField, $enterpriseIds);
+                });
 
             case 'username':
                 $visibleUserNames = SysUser::whereIn('user_id', $visibleUserIds)
@@ -113,6 +124,37 @@ class DataScopeService
     }
 
     /**
+     * 参与人行级可见范围：单据的 创建人/操作人 或 销售人/管理人 任一命中可见用户即可查看
+     * （保证「我的目标/我的统计」与列表看到的单据一致——被计入业绩的人能看到该单据）
+     * @param mixed $query 查询构建器
+     * @param mixed $loginUser 登录用户
+     * @param string $creatorField 创建人/操作人字段（如 creator_user_id、operator_user_id）
+     * @param string $salespersonField 销售人IDs字段（逗号分隔），不需要传空串
+     * @param string $managerField 管理人IDs字段（逗号分隔），不需要传空串
+     */
+    public static function applyParticipantScope($query, $loginUser, $creatorField, $salespersonField = '', $managerField = '')
+    {
+        if (empty($loginUser) || $loginUser->isAdmin()) {
+            return $query;
+        }
+
+        $visibleUserIds = array_map('intval', self::getVisibleUserIds($loginUser));
+        if (empty($visibleUserIds)) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        // REGEXP 命中逗号边界精确匹配ID，单条件覆盖任意可见用户数（FIND_IN_SET 逐用户 OR 在大部门下会膨胀）
+        $pattern = ',(' . implode('|', $visibleUserIds) . '),';
+
+        return $query->where(function ($q) use ($visibleUserIds, $pattern, $creatorField, $salespersonField, $managerField) {
+            $q->whereIn($creatorField, $visibleUserIds);
+            foreach (array_filter([$salespersonField, $managerField]) as $idsField) {
+                $q->orWhereRaw("CONCAT(',', " . $idsField . ", ',') REGEXP ?", [$pattern]);
+            }
+        });
+    }
+
+    /**
      * 获取当前用户可见的所有用户ID列表（用于统计报表等场景）
      * 多角色时取并集（OR策略）
      */
@@ -121,7 +163,8 @@ class DataScopeService
         $userId = $loginUser->userId;
 
         if ($loginUser->isAdmin()) {
-            $allUserIds = SysUser::where('del_flag', '0')->where('status', '0')->pluck('user_id')->toArray();
+            // 不过滤status：停用用户的历史数据仍需对其数据权限范围可见（与列表/统计口径一致）
+            $allUserIds = SysUser::where('del_flag', '0')->pluck('user_id')->toArray();
             return !empty($allUserIds) ? $allUserIds : [$userId];
         }
 
@@ -138,7 +181,8 @@ class DataScopeService
 
             switch ($dataScope) {
                 case '1':
-                    $allUserIds = SysUser::where('del_flag', '0')->where('status', '0')->pluck('user_id')->toArray();
+                    // 与admin口径一致：含停用用户，避免"全部数据权限"漏掉停用用户的历史数据
+                    $allUserIds = SysUser::where('del_flag', '0')->pluck('user_id')->toArray();
                     break 2;
                 case '2':
                     $deptIds = SysRoleDept::where('role_id', $roleId)->pluck('dept_id')->toArray();

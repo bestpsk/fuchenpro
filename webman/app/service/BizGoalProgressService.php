@@ -94,6 +94,14 @@ class BizGoalProgressService
 
         $ownerFilter = $this->getOwnerFilter($goal);
 
+        // 个人目标：金额按销售人均摊、计数按参与人（销售人+管理人）均摊，保证任意维度求和=真实总数（不多出）
+        if ($ownerFilter['type'] === 'user') {
+            $shared = $this->aggregateOwnerShare($goal, $ownerFilter['value'], $startDate, $endDate);
+            if ($shared !== null) {
+                return $shared;
+            }
+        }
+
         switch ($goal->metric_type) {
             case '1': // 实收业绩
                 $q = Db::table('biz_sales_order')
@@ -108,10 +116,10 @@ class BizGoalProgressService
                 $this->applyOwnerFilter($q, $ownerFilter, 'biz_operation_record');
                 return floatval($q->sum('consume_amount'));
 
-            case '3': // 出货金额
+            case '3': // 出货金额（销售出库+方案出库同口径计入）
                 $q = Db::table('biz_stock_out')
                     ->where('status', '1')
-                    ->where('stock_out_type', '1')
+                    ->whereIn('stock_out_type', ['1', '4'])
                     ->whereBetween('stock_out_date', [$startDate, $endDate]);
                 $this->applyOwnerFilter($q, $ownerFilter, 'biz_stock_out');
                 return floatval($q->sum('total_amount'));
@@ -191,16 +199,12 @@ class BizGoalProgressService
         switch ($goal->owner_type) {
             case '3': // 门店
                 return ['type' => 'store', 'value' => $goal->owner_id];
-            case '2': // 部门，取该部门及子部门下所有用户IDs
+            case '2': // 部门，取该部门及子部门（业绩按单据「所属部门」dept_id 归集）
                 $deptIds = Db::table('sys_dept')
                     ->where('dept_id', $goal->owner_id)
                     ->orWhereRaw('FIND_IN_SET(?, ancestors)', [$goal->owner_id])
                     ->pluck('dept_id')->toArray();
-                $userIds = Db::table('sys_user')
-                    ->whereIn('dept_id', $deptIds)
-                    ->where('del_flag', '0')
-                    ->pluck('user_id')->toArray();
-                return ['type' => 'users', 'value' => $userIds];
+                return ['type' => 'depts', 'value' => $deptIds];
             case '4': // 个人
                 return ['type' => 'user', 'value' => $goal->owner_id];
             case '1': // 公司
@@ -221,6 +225,30 @@ class BizGoalProgressService
                     $query->whereIn($tableAlias . '.enterprise_id', $filter['value']);
                 }
                 break;
+            case 'depts':
+                if (!empty($filter['value'])) {
+                    if (in_array($tableAlias, ['biz_sales_order', 'o', 'biz_operation_record'], true)) {
+                        // 单据按「所属部门」归集（开单/操作/还款单据的 dept_id）
+                        $query->whereIn($tableAlias . '.dept_id', $filter['value']);
+                    } else {
+                        // biz_customer / biz_stock_out 无部门列，回退为部门→用户→创建人
+                        $userIds = Db::table('sys_user')
+                            ->whereIn('dept_id', $filter['value'])
+                            ->where('del_flag', '0')
+                            ->pluck('user_id')->toArray();
+                        if (!empty($userIds)) {
+                            $userField = ($tableAlias === 'biz_operation_record') ? 'operator_user_id' : 'creator_user_id';
+                            $query->whereIn($tableAlias . '.' . $userField, $userIds);
+                        } else {
+                            // 部门下无用户时，不应统计任何数据
+                            $query->whereRaw('1 = 0');
+                        }
+                    }
+                } else {
+                    // 部门（含子部门）不存在时，不应统计任何数据
+                    $query->whereRaw('1 = 0');
+                }
+                break;
             case 'users':
                 if (!empty($filter['value'])) {
                     $userField = ($tableAlias === 'biz_operation_record') ? 'operator_user_id' : 'creator_user_id';
@@ -239,6 +267,157 @@ class BizGoalProgressService
             default:
                 break;
         }
+    }
+
+    /**
+     * 个人目标份额计算（PHP 均摊，保证任意维度求和=真实总数，不多出）
+     * 金额类（实收/消耗/品项金额）÷ 销售人数均摊给销售人；
+     * 计数类（品项件数/到店客次/活跃门店数）按参与人（销售人+管理人）均摊；
+     * 出货金额/新客数无归属列，返回 null 保持原 SQL 口径
+     * @return float|null
+     */
+    private function aggregateOwnerShare($goal, $ownerId, $startDate, $endDate)
+    {
+        switch ($goal->metric_type) {
+            case '1': // 实收业绩（金额，按销售人均摊）
+                $rows = Db::table('biz_sales_order')
+                    ->where('order_status', '2')
+                    ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                    ->get(['paid_amount', 'salesperson_ids', 'manager_ids', 'creator_user_id']);
+                return $this->sumSalespersonShare($rows, $ownerId, 'paid_amount');
+
+            case '2': // 消耗业绩（金额，按销售人均摊）
+                $rows = Db::table('biz_operation_record')
+                    ->whereBetween('operation_date', [$startDate, $endDate])
+                    ->get(['consume_amount', 'salesperson_ids', 'manager_ids', 'operator_user_id']);
+                return $this->sumSalespersonShare($rows, $ownerId, 'consume_amount');
+
+            case '4': // 品项件数（计数，按参与人均摊）
+                $rows = Db::table('biz_order_item as oi')
+                    ->join('biz_sales_order as o', 'oi.order_id', '=', 'o.order_id')
+                    ->where('o.order_status', '2')
+                    ->where('oi.card_item_id', $goal->card_item_id)
+                    ->whereBetween('o.create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                    ->get(['oi.quantity', 'o.salesperson_ids', 'o.manager_ids', 'o.creator_user_id']);
+                return $this->sumParticipantShare($rows, $ownerId, 'quantity');
+
+            case '5': // 品项金额（金额，按销售人均摊）
+                $rows = Db::table('biz_order_item as oi')
+                    ->join('biz_sales_order as o', 'oi.order_id', '=', 'o.order_id')
+                    ->where('o.order_status', '2')
+                    ->where('oi.card_item_id', $goal->card_item_id)
+                    ->whereBetween('o.create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                    ->get(['oi.paid_amount', 'o.salesperson_ids', 'o.manager_ids', 'o.creator_user_id']);
+                return $this->sumSalespersonShare($rows, $ownerId, 'paid_amount');
+
+            case '6': // 到店客次（客户维度，按参与人均摊）
+                $rows = Db::table('biz_sales_order')
+                    ->where('order_status', '2')
+                    ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                    ->get(['customer_id', 'salesperson_ids', 'manager_ids', 'creator_user_id']);
+                return $this->sumDistinctShare($rows, $ownerId, 'customer_id');
+
+            case '8': // 活跃门店数（门店维度，按参与人均摊）
+                $orderRows = Db::table('biz_sales_order')
+                    ->where('order_status', '2')
+                    ->whereBetween('create_time', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+                    ->whereNotNull('store_id')
+                    ->get(['store_id', 'salesperson_ids', 'manager_ids', 'creator_user_id']);
+                $opRows = Db::table('biz_operation_record')
+                    ->whereBetween('operation_date', [$startDate, $endDate])
+                    ->whereNotNull('store_id')
+                    ->get(['store_id', 'salesperson_ids', 'manager_ids', 'operator_user_id']);
+                return $this->sumDistinctShare($orderRows->concat($opRows), $ownerId, 'store_id');
+
+            default:
+                return null;
+        }
+    }
+
+    // 金额类份额：按销售人均摊（销售人为空回退 创建人/操作人）
+    private function sumSalespersonShare($rows, $ownerId, $valueField)
+    {
+        $ownerId = (int)$ownerId;
+        $total = 0.0;
+        foreach ($rows as $row) {
+            $uids = $this->parseSalespersonIds($row);
+            $n = count($uids);
+            if ($n === 0 || !in_array($ownerId, $uids, true)) continue;
+            $total += floatval($row->$valueField) / $n;
+        }
+        return $total;
+    }
+
+    // 计数类份额：按参与人（销售人+管理人）均摊
+    private function sumParticipantShare($rows, $ownerId, $valueField)
+    {
+        $ownerId = (int)$ownerId;
+        $total = 0.0;
+        foreach ($rows as $row) {
+            $uids = $this->parseParticipantIds($row);
+            $n = count($uids);
+            if ($n === 0 || !in_array($ownerId, $uids, true)) continue;
+            $total += floatval($row->$valueField) / $n;
+        }
+        return $total;
+    }
+
+    // 客数/门店数份额：按去重维度均摊（该维度下所有单据参与人并集 N 人各 1/N）
+    private function sumDistinctShare($rows, $ownerId, $distinctField)
+    {
+        $ownerId = (int)$ownerId;
+        $groups = [];
+        foreach ($rows as $row) {
+            $key = $row->$distinctField ?? null;
+            if ($key === null || $key === '') continue;
+            foreach ($this->parseParticipantIds($row) as $uid) {
+                $groups[$key][$uid] = true;
+            }
+        }
+        $total = 0.0;
+        foreach ($groups as $map) {
+            $uids = array_keys($map);
+            if (in_array($ownerId, $uids, true)) {
+                $total += 1 / count($uids);
+            }
+        }
+        return $total;
+    }
+
+    // 销售人IDs（去重、去0），为空回退 创建人/操作人
+    private function parseSalespersonIds($row)
+    {
+        return $this->parseShareIds($row->salesperson_ids ?? '', $this->shareFallbackId($row));
+    }
+
+    // 计数类参与人：销售人+管理人（去重、去0），均为空回退 创建人/操作人
+    private function parseParticipantIds($row)
+    {
+        $ids = array_values(array_unique(array_merge(
+            $this->parseShareIds($row->salesperson_ids ?? ''),
+            $this->parseShareIds($row->manager_ids ?? '')
+        )));
+        if (empty($ids)) {
+            $fallback = $this->shareFallbackId($row);
+            return $fallback > 0 ? [$fallback] : [];
+        }
+        return $ids;
+    }
+
+    // 解析逗号分隔IDs为去重整型数组，为空时回退单个ID
+    private function parseShareIds($idsStr, $fallbackId = 0)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string)$idsStr)))));
+        if (empty($ids) && (int)$fallbackId > 0) {
+            return [(int)$fallbackId];
+        }
+        return $ids;
+    }
+
+    // 归属兜底ID：创建人/操作人
+    private function shareFallbackId($row)
+    {
+        return (int)($row->creator_user_id ?? $row->operator_user_id ?? 0);
     }
 
     /**

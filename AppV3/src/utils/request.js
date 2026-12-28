@@ -75,9 +75,9 @@ const request = (options) => {
           toast(msg)
           reject(new Error(msg))
         } else if (code !== 200) {
-          // 其他非200状态码：弹出提示
+          // 其他非200状态码：弹出提示（reject Error 对象，保证上层 catch 能取到 e.message）
           toast(msg)
-          reject(code)
+          reject(new Error(msg))
         } else {
           resolve(res.data)
         }

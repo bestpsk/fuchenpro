@@ -67,7 +67,7 @@
             <view class="payment-details-list">
               <view v-for="(detail, dIdx) in item.paymentDetails" :key="dIdx" class="payment-detail-item">
                 <view class="detail-method-tag" :class="'tag-' + detail.method">
-                  <text>{{ getPaymentMethodName(detail.method) }}</text>
+                  <text>{{ getPaymentDetailLabel(detail) }}</text>
                 </view>
                 <input class="detail-amount-input" type="digit" v-model="detail.amount" placeholder="0.00" @input="onPaymentDetailInput(index)" />
                 <view class="detail-delete" @click="item.paymentDetails.splice(dIdx, 1); onPaymentDetailInput(index)" v-if="item.paymentDetails.length > 1">
@@ -242,14 +242,48 @@ function getDetailOwedAmount(item) {
   return (parseFloat(item.dealAmount) || 0) - getDetailPaidAmount(item)
 }
 function getAvailableMethods(item) {
-  const selected = (item.paymentDetails || []).map(d => d.method)
-  return (orderPaymentMethods.value || []).filter(m => !selected.includes(m.value))
+  const details = item.paymentDetails || []
+  const cardCount = details.filter(d => d.method === 'card').length
+  // 耗卡最多3个（固定槽位1-3，对应合作门店不同卡种的消耗）；现金、赠送各限一行
+  return (orderPaymentMethods.value || []).filter(m => {
+    if (m.value === 'card') return cardCount < 3
+    return !details.some(d => d.method === m.value)
+  })
 }
 function addPaymentMethod(index, method) {
   if (!editItems.value[index].paymentDetails) {
     editItems.value[index].paymentDetails = []
   }
-  editItems.value[index].paymentDetails.push({ method, amount: 0 })
+  const details = editItems.value[index].paymentDetails
+  const entry = { method, amount: 0 }
+  if (method === 'card') {
+    // 固定槽位：优先占用最小空闲槽位，删除行后槽位释放可再补（导出按槽位对列）
+    const used = details.filter(d => d.method === 'card').map(d => Number(d.slot))
+    let slot = 1
+    while (used.includes(slot)) slot++
+    entry.slot = slot
+  }
+  details.push(entry)
+}
+
+// 付款明细行标签：耗卡按固定槽位显示耗卡1/耗卡2/耗卡3，与导出列一一对应
+function getPaymentDetailLabel(detail) {
+  if (detail.method === 'card') return '耗卡' + (detail.slot || '')
+  return getPaymentMethodName(detail.method)
+}
+
+// 耗卡固定槽位归一化：无槽位旧数据按出现顺序补1-3，保证展示与导出列对位一致
+function normalizeDetailSlots(details) {
+  const used = new Set(details.filter(d => d.method === 'card' && d.slot).map(d => Number(d.slot)))
+  details.forEach(d => {
+    if (d.method === 'card' && !d.slot) {
+      let slot = 1
+      while (used.has(slot)) slot++
+      d.slot = slot
+      used.add(slot)
+    }
+  })
+  return details
 }
 
 /** 次数变化：按单次价重算成交金额（对齐 Web onQuantityChange） */
@@ -375,13 +409,17 @@ function parseItemPaymentDetails(item) {
     try {
       const arr = typeof raw === 'string' ? JSON.parse(raw) : raw
       if (Array.isArray(arr) && arr.length > 0) {
-        return arr.map(d => ({ method: d.method, amount: parseFloat(d.amount) || 0 }))
+        return normalizeDetailSlots(arr.map(d => {
+          const entry = { method: d.method, amount: parseFloat(d.amount) || 0 }
+          if (d.method === 'card' && d.slot) entry.slot = Number(d.slot)
+          return entry
+        }))
       }
     } catch (e) { /* 解析失败走兜底 */ }
   }
   const method = item.paymentMethod || item.payment_method || 'cash'
   const paid = parseFloat(item.paidAmount ?? item.paid_amount) || 0
-  return [{ method, amount: paid }]
+  return normalizeDetailSlots([{ method, amount: paid }])
 }
 
 /* ===== 加载订单 ===== */
@@ -448,7 +486,11 @@ async function submitEdit() {
         quantity: parseInt(i.quantity) || 1,
         dealAmount: parseFloat(i.dealAmount) || 0,
         unitPrice: parseFloat(i.unitPrice) || 0,
-        paymentDetails: i.paymentDetails.map(d => ({ method: d.method, amount: parseFloat(d.amount) || 0 }))
+        paymentDetails: i.paymentDetails.map(d => {
+          const entry = { method: d.method, amount: parseFloat(d.amount) || 0 }
+          if (d.method === 'card' && d.slot) entry.slot = Number(d.slot)
+          return entry
+        })
       }))
     })
     uni.$u.toast('修改成功')
@@ -505,7 +547,7 @@ page { background-color: #F5F6F8; }
 .payment-details-section { flex-direction: column; align-items: stretch; padding: 12rpx; }
 .payment-details-list { flex: 1; }
 .payment-detail-item { display: flex; align-items: center; gap: 8rpx; padding: 8rpx 12rpx; background: #F7F8FA; border-radius: 8rpx; margin-bottom: 6rpx; }
-.detail-method-tag { padding: 4rpx 14rpx; border-radius: 20rpx; font-size: 22rpx; font-weight: 500; min-width: 60rpx; text-align: center; background: #E8F0FE; color: #3D6DF7; }
+.detail-method-tag { padding: 4rpx 14rpx; border-radius: 20rpx; font-size: 22rpx; font-weight: 500; width: 96rpx; text-align: center; background: #E8F0FE; color: #3D6DF7; }
 .detail-method-tag.tag-cash { background: #FFF7E8; color: #FF7D00; }
 .detail-method-tag.tag-card { background: #E8FFEA; color: #00B42A; }
 .detail-method-tag.tag-gift { background: #F2F3F5; color: #86909C; }

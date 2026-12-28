@@ -23,10 +23,6 @@
           <text class="info-label">关联方案</text>
           <text class="info-value">{{ info.planName || '-' }}</text>
         </view>
-        <view class="info-row" v-if="info.prepareId">
-          <text class="info-label">来源</text>
-          <text class="info-value">备货出库</text>
-        </view>
         <view class="info-row">
           <text class="info-label">发货方式</text>
           <text class="info-value">{{ getShipTypeLabel(info.shipType) }}</text>
@@ -50,6 +46,19 @@
       </view>
     </view>
 
+    <!-- 物流信息 / 出库明细 选项卡 -->
+    <view class="detail-tabs">
+      <view class="detail-tab" :class="{ active: detailTab === 'logistics' }" @click="detailTab = 'logistics'">
+        <text class="detail-tab-text">物流信息</text>
+        <view class="detail-tab-line"></view>
+      </view>
+      <view class="detail-tab" :class="{ active: detailTab === 'items' }" @click="detailTab = 'items'">
+        <text class="detail-tab-text">出库明细（{{ stockOutItems.length }}项）</text>
+        <view class="detail-tab-line"></view>
+      </view>
+    </view>
+
+    <view v-show="detailTab === 'logistics'">
     <!-- 收货信息 -->
     <view class="info-card" v-if="info.contactPerson || info.contactPhone || info.shippingAddress">
       <view class="card-title">
@@ -103,7 +112,10 @@
         </view>
       </view>
     </view>
+      <view v-if="!hasLogisticsSection" class="empty-tip">暂无物流信息</view>
+    </view>
 
+    <view v-show="detailTab === 'items'">
     <!-- 出库明细 -->
     <view class="info-card" v-if="stockOutItems.length > 0">
       <view class="section-header">
@@ -142,6 +154,8 @@
           </view>
         </view>
       </view>
+    </view>
+      <view v-if="stockOutItems.length === 0" class="empty-tip">暂无出库明细</view>
     </view>
 
     <!-- 操作按钮 -->
@@ -236,6 +250,9 @@ import config from '@/config'
 
 const info = ref({})
 const stockOutItems = ref([])
+// 物流信息 / 出库明细 选项卡
+const detailTab = ref('logistics')
+const hasLogisticsSection = computed(() => !!(info.value.contactPerson || info.value.contactPhone || info.value.shippingAddress || (String(info.value.shipType) === '2' && (String(info.value.status) === '2' || String(info.value.status) === '3'))))
 const stockOutId = ref(null)
 const showShipPopup = ref(false)
 const showLogisticsView = ref(false)
@@ -435,6 +452,17 @@ page { background-color: #F5F7FA; }
 }
 
 .card-title { display: flex; align-items: center; gap: 8rpx; font-size: 28rpx; font-weight: 600; color: #1D2129; margin-bottom: 20rpx; }
+.detail-tabs { display: flex; background: #fff; border-radius: 16rpx; margin-bottom: 20rpx; box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05); overflow: hidden;
+  .detail-tab { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 24rpx 0 18rpx;
+    .detail-tab-text { font-size: 28rpx; color: #86909C; }
+    .detail-tab-line { width: 48rpx; height: 6rpx; border-radius: 3rpx; background: transparent; margin-top: 10rpx; }
+    &.active {
+      .detail-tab-text { color: #3D6DF7; font-weight: 600; }
+      .detail-tab-line { background: #3D6DF7; }
+    }
+  }
+}
+.empty-tip { background: #fff; border-radius: 16rpx; padding: 60rpx 0; text-align: center; font-size: 26rpx; color: #86909C; margin-bottom: 20rpx; }
 .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
 .item-count { font-size: 22rpx; color: #86909C; background: #F5F7FA; padding: 4rpx 16rpx; border-radius: 4rpx; }
 

@@ -34,8 +34,8 @@ class BizInventory extends Model
             'warehouse_name' => ['name' => '仓库', 'type' => 'export', 'sort' => 4],
             'quantity' => ['name' => '当前库存', 'cellType' => 'numeric', 'sort' => 5],
             'warn_qty' => ['name' => '预警数量', 'cellType' => 'numeric', 'sort' => 6],
-            'purchase_price' => ['name' => '进货价', 'type' => 'export', 'cellType' => 'numeric', 'sort' => 7],
-            'sale_price' => ['name' => '出货价', 'type' => 'export', 'cellType' => 'numeric', 'sort' => 8],
+            'purchase_price' => ['name' => '进货价(主单位价)', 'type' => 'export', 'cellType' => 'numeric', 'sort' => 7],
+            'sale_price' => ['name' => '出货价(主单位价)', 'type' => 'export', 'cellType' => 'numeric', 'sort' => 8],
             'last_stock_in_time' => ['name' => '最后入库', 'dateFormat' => 'Y-m-d H:i', 'sort' => 9],
             'last_stock_out_time' => ['name' => '最后出库', 'dateFormat' => 'Y-m-d H:i', 'sort' => 10],
         ];

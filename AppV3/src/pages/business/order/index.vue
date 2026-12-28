@@ -26,6 +26,15 @@
           <view v-if="queryParams.creatorUserId" class="filter-tag active" @click="clearFilter('creatorUserId')">
             <text>{{ getEmployeeName(queryParams.creatorUserId) }}</text><u-icon name="close" size="12"></u-icon>
           </view>
+          <view v-if="queryParams.deptId" class="filter-tag active" @click="clearFilter('deptId')">
+            <text>部门:{{ getDeptName(queryParams.deptId) }}</text><u-icon name="close" size="12"></u-icon>
+          </view>
+          <view v-if="queryParams.salespersonId" class="filter-tag active" @click="clearFilter('salespersonId')">
+            <text>销售:{{ getEmployeeName(queryParams.salespersonId) }}</text><u-icon name="close" size="12"></u-icon>
+          </view>
+          <view v-if="queryParams.managerId" class="filter-tag active" @click="clearFilter('managerId')">
+            <text>管理:{{ getEmployeeName(queryParams.managerId) }}</text><u-icon name="close" size="12"></u-icon>
+          </view>
           <view v-if="queryParams.sourceType" class="filter-tag active" @click="clearFilter('sourceType')">
             <text>{{ getSourceTypeName(queryParams.sourceType) }}</text><u-icon name="close" size="12"></u-icon>
           </view>
@@ -65,9 +74,36 @@
         </view>
         <view class="form-item">
           <view class="form-label">开单员工</view>
-          <view class="form-select" @click="showEmployeePicker = true">
+          <view class="form-select" @click="openAttrSelect('creator')">
             <text :class="queryParams.creatorUserId ? 'selected-text' : 'placeholder-text'">
               {{ queryParams.creatorUserId ? getEmployeeName(queryParams.creatorUserId) : '请选择员工' }}
+            </text>
+            <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
+          </view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">所属部门</view>
+          <view class="form-select" @click="openAttrSelect('dept')">
+            <text :class="queryParams.deptId ? 'selected-text' : 'placeholder-text'">
+              {{ queryParams.deptId ? getDeptName(queryParams.deptId) : '请选择部门' }}
+            </text>
+            <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
+          </view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">销售人</view>
+          <view class="form-select" @click="openAttrSelect('salesperson')">
+            <text :class="queryParams.salespersonId ? 'selected-text' : 'placeholder-text'">
+              {{ queryParams.salespersonId ? getEmployeeName(queryParams.salespersonId) : '请选择销售人' }}
+            </text>
+            <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
+          </view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">管理人</view>
+          <view class="form-select" @click="openAttrSelect('manager')">
+            <text :class="queryParams.managerId ? 'selected-text' : 'placeholder-text'">
+              {{ queryParams.managerId ? getEmployeeName(queryParams.managerId) : '请选择管理人' }}
             </text>
             <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
           </view>
@@ -109,10 +145,39 @@
       </view>
     </u-popup>
 
+    <!-- 归属/员工筛选选择弹窗：底部弹窗+搜索+单选，部门/员工统一交互 -->
+    <u-popup :show="showAttrSelect" mode="bottom" round="16" @close="showAttrSelect = false">
+      <view class="attr-select-popup">
+        <view class="attr-popup-header">
+          <text class="popup-title">{{ attrSelectTitle }}</text>
+          <view class="attr-popup-close" @click="showAttrSelect = false">
+            <u-icon name="close" size="20" color="#86909C"></u-icon>
+          </view>
+        </view>
+        <view class="attr-popup-body">
+          <view class="attr-search-bar">
+            <u-search v-model="attrKeyword" :placeholder="'搜索' + attrSelectTitle" :showAction="false"></u-search>
+          </view>
+          <scroll-view scroll-y class="attr-list">
+            <view
+              v-for="opt in filteredAttrOptions"
+              :key="opt.value"
+              class="attr-option"
+              @click="selectAttrOption(opt)"
+            >
+              <text class="attr-name">{{ opt.label }}</text>
+              <u-icon v-if="currentAttrValue === opt.value" name="checkmark-circle-fill" size="22" color="#3D6DF7"></u-icon>
+              <view v-else class="radio-empty"></view>
+            </view>
+            <u-empty v-if="filteredAttrOptions.length === 0" mode="search" text="未找到选项" :marginTop="20"></u-empty>
+          </scroll-view>
+        </view>
+      </view>
+    </u-popup>
+
     <view class="picker-placeholder">
       <u-picker :show="showEnterprisePicker" :columns="enterprisePickerColumns" keyName="enterpriseName" @confirm="onEnterprisePickerConfirm" @cancel="showEnterprisePicker = false" @close="showEnterprisePicker = false"></u-picker>
       <u-picker :show="showStorePicker" :columns="storePickerColumns" keyName="storeName" @confirm="onStorePickerConfirm" @cancel="showStorePicker = false" @close="showStorePicker = false"></u-picker>
-      <u-picker :show="showEmployeePicker" :columns="employeePickerColumns" keyName="nickName" @confirm="onEmployeePickerConfirm" @cancel="showEmployeePicker = false" @close="showEmployeePicker = false"></u-picker>
       <u-datetime-picker :show="showStartDatePicker" mode="date" v-model="startDatePickerModel" @confirm="onStartDateConfirm" @cancel="showStartDatePicker = false" @close="showStartDatePicker = false"></u-datetime-picker>
       <u-datetime-picker :show="showEndDatePicker" mode="date" v-model="endDatePickerModel" @confirm="onEndDateConfirm" @cancel="showEndDatePicker = false" @close="showEndDatePicker = false"></u-datetime-picker>
     </view>
@@ -200,12 +265,20 @@
           </view>
           <view class="card-body">
             <view class="info-row">
-              <view class="info-item"><text class="label">客户</text><text class="value">{{ item.customer_name || item.customerName || '-' }}</text></view>
-              <view class="info-item"><text class="label">门店</text><text class="value">{{ getStoreDisplay(item) }}</text></view>
+              <view class="info-item"><text class="label">企业</text><text class="value">{{ item.enterprise_name || item.enterpriseName || '-' }}</text></view>
+              <view class="info-item"><text class="label">门店</text><text class="value">{{ item.store_name || item.storeName || '-' }}</text></view>
             </view>
             <view class="info-row">
-              <view class="info-item"><text class="label">门店成交人</text><text class="value">{{ item.store_dealer || item.storeDealer || '-' }}</text></view>
-              <view class="info-item"><text class="label">开单员工</text><text class="value">{{ item.creator_user_name || item.creatorUserName || '-' }}</text></view>
+              <view class="info-item"><text class="label">客户</text><text class="value">{{ item.customer_name || item.customerName || '-' }}</text></view>
+              <view class="info-item"><text class="label">店销</text><text class="value">{{ item.store_dealer || item.storeDealer || '-' }}</text></view>
+            </view>
+            <view class="info-row">
+              <view class="info-item"><text class="label">开单</text><text class="value">{{ item.creator_user_name || item.creatorUserName || '-' }}</text></view>
+              <view class="info-item"><text class="label">部门</text><text class="value">{{ item.dept_name || item.deptName || '-' }}</text></view>
+            </view>
+            <view class="info-row" v-if="item.salesperson_names || item.salespersonNames || item.manager_names || item.managerNames">
+              <view class="info-item"><text class="label">销售</text><text class="value">{{ item.salesperson_names || item.salespersonNames || '-' }}</text></view>
+              <view class="info-item"><text class="label">管理</text><text class="value">{{ item.manager_names || item.managerNames || '-' }}</text></view>
             </view>
             <view class="info-row">
               <view class="info-item"><text class="label">金额</text><text class="value amount">¥{{ getDisplayAmount(item) }}</text></view>
@@ -216,7 +289,7 @@
               <view class="audit-col" v-if="canShowEnterpriseAuditSwitch(item)">
                 <text class="audit-label">企业审核</text>
                 <u-switch
-                  :checked="fEnterpriseAudit(item) === '1'"
+                  :modelValue="fEnterpriseAudit(item) === '1'"
                   :disabled="!!getAuditLoading(fOrderId(item), 'e')"
                   size="22"
                   activeColor="#3D6DF7"
@@ -227,7 +300,7 @@
               <view class="audit-col" v-if="canShowFinanceAuditSwitch(item)">
                 <text class="audit-label">财务审核</text>
                 <u-switch
-                  :checked="fFinanceAudit(item) === '1'"
+                  :modelValue="fFinanceAudit(item) === '1'"
                   :disabled="!!getAuditLoading(fOrderId(item), 'f') || fEnterpriseAudit(item) !== '1'"
                   size="22"
                   activeColor="#18A058"
@@ -260,6 +333,7 @@ import { listSalesOrder, cancelOrder as cancelOrderApi, getSalesOrder, reorder, 
 import { listEnterprise } from '@/api/business/enterprise'
 import { listStore } from '@/api/business/store'
 import { listEmployeeConfig } from '@/api/business/employeeConfig'
+import { deptTreeSelect } from '@/api/system/user'
 import { useDictStore } from '@/store/modules/dict'
 import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import { checkPermi } from '@/utils/permission'
@@ -273,18 +347,22 @@ const loadStatus = ref('loadmore')
 const showFilter = ref(false)
 const showEnterprisePicker = ref(false)
 const showStorePicker = ref(false)
-const showEmployeePicker = ref(false)
+// 归属/员工筛选选择弹窗（部门/开单员工/销售人/管理人共用）
+const showAttrSelect = ref(false)
+const attrSelectTarget = ref('dept')
+const attrKeyword = ref('')
 
 const enterpriseOptions = ref([])
 const storeOptions = ref([])
 const employeeOptions = ref([])
+const deptOptions = ref([])
 
 let searchTimer = null
 onUnmounted(() => { clearTimeout(searchTimer) })
 
-const hasActiveFilters = computed(() => queryParams.enterpriseId || queryParams.storeId || queryParams.creatorUserId || queryParams.sourceType || queryParams.beginTime || queryParams.endTime || (queryParams.status !== '' && queryParams.status !== undefined))
+const hasActiveFilters = computed(() => queryParams.enterpriseId || queryParams.storeId || queryParams.creatorUserId || queryParams.deptId || queryParams.salespersonId || queryParams.managerId || queryParams.sourceType || queryParams.beginTime || queryParams.endTime || (queryParams.status !== '' && queryParams.status !== undefined))
 
-const queryParams = reactive({ pageNum: 1, pageSize: 10, keyword: '', enterpriseId: '', storeId: '', creatorUserId: '', sourceType: '', beginTime: '', endTime: '', status: '' })
+const queryParams = reactive({ pageNum: 1, pageSize: 10, keyword: '', enterpriseId: '', storeId: '', creatorUserId: '', deptId: '', salespersonId: '', managerId: '', sourceType: '', beginTime: '', endTime: '', status: '' })
 
 const orderStatusOptions = ref([
   { label: '待确认', value: '0' },
@@ -340,7 +418,34 @@ function onEndDateConfirm(e) {
 
 const enterprisePickerColumns = computed(() => [enterpriseOptions.value])
 const storePickerColumns = computed(() => [storeOptions.value])
-const employeePickerColumns = computed(() => [employeeOptions.value])
+// 归属/员工选择弹窗：选项/标题按目标切换（部门/开单员工/销售人/管理人共用一套底部弹窗+搜索交互）
+const attrSelectTitle = computed(() => ({ dept: '所属部门', creator: '开单员工', salesperson: '销售人', manager: '管理人' }[attrSelectTarget.value] || '请选择'))
+const attrOptions = computed(() => {
+  if (attrSelectTarget.value === 'dept') {
+    return deptOptions.value.map(d => ({ value: d.deptId, label: d.deptName }))
+  }
+  return employeeOptions.value.map(u => ({ value: u.userId, label: u.nickName || u.userName || '未设置姓名' }))
+})
+const filteredAttrOptions = computed(() => {
+  const kw = attrKeyword.value.trim()
+  return kw ? attrOptions.value.filter(o => (o.label || '').includes(kw)) : attrOptions.value
+})
+const currentAttrValue = computed(() => {
+  const map = { dept: queryParams.deptId, creator: queryParams.creatorUserId, salesperson: queryParams.salespersonId, manager: queryParams.managerId }
+  return map[attrSelectTarget.value]
+})
+
+function openAttrSelect(target) {
+  attrSelectTarget.value = target
+  attrKeyword.value = ''
+  showAttrSelect.value = true
+}
+
+function selectAttrOption(opt) {
+  const map = { dept: 'deptId', creator: 'creatorUserId', salesperson: 'salespersonId', manager: 'managerId' }
+  queryParams[map[attrSelectTarget.value]] = opt.value
+  showAttrSelect.value = false
+}
 
 function displayOrderNo(item) {
   const no = item.order_no || item.orderNo
@@ -383,14 +488,6 @@ function getOrderStatusName(status) {
 function formatTime(time) {
   if (!time) return ''
   return time.substring(0, 10)
-}
-
-function getStoreDisplay(item) {
-  const enterprise = item.enterprise_name || item.enterpriseName || ''
-  const store = item.store_name || item.storeName || ''
-  if (enterprise && store) return `${enterprise}·${store}`
-  if (store) return store
-  return '-'
 }
 
 async function loadEnterpriseOptions() {
@@ -437,14 +534,6 @@ function onStorePickerConfirm({ value }) {
   showStorePicker.value = false
 }
 
-function onEmployeePickerConfirm({ value }) {
-  const selected = value[0]
-  if (selected) {
-    queryParams.creatorUserId = selected.userId
-  }
-  showEmployeePicker.value = false
-}
-
 function getEnterpriseName(id) {
   const item = enterpriseOptions.value.find(e => String(e.enterpriseId) === String(id))
   return item ? item.enterpriseName : ''
@@ -458,6 +547,19 @@ function getStoreName(id) {
 function getEmployeeName(id) {
   const item = employeeOptions.value.find(e => String(e.userId) === String(id))
   return item ? (item.nickName || item.userName || '') : ''
+}
+
+function getDeptName(id) {
+  const item = deptOptions.value.find(d => String(d.deptId) === String(id))
+  return item ? item.deptName : ''
+}
+
+function flattenDeptTree(nodes, out = []) {
+  for (const n of nodes || []) {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  }
+  return out
 }
 
 function getDisplayAmount(item) {
@@ -476,6 +578,13 @@ async function getList(isRefresh = false) {
     const params = { ...queryParams }
     if (params.keyword) { params.orderNo = params.keyword; params.customerName = params.keyword }
     delete params.keyword
+    // 筛选参数名对齐后端 selectOrderList 口径（与 PC 订单列表一致）
+    params.orderStatus = params.status
+    params.startDate = params.beginTime
+    params.endDate = params.endTime
+    delete params.status
+    delete params.beginTime
+    delete params.endTime
     const response = await listSalesOrder(params)
     const data = response.data || response
     const list = data.rows || []
@@ -492,7 +601,7 @@ function handleSearch() { getList(true) }
 function onSearchInput() { if (searchTimer) clearTimeout(searchTimer); searchTimer = setTimeout(() => handleSearch(), 500) }
 function clearKeyword() { queryParams.keyword = ''; handleSearch() }
 function toggleFilter() { showFilter.value = !showFilter.value }
-function resetFilter() { queryParams.enterpriseId = ''; queryParams.storeId = ''; queryParams.creatorUserId = ''; queryParams.sourceType = ''; queryParams.beginTime = ''; queryParams.endTime = ''; queryParams.status = ''; storeOptions.value = [] }
+function resetFilter() { queryParams.enterpriseId = ''; queryParams.storeId = ''; queryParams.creatorUserId = ''; queryParams.deptId = ''; queryParams.salespersonId = ''; queryParams.managerId = ''; queryParams.sourceType = ''; queryParams.beginTime = ''; queryParams.endTime = ''; queryParams.status = ''; storeOptions.value = [] }
 function confirmFilter() { showFilter.value = false; getList(true) }
 function clearFilter(field) {
   if (field === 'enterpriseId') {
@@ -562,7 +671,8 @@ function canShowEnterpriseAuditSwitch(item) {
 function canShowFinanceAuditSwitch(item) {
   if (fOrderStatus(item) === '4' || fOrderStatus(item) === '5') return false
   if (isRefundLocked(item)) return false
-  return checkPermi('business:sales:financeAudit') || checkPermi('business:order:financeAudit') || checkPermi('business:sales:edit') || checkPermi('*')
+  // 与 Web 端 v-hasPermi 对齐：仅拥有财务审核权限才显示开关（'*:*:*' 超管标识由 checkPermi 内部放行）
+  return checkPermi(['business:sales:financeAudit', 'business:order:financeAudit'])
 }
 async function handleEnterpriseAuditChange(item, newValue) {
   const orderId = fOrderId(item)
@@ -601,7 +711,7 @@ async function handleFinanceAuditChange(item, newValue) {
     return
   }
   const action = newValue ? 'open' : 'close'
-  const tip = newValue ? '确定要通过财务审核吗？通过后订单将进入备货/出库流程' : '确定要撤销财务审核吗？'
+  const tip = newValue ? '确定要通过财务审核吗？通过后订单将进入出库流程' : '确定要撤销财务审核吗？'
   setAuditLoading(orderId, 'f', true)
   try {
     await new Promise((resolve, reject) => {
@@ -611,10 +721,11 @@ async function handleFinanceAuditChange(item, newValue) {
         fail: () => reject(new Error('cancel'))
       })
     })
-    await financeAudit(orderId, action)
+    const ret = await financeAudit(orderId, action)
     if (item.finance_audit_status !== undefined) item.finance_audit_status = newValue ? '1' : '0'
     if (item.financeAuditStatus !== undefined) item.financeAuditStatus = newValue ? '1' : '0'
-    uni.$u.toast(newValue ? '财务审核已通过' : '财务审核已撤销')
+    const hint = ret && ret.msg && ret.msg !== '操作成功' ? ret.msg : (newValue ? '财务审核已通过' : '财务审核已撤销')
+    uni.$u.toast(hint)
   } catch (e) {
     if (e && e.message !== 'cancel') uni.$u.toast(e.message || '操作失败')
   } finally {
@@ -835,7 +946,11 @@ function handleReorder(item) {
   })
 }
 
-onMounted(() => { dictStore.loadDict('biz_source_type'); loadPaymentMethods(); loadEnterpriseOptions(); loadStoreOptions(); loadEmployeeOptions(); getList(true) })
+onMounted(() => {
+  dictStore.loadDict('biz_source_type'); loadPaymentMethods(); loadEnterpriseOptions(); loadStoreOptions(); loadEmployeeOptions()
+  deptTreeSelect().then(res => { deptOptions.value = flattenDeptTree(res.data || []) })
+  getList(true)
+})
 
 onShow(() => {
   getList(true)
@@ -872,6 +987,18 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .form-select { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 24rpx; background: #F5F7FA; border-radius: 8rpx; }
 .selected-text { font-size: 26rpx; color: #1D2129; }
 .placeholder-text { font-size: 26rpx; color: #C9CDD4; }
+
+/* 归属/员工选择弹窗 */
+.attr-select-popup { background: #fff; border-radius: 20rpx 20rpx 0 0; max-height: 80vh; }
+.attr-popup-header { display: flex; justify-content: space-between; align-items: center; padding: 28rpx; border-bottom: 1rpx solid #F2F3F5; }
+.attr-popup-close { padding: 8rpx; }
+.attr-popup-body { padding: 20rpx 28rpx; max-height: 60vh; overflow-y: auto; }
+.attr-search-bar { margin-bottom: 16rpx; }
+.attr-list { display: flex; flex-direction: column; gap: 12rpx; max-height: 52vh; }
+.attr-option { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 24rpx; background: #F7F8FA; border-radius: 12rpx; }
+/* 未选中圆圈：uview-plus 图标库无 circle 图标，用样式绘制，避免显示英文 */
+.radio-empty { width: 20px; height: 20px; border: 2px solid #C9CCD4; border-radius: 50%; box-sizing: border-box; flex-shrink: 0; }
+.attr-name { font-size: 28rpx; font-weight: 500; color: #1D2129; }
 .form-options { display: flex; flex-wrap: wrap; gap: 16rpx; }
 .option-tag { padding: 14rpx 28rpx; background: #F5F7FA; border-radius: 8rpx; font-size: 26rpx; color: #4E5969; border: 2rpx solid transparent;
   &.active { background: #E8F0FE; color: #3D6DF7; border-color: #3D6DF7; }

@@ -70,6 +70,31 @@
         </view>
       </view>
 
+      <view class="form-field status-field">
+        <view style="display: flex; align-items: center; gap: 6rpx; margin-bottom: 8rpx">
+          <text class="prefix-text">服务方式</text>
+          <text style="font-size: 20rpx; color: #86909C">驻店操作=老师下店手动手耗，不发货；门店操作=货品随出货消耗</text>
+        </view>
+        <view class="status-options">
+          <view
+            class="status-item"
+            :class="{ active: form.serviceType === '1', disabled: mode === 'view' }"
+            @click="mode !== 'view' && (form.serviceType = '1')"
+          >
+            <view class="status-radio" :class="{ checked: form.serviceType === '1' }"></view>
+            <text>门店操作</text>
+          </view>
+          <view
+            class="status-item"
+            :class="{ active: form.serviceType === '2', disabled: mode === 'view' }"
+            @click="mode !== 'view' && (form.serviceType = '2')"
+          >
+            <view class="status-radio" :class="{ checked: form.serviceType === '2' }"></view>
+            <text>驻店操作</text>
+          </view>
+        </view>
+      </view>
+
       <view class="form-field">
         <view class="field-textarea-box">
           <view class="textarea-prefix"><u-icon name="edit-pen" size="18" color="#86909C"></u-icon><text class="prefix-text">备注</text></view>
@@ -220,6 +245,7 @@ const form = reactive({
   suggestedPrice: 0,
   defaultUnitPrice: 0,
   status: '0',
+  serviceType: '1',
   remark: '',
   products: []
 })
@@ -269,20 +295,23 @@ function toggleUnitType(item) {
     item.unitPrice = item.salePriceSpec || 0
     item.specLabel = item._specLabel || ''
     if (item.packQty > 1) {
-      item.quantity = (parseInt(item.quantity) || 1) * item.packQty
+      item.quantity = (parseFloat(item.quantity) || 1) * item.packQty
     }
   } else {
     item.unitType = '1'
     item.unitPrice = item.salePrice || 0
     item.specLabel = item._unitLabel || ''
+    if (item.packQty > 0) {
+      item.quantity = Math.round(item.quantity / item.packQty * 10000) / 10000
+    }
   }
-  item.totalPrice = Math.round((parseFloat(item.unitPrice) || 0) * (parseInt(item.quantity) || 0) * 100) / 100
+  item.totalPrice = Math.round((parseFloat(item.unitPrice) || 0) * (parseFloat(item.quantity) || 0) * 100) / 100
   calcPrices()
 }
 
 /** 货品数量变化时重新计算 */
 function onProductQuantityChange(item) {
-  item.totalPrice = Math.round((parseFloat(item.unitPrice) || 0) * (parseInt(item.quantity) || 0) * 100) / 100
+  item.totalPrice = Math.round((parseFloat(item.unitPrice) || 0) * (parseFloat(item.quantity) || 0) * 100) / 100
   calcPrices()
 }
 
@@ -385,6 +414,7 @@ async function loadDetail() {
       suggestedPrice: data.suggestedPrice || 0,
       defaultUnitPrice: data.defaultUnitPrice || 0,
       status: String(data.status ?? '0'),
+      serviceType: String(data.serviceType ?? '1'),
       remark: data.remark || '',
       products: (data.products || []).map(item => {
         const product = item.product || item || {}
@@ -445,6 +475,7 @@ async function submitForm() {
       suggestedPrice: form.suggestedPrice || 0,
       defaultUnitPrice: form.defaultUnitPrice || 0,
       status: form.status,
+      serviceType: form.serviceType || '1',
       remark: form.remark || null,
       products: form.products.map(item => ({
         productId: item.productId,

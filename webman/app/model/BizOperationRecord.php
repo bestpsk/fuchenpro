@@ -14,10 +14,11 @@ class BizOperationRecord extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'operation_type', 'customer_id', 'customer_name', 'package_id', 'package_no', 'operation_batch_id', 'order_id', 'package_item_id', 'return_order_id',
+        'operation_type', 'customer_id', 'customer_name', 'package_id', 'package_no', 'operation_batch_id', 'order_id', 'plan_id', 'package_item_id', 'return_order_id',
         'product_name', 'operation_quantity', 'consume_amount', 'trial_price',
         'customer_feedback', 'satisfaction',
         'before_photo', 'after_photo', 'operator_user_id', 'operator_user_name',
-        'operation_date', 'enterprise_id', 'store_id', 'remark', 'create_by', 'create_time'
+        'dept_id', 'dept_name', 'salesperson_ids', 'salesperson_names', 'manager_ids', 'manager_names',
+        'operation_date', 'enterprise_id', 'enterprise_name', 'store_id', 'store_name', 'remark', 'create_by', 'create_time'
     ];
 }

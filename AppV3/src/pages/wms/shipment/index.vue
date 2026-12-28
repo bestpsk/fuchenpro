@@ -42,8 +42,10 @@
         <view v-for="item in stockOutList" :key="item.stockOutId" class="shipment-card" @click="goDetail(item)">
           <view class="card-header">
             <text class="shipment-no">{{ item.stockOutNo || '-' }}</text>
-            <view class="source-tag" :class="{ prepare: item.prepareId, plan: !item.prepareId && item.planId }">{{ getSourceLabel(item) }}</view>
+            <view class="source-tag" :class="{ plan: item.planId }">{{ getSourceLabel(item) }}</view>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
+            <view v-if="String(item.financeAuditStatus) === '1'" class="status-badge" style="background: #FFF3E8; color: #FF7D00">待财务审核</view>
+            <view v-else-if="String(item.financeAuditStatus) === '3'" class="status-badge" style="background: #FFECE8; color: #F53F3F">财务驳回</view>
           </view>
           <view class="card-body">
             <view class="info-row">
@@ -68,6 +70,8 @@
             </view>
           </view>
           <view class="card-actions" v-if="hasActions(item)" @click.stop>
+            <view v-if="canFinanceAudit(item)" class="action-tag confirm" @click.stop="handleFinanceAudit(item, 'pass')">财务通过</view>
+            <view v-if="canFinanceAudit(item)" class="action-tag delete" @click.stop="handleFinanceAudit(item, 'reject')">财务驳回</view>
             <view v-if="canConfirm(item)" class="action-tag confirm" @click.stop="handleConfirm(item)">确认出库</view>
             <view v-if="canCancelConfirm(item)" class="action-tag cancel" @click.stop="handleCancelConfirm(item)">取消确认</view>
             <view v-if="canShip(item)" class="action-tag ship" @click.stop="handleShip(item)">发货</view>
@@ -99,6 +103,24 @@
             </view>
           </view>
           <view v-if="shipForm.shipTypeIndex === 1">
+            <view class="popup-field">
+              <view class="popup-field-label">收货人</view>
+              <view class="popup-input-box">
+                <input class="popup-input" type="text" v-model="shipForm.contactPerson" placeholder="请输入收货人" placeholder-class="field-placeholder" />
+              </view>
+            </view>
+            <view class="popup-field">
+              <view class="popup-field-label">联系电话</view>
+              <view class="popup-input-box">
+                <input class="popup-input" type="text" v-model="shipForm.contactPhone" placeholder="请输入联系电话" placeholder-class="field-placeholder" />
+              </view>
+            </view>
+            <view class="popup-field">
+              <view class="popup-field-label">收货地址</view>
+              <view class="popup-input-box">
+                <input class="popup-input" type="text" v-model="shipForm.shippingAddress" placeholder="请输入收货地址" placeholder-class="field-placeholder" />
+              </view>
+            </view>
             <view class="popup-field">
               <view class="popup-field-label">物流公司</view>
               <view class="form-picker" @click="showLogisticsView = true">{{ shipForm.logisticsCompany || '请选择物流公司' }}</view>
@@ -165,7 +187,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listStockOut, delStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceipt } from '@/api/wms/stockOut'
+import { listStockOut, delStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceipt, financeAuditStockOut } from '@/api/wms/stockOut'
 import { getDicts } from '@/api/system/dictData'
 import { listWarehouse } from '@/api/wms/warehouse'
 import { checkPermi } from '@/utils/permission'
@@ -234,18 +256,37 @@ function formatTime(time) {
   return String(time).substring(0, 16)
 }
 
-function canConfirm(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:confirm') }
+function canConfirm(item) { return String(item.status) === '0' && !['1', '3'].includes(String(item.financeAuditStatus)) && checkPermi('wms:stockOut:confirm') }
 function getSourceLabel(item) {
-  if (item.prepareId) return '备货出库'
   if (item.planId) return '方案出货'
   return '手动创建'
 }
 function canCancelConfirm(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:confirm') }
 function canShip(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:ship') }
 function canConfirmReceipt(item) { return String(item.status) === '2' && checkPermi('wms:stockOut:receipt') }
-function canEdit(item) { return String(item.status) === '0' && !item.prepareId && checkPermi('wms:stockOut:edit') }
+function canEdit(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:edit') }
+function canFinanceAudit(item) { return String(item.status) === '0' && String(item.financeAuditStatus) === '1' && checkPermi('wms:stockOut:financeAudit') }
 function canDelete(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:remove') }
-function hasActions(item) { return canConfirm(item) || canCancelConfirm(item) || canShip(item) || canConfirmReceipt(item) || canEdit(item) || canDelete(item) }
+function hasActions(item) { return canFinanceAudit(item) || canConfirm(item) || canCancelConfirm(item) || canShip(item) || canConfirmReceipt(item) || canEdit(item) || canDelete(item) }
+
+/** 出货财务审核（预付方案超预付款出货单）：通过后方可确认出库，驳回后修改将自动重新待审 */
+function handleFinanceAudit(item, action) {
+  uni.showModal({
+    title: '提示',
+    content: action === 'pass' ? '确认财务审核通过该出货单？通过后方可确认出库。' : '确认驳回该出货单？驳回后修改出货单将自动重新进入待审核。',
+    success: async (res) => {
+      if (!res.confirm) return
+      try {
+        await financeAuditStockOut(item.stockOutId, { action })
+        uni.showToast({ title: action === 'pass' ? '财务审核通过' : '已驳回', icon: 'success' })
+        onPullDownRefresh()
+      } catch (e) {
+        console.error('财务审核失败:', e)
+        uni.showToast({ title: e?.msg || e?.message || '操作失败', icon: 'none' })
+      }
+    }
+  })
+}
 
 async function getList(isRefresh = false) {
   if (loading.value) return
@@ -355,7 +396,16 @@ function handleCancelConfirm(item) {
 
 function handleShip(item) {
   currentShipItem.value = item
-  shipForm.value = { logisticsCompany: '', logisticsNo: '', shipTypeIndex: 1, shipmentImages: [], remark: '' }
+  shipForm.value = {
+    logisticsCompany: '', logisticsNo: '',
+    // 默认物流发货；自提出库单带出自提
+    shipTypeIndex: String(item.shipType) === '1' ? 0 : 1,
+    shipmentImages: [], remark: '',
+    // 收货信息直接带出出库单快照（统一出货时选择/填写），可微调
+    contactPerson: item.contactPerson || '',
+    contactPhone: item.contactPhone || '',
+    shippingAddress: item.shippingAddress || ''
+  }
   showLogisticsView.value = false
   showShipPopup.value = true
 }
@@ -373,7 +423,11 @@ async function confirmShip() {
       logistics_company: shipForm.value.logisticsCompany,
       logistics_no: shipForm.value.logisticsNo,
       shipment_images: JSON.stringify(shipForm.value.shipmentImages),
-      remark: shipForm.value.remark
+      remark: shipForm.value.remark,
+      // 保存收货信息（发货时可微调，随出库单留痕）
+      contact_person: shipForm.value.contactPerson || '',
+      contact_phone: shipForm.value.contactPhone || '',
+      shipping_address: shipForm.value.shippingAddress || ''
     })
     uni.showToast({ title: '发货成功', icon: 'success' })
     showShipPopup.value = false
@@ -536,7 +590,6 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx; }
 .shipment-no { font-size: 28rpx; font-weight: 600; color: #1D2129; flex: 1; margin-right: 16rpx; }
 .source-tag { padding: 4rpx 12rpx; border-radius: 8rpx; font-size: 20rpx; flex-shrink: 0; margin-right: 12rpx; background: #F2F3F5; color: #86909C;
-  &.prepare { background: #E8F3FF; color: #165DFF; }
   &.plan { background: #E8FFEA; color: #00B42A; }
 }
 .status-badge { padding: 4rpx 16rpx; border-radius: 20rpx; font-size: 22rpx; font-weight: 500; flex-shrink: 0;

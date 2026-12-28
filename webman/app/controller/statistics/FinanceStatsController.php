@@ -73,7 +73,7 @@ class FinanceStatsController
         $fields = [
             'enterprise_name' => ['name' => '企业名称', 'sort' => 1],
             'store_name' => ['name' => '门店名称', 'sort' => 2],
-            'creator_user_name' => ['name' => '业务员', 'sort' => 3],
+            'salesperson_name' => ['name' => '销售人', 'sort' => 3],
             'deal_amount' => ['name' => '成交金额', 'cellType' => 'numeric', 'sort' => 4],
             'paid_amount' => ['name' => '实付金额', 'cellType' => 'numeric', 'sort' => 5],
             'owed_amount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 6],

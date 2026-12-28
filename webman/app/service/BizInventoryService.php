@@ -32,6 +32,7 @@ class BizInventoryService
             });
         }
         if (isset($params['is_warn']) && $params['is_warn'] === '1') {
+            // warn_qty 为拆(最小单位)口径，与同为拆口径的 quantity 直接比较
             $query->whereColumn('quantity', '<=', 'warn_qty');
         }
         if (!empty($params['warehouse_id'])) {
@@ -67,6 +68,7 @@ class BizInventoryService
             $item->product_code = $product ? $product->product_code : '';
             $item->product_name = $product ? $product->product_name : '';
             $item->category = $product ? $product->category : '';
+            // purchase_price/sale_price 为主单位(整)价（非拆价）
             $item->purchase_price = $product ? $product->purchase_price : '';
             $item->sale_price = $product ? $product->sale_price : '';
             $item->unit = $product ? $product->unit : '';

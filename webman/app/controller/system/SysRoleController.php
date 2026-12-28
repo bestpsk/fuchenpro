@@ -117,7 +117,7 @@ class SysRoleController
         $service = new SysRoleService();
         $result = $service->authDataScope(
             $data['role_id'] ?? 0,
-            $data['data_scope'] ?? '1',
+            $data['data_scope'] ?? '5',
             $data['dept_ids'] ?? []
         );
 

@@ -9,7 +9,6 @@ use app\service\DataScopeService;
 use app\common\AjaxResult;
 use app\common\TableDataInfo;
 use app\common\ExcelUtil;
-use app\model\BizSalesOrder;
 
 /**
  * 销售订单控制器
@@ -84,6 +83,8 @@ class BizSalesOrderController
             $data['create_by'] = $request->loginUser->user->user_name ?? '';
             $data['creator_user_id'] = $request->loginUser->user->user_id ?? 0;
             $data['creator_user_name'] = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
+            // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（兼容旧客户端）
+            \app\common\AttributionDefaults::fill($data, $request->loginUser);
             $service = new BizSalesOrderService();
             $result = $service->insertOrder($data, $items);
             return AjaxResult::toAjax($result ? 1 : 0);
@@ -163,7 +164,11 @@ class BizSalesOrderController
             $auditBy = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
             $service = new BizSalesOrderService();
             $result = $service->financeAudit($orderId, $auditBy, $action);
-            return AjaxResult::toAjax($result ? 1 : 0);
+            // 操作订单扣减方案余存透支等提示信息随审核结果返回
+            if (is_array($result) && !empty($result['msg'])) {
+                return AjaxResult::success($result['msg']);
+            }
+            return AjaxResult::toAjax(is_array($result) ? ($result['result'] ? 1 : 0) : ($result ? 1 : 0));
         } catch (\Throwable $e) {
             return AjaxResult::error($e->getMessage());
         }
@@ -183,7 +188,7 @@ class BizSalesOrderController
         }
     }
 
-    // 导出订单数据
+    // 导出订单数据（按品项展开：每个品项一行，含现金/耗卡/赠送付款明细列）
     public function export(Request $request)
     {
         if (PermissionService::lacksPermi($request->loginUser, 'business:order:export')) {
@@ -214,8 +219,123 @@ class BizSalesOrderController
             if (count($list) >= $result->total()) break;
             $pageNum++;
         }
-        $excelUtil = new ExcelUtil(BizSalesOrder::class);
-        return $excelUtil->exportExcel($list, '订单数据');
+        $excelUtil = new ExcelUtil();
+        $excelUtil->setFields($this->getExportFields());
+        return $excelUtil->exportExcel($this->buildExportRows($list), '订单数据');
+    }
+
+    // 导出字段定义：订单级字段 + 品项级付款明细字段
+    private function getExportFields(): array
+    {
+        return [
+            'order_no' => ['name' => '订单编号', 'sort' => 1],
+            'source_type' => ['name' => '类别', 'readConverterExp' => '0=开单,1=操作,2=还款,3=手动', 'sort' => 2],
+            'customer_name' => ['name' => '客户姓名', 'sort' => 3],
+            'enterprise_name' => ['name' => '企业名称', 'sort' => 4],
+            'store_name' => ['name' => '门店名称', 'sort' => 5],
+            'store_dealer' => ['name' => '门店成交人', 'sort' => 6],
+            'dept_name' => ['name' => '所属部门', 'sort' => 7],
+            'salesperson_names' => ['name' => '销售人', 'sort' => 8],
+            'manager_names' => ['name' => '管理人', 'sort' => 9],
+            'package_name' => ['name' => '套餐名称', 'sort' => 10],
+            'product_name' => ['name' => '品项名称', 'sort' => 11],
+            'quantity' => ['name' => '次数', 'sort' => 12],
+            'unit_price' => ['name' => '单次价', 'cellType' => 'numeric', 'sort' => 13],
+            'item_deal_amount' => ['name' => '品项成交金额', 'cellType' => 'numeric', 'sort' => 14],
+            'item_cash_amount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 15],
+            'item_card_amount1' => ['name' => '耗卡1', 'cellType' => 'numeric', 'sort' => 16],
+            'item_card_amount2' => ['name' => '耗卡2', 'cellType' => 'numeric', 'sort' => 17],
+            'item_card_amount3' => ['name' => '耗卡3', 'cellType' => 'numeric', 'sort' => 18],
+            'item_gift_amount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 19],
+            'item_paid_amount' => ['name' => '品项实付金额', 'cellType' => 'numeric', 'sort' => 20],
+            'item_owed_amount' => ['name' => '品项欠款金额', 'cellType' => 'numeric', 'sort' => 21],
+            'deal_amount' => ['name' => '订单成交金额', 'cellType' => 'numeric', 'sort' => 22],
+            'paid_amount' => ['name' => '订单实付金额', 'cellType' => 'numeric', 'sort' => 23],
+            'owed_amount' => ['name' => '订单欠款金额', 'cellType' => 'numeric', 'sort' => 24],
+            'order_status' => ['name' => '订单状态', 'readConverterExp' => '0=待确认,1=企业已审,2=财务已审,4=已取消,5=已退款', 'sort' => 25],
+            'enterprise_audit_status' => ['name' => '企业审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 26],
+            'finance_audit_status' => ['name' => '财务审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 27],
+            'refund_status' => ['name' => '退单状态', 'readConverterExp' => '0=无,1=申请中,2=企业已审,3=已生效', 'sort' => 28],
+            'refund_amount' => ['name' => '退款金额', 'cellType' => 'numeric', 'sort' => 29],
+            'remark' => ['name' => '备注', 'sort' => 30],
+            'creator_user_name' => ['name' => '开单员工', 'sort' => 31],
+            'create_time' => ['name' => '创建时间', 'dateFormat' => 'Y-m-d H:i:s', 'sort' => 32],
+        ];
+    }
+
+    // 订单按品项展开为导出行，每个品项携带现金/耗卡/赠送拆分金额
+    private function buildExportRows(array $orders): array
+    {
+        $rows = [];
+        foreach ($orders as $order) {
+            $orderArr = is_object($order) ? $order->toArray() : $order;
+            $items = $orderArr['items'] ?? [];
+            if (empty($items)) {
+                $rows[] = $orderArr;
+                continue;
+            }
+            foreach ($items as $item) {
+                [$cash, $card1, $card2, $card3, $gift] = $this->sumItemMethodAmounts($item);
+                $rows[] = array_merge($orderArr, [
+                    'product_name' => $item['product_name'] ?? '',
+                    'quantity' => $item['quantity'] ?? 1,
+                    'unit_price' => $item['unit_price'] ?? 0,
+                    'item_deal_amount' => $item['deal_amount'] ?? 0,
+                    'item_cash_amount' => $cash,
+                    'item_card_amount1' => $card1,
+                    'item_card_amount2' => $card2,
+                    'item_card_amount3' => $card3,
+                    'item_gift_amount' => $gift,
+                    'item_paid_amount' => $item['paid_amount'] ?? 0,
+                    'item_owed_amount' => $item['owed_amount'] ?? 0,
+                ]);
+            }
+        }
+        return $rows;
+    }
+
+    // 汇总单品项的现金/赠送金额；耗卡按固定槽位拆分为耗卡1/耗卡2/耗卡3三列（空槽位导出空单元格，旧数据无槽位按出现顺序对位）；兼容无拆分明细的旧数据（按主付款方式归类实付金额）
+    private function sumItemMethodAmounts(array $item): array
+    {
+        $cash = 0;
+        $cards = [1 => '', 2 => '', 3 => ''];
+        $gift = 0;
+        $details = [];
+        if (!empty($item['payment_details'])) {
+            $decoded = json_decode($item['payment_details'], true);
+            if (is_array($decoded)) $details = $decoded;
+        }
+        if (!empty($details)) {
+            $usedSlots = [];
+            foreach ($details as $d) {
+                $method = $d['method'] ?? '';
+                $amount = floatval($d['amount'] ?? 0);
+                if ($method === 'cash') {
+                    $cash += $amount;
+                } elseif ($method === 'gift') {
+                    $gift += $amount;
+                } elseif ($method === 'card') {
+                    $slot = intval($d['slot'] ?? 0);
+                    if ($slot < 1 || $slot > 3 || isset($usedSlots[$slot])) {
+                        // 无槽位的旧数据按出现顺序对位到最小空闲槽位
+                        $slot = 1;
+                        while ($slot <= 3 && isset($usedSlots[$slot])) {
+                            $slot++;
+                        }
+                    }
+                    if ($slot >= 1 && $slot <= 3) {
+                        $usedSlots[$slot] = true;
+                        $cards[$slot] = number_format($amount, 2, '.', '');
+                    }
+                }
+            }
+        } elseif (!empty($item['payment_method'])) {
+            $amount = floatval($item['paid_amount'] ?? 0);
+            if ($item['payment_method'] === 'cash') $cash = $amount;
+            elseif ($item['payment_method'] === 'card') $cards[1] = number_format($amount, 2, '.', '');
+            elseif ($item['payment_method'] === 'gift') $gift = $amount;
+        }
+        return [round($cash, 2), $cards[1], $cards[2], $cards[3], round($gift, 2)];
     }
 
     // ==================== 退单流程 ====================

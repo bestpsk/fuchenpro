@@ -48,6 +48,13 @@
           <dict-tag :options="biz_card_item_category" :value="scope.row.category" />
         </template>
       </el-table-column>
+      <el-table-column label="服务类型" prop="serviceType" min-width="95" align="center">
+        <template #default="scope">
+          <el-tag v-if="scope.row.serviceType === '1'" type="primary" size="small">门店操作</el-tag>
+          <el-tag v-else-if="scope.row.serviceType === '2'" type="warning" size="small">驻店操作</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="默认次数" prop="defaultQuantity" min-width="90" align="center" />
       <el-table-column label="建议成交价" prop="suggestedPrice" min-width="110" align="right" />
       <el-table-column label="默认单次价" prop="defaultUnitPrice" min-width="110" align="right" />
@@ -84,6 +91,14 @@
             <el-form-item label="类别" prop="category">
               <el-select v-model="form.category" placeholder="请选择类别" style="width: 100%">
                 <el-option v-for="dict in biz_card_item_category" :key="dict.value" :label="dict.label" :value="dict.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="服务类型" prop="serviceType">
+              <el-select v-model="form.serviceType" placeholder="请选择服务类型（默认门店操作）" style="width: 100%">
+                <el-option label="门店操作" value="1" />
+                <el-option label="驻店操作" value="2" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -246,6 +261,7 @@ const data = reactive({
     cardItemName: [{ required: true, message: "卡项名称不能为空", trigger: "blur" }],
     cardItemCode: [{ required: true, message: "卡项编码不能为空", trigger: "blur" }],
     category: [{ required: true, message: "类别不能为空", trigger: "change" }],
+    serviceType: [{ required: true, message: "服务类型不能为空", trigger: "change" }],
     defaultQuantity: [{ required: true, message: "默认次数不能为空", trigger: "blur" }],
     suggestedPrice: [{ required: true, message: "建议成交价不能为空", trigger: "blur" }]
   }
@@ -286,7 +302,7 @@ function resetQuery() { proxy.resetForm("queryRef"); handleQuery() }
 function handleSelectionChange(selection) { ids.value = selection.map(item => item.cardItemId); single.value = selection.length !== 1; multiple.value = !selection.length }
 
 function reset() {
-  form.value = { cardItemId: undefined, cardItemName: undefined, cardItemCode: undefined, category: undefined, defaultQuantity: 1, suggestedPrice: 0, defaultUnitPrice: 0, status: "0", remark: undefined, cardItemProducts: [] }
+  form.value = { cardItemId: undefined, cardItemName: undefined, cardItemCode: undefined, category: undefined, serviceType: '1', defaultQuantity: 1, suggestedPrice: 0, defaultUnitPrice: 0, status: "0", remark: undefined, cardItemProducts: [] }
   proxy.resetForm("cardItemRef")
 }
 
@@ -316,7 +332,7 @@ function handleUpdate(row) {
         specLabel: p.product ? getSpecLabel(p.product.spec) : '',
         salePrice: p.product ? p.product.salePrice || 0 : 0,
         salePriceSpec: p.product ? p.product.salePriceSpec || 0 : 0,
-        quantity: p.quantity || 1,
+        quantity: p.quantity ?? 1,
         spec: p.unitType === '2' ? (p.product ? getSpecLabel(p.product.spec) : '') : (p.product ? getUnitLabel(p.product.unit) : '')
       }))
     } else {
@@ -334,7 +350,7 @@ function submitForm() {
         product_id: p.productId,
         unit_type: p.unitType,
         pack_qty: p.packQty,
-        quantity: p.quantity || 1,
+        quantity: p.quantity ?? 1,
         remark: p.remark || null
       }))
       delete submitData.cardItemProducts
@@ -426,7 +442,7 @@ function onProductUnitTypeChange(index) {
   if (row.unitType === '1') {
     // 从副单位切回主单位：数量除以packQty
     if (row._prevUnitType === '2' && packQty > 1) {
-      row.quantity = Math.round(row.quantity / packQty)
+      row.quantity = Math.round(row.quantity / packQty * 10000) / 10000
     }
     row.spec = row.unitLabel || ''
   } else {

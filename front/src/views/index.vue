@@ -230,7 +230,6 @@ const shortcuts = [
   { name: '行程安排', icon: 'MapLocation', bgColor: '#5B85F9', path: '/attendance/schedule' },
   { name: '方案管理', icon: 'Tickets', bgColor: '#3D6DF7', path: '/business/plan' },
   { name: '目标管理', icon: 'Aim', bgColor: '#5B85F9', path: '/goal/index' },
-  { name: '企业备货', icon: 'Box', bgColor: '#3D6DF7', path: '/business/stockPrepare' },
   { name: '出库管理', icon: 'Sell', bgColor: '#5B85F9', path: '/wms/stockOut' },
   { name: '考勤统计', icon: 'Clock', bgColor: '#3D6DF7', path: '/attendance/stats' }
 ]

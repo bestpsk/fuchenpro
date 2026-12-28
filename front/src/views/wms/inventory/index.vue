@@ -124,7 +124,7 @@ function formatInventoryQty(row) {
   const qty = row.quantity || 0
   if (packQty > 1 && specLabel) {
     const mainQty = qty / packQty
-    const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(1).replace(/\.0$/, '')
+    const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(2).replace(/\.?0+$/, '')
     return mainQtyStr + unitLabel + '（' + qty + specLabel + '）'
   } else if (unitLabel) {
     return qty + unitLabel

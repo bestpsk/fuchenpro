@@ -101,8 +101,11 @@ class BizStockCheckService
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
-            // 前端已统一将实盘数量换算为副单位（主单位×packQty）后提交，此处直接使用，避免二次换算
-            $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
+            // 入参 actual_quantity/system_quantity 均为拆(最小单位)口径，由前端换算；直接调用方须自行换算
+            // original_quantity 保留前端传入的录入原值（与其它单据语义一致），未传时取实盘量
+            if (!isset($item['original_quantity']) || $item['original_quantity'] === '') {
+                $item['original_quantity'] = $item['actual_quantity'] ?? 0;
+            }
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);
@@ -140,8 +143,11 @@ class BizStockCheckService
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
-            // 前端已统一将实盘数量换算为副单位（主单位×packQty）后提交，此处直接使用，避免二次换算
-            $item['original_quantity'] = intval($item['actual_quantity'] ?? 0);
+            // 入参 actual_quantity/system_quantity 均为拆(最小单位)口径，由前端换算；直接调用方须自行换算
+            // original_quantity 保留前端传入的录入原值（与其它单据语义一致），未传时取实盘量
+            if (!isset($item['original_quantity']) || $item['original_quantity'] === '') {
+                $item['original_quantity'] = $item['actual_quantity'] ?? 0;
+            }
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);

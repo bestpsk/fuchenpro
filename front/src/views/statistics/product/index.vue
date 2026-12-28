@@ -96,19 +96,21 @@
         <el-table :data="profitList" border v-loading="profitLoading" max-height="600">
           <el-table-column label="货品名称" prop="productName" min-width="140" show-overflow-tooltip />
           <el-table-column label="编码" prop="productCode" min-width="100" show-overflow-tooltip />
-          <el-table-column label="规格" prop="spec" min-width="80" />
+          <el-table-column label="规格" min-width="80">
+            <template #default="{ row }">{{ getSpecLabel(row.spec) || row.spec || '-' }}</template>
+          </el-table-column>
           <el-table-column label="销售数" prop="totalQty" min-width="70" align="center" />
-          <el-table-column label="成本价" min-width="90" align="right">
+          <el-table-column label="成本价（整价）" min-width="90" align="right">
             <template #default="{ row }">
               <span>{{ formatMoney(row.purchasePrice) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="实际均价" min-width="90" align="right">
+          <el-table-column label="实际均价（拆价）" min-width="90" align="right">
             <template #default="{ row }">
               <span>{{ formatMoney(row.avgActualPrice) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="挂牌价" min-width="90" align="right">
+          <el-table-column label="挂牌价（整价）" min-width="90" align="right">
             <template #default="{ row }">
               <span>{{ formatMoney(row.salePrice) }}</span>
             </template>
@@ -149,7 +151,10 @@ import { ref, onMounted } from 'vue'
 import { salesRanking, cancelRate, profitAnalysis } from '@/api/statistics/product'
 
 const { proxy } = getCurrentInstance()
+const { biz_product_spec } = proxy.useDict("biz_product_spec")
 const activeTab = ref('ranking')
+
+function getSpecLabel(value) { if (!value) return ''; const dict = biz_product_spec.value?.find(d => d.value === String(value)); return dict ? dict.label : '' }
 
 // 销售排行
 const rankingList = ref([])

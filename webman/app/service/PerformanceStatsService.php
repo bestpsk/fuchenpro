@@ -15,12 +15,13 @@ class PerformanceStatsService
 {
     /**
      * 按部门统计业绩
+     * 部门维度按单据「所属部门」全额归集（单据单部门，合计不多出）
      */
     public static function getDeptPerformance($loginUser, $startDate, $endDate)
     {
         $userIds = DataScopeService::getVisibleUserIds($loginUser);
 
-        // 获取可见用户ID对应的部门
+        // 可见用户ID对应的部门（行集与历史一致，另补数据中出现的部门避免丢数）
         $userDeptMap = SysUser::whereIn('user_id', $userIds)
             ->where('del_flag', '0')
             ->pluck('dept_id', 'user_id')
@@ -30,77 +31,60 @@ class PerformanceStatsService
             return [];
         }
 
-        $deptIds = array_unique(array_values($userDeptMap));
-
-        // 销售统计 - 按部门分组
-        $dealStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
+        // 销售统计 - 按单据所属部门分组
+        $dealQuery = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
             ->where('create_time', '>=', $startDate . ' 00:00:00')
-            ->where('create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('creator_user_id, COUNT(DISTINCT customer_id) as deal_customer_count, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
-            ->groupBy('creator_user_id')
-            ->get();
+            ->where('create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($dealQuery, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+        $dealStats = $dealQuery
+            ->selectRaw('COALESCE(dept_id, 0) as dept_id, COUNT(DISTINCT customer_id) as deal_customer_count, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
+            ->groupBy('dept_id')
+            ->get()
+            ->keyBy('dept_id');
 
-        // 支付方式统计 - 按用户分组
-        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        // 支付方式统计 - 按单据所属部门分组
+        $paymentQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
-            ->groupBy('biz_sales_order.creator_user_id', 'p.method')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($paymentQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $paymentStats = $paymentQuery
+            ->selectRaw('COALESCE(biz_sales_order.dept_id, 0) as dept_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.dept_id', 'p.method')
             ->get();
 
-        // 赠送次数统计 - 按用户分组
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        // 赠送次数统计 - 按单据所属部门分组
+        $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
-            ->groupBy('biz_sales_order.creator_user_id')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $giftCountStats = $giftQuery
+            ->selectRaw('COALESCE(biz_sales_order.dept_id, 0) as dept_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+            ->groupBy('biz_sales_order.dept_id')
             ->get()
-            ->keyBy('creator_user_id');
+            ->keyBy('dept_id');
 
-        // 操作记录统计 - 按用户分组
-        $operationStats = BizOperationRecord::whereIn('operator_user_id', $userIds)
-            ->where('operation_date', '>=', $startDate)
-            ->where('operation_date', '<=', $endDate)
-            ->selectRaw('operator_user_id, COUNT(DISTINCT customer_id) as operation_customer_count')
-            ->groupBy('operator_user_id')
+        // 操作记录统计 - 按记录所属部门分组
+        $opQuery = BizOperationRecord::where('operation_date', '>=', $startDate)
+            ->where('operation_date', '<=', $endDate);
+        DataScopeService::applyParticipantScope($opQuery, $loginUser, 'operator_user_id', 'salesperson_ids', 'manager_ids');
+        $operationStats = $opQuery
+            ->selectRaw('COALESCE(dept_id, 0) as dept_id, COUNT(DISTINCT customer_id) as operation_customer_count')
+            ->groupBy('dept_id')
             ->get()
-            ->keyBy('operator_user_id');
-
-        // 按用户汇总支付方式
-        $paymentByUser = [];
-        foreach ($paymentStats as $ps) {
-            $uid = $ps->creator_user_id;
-            if (!isset($paymentByUser[$uid])) {
-                $paymentByUser[$uid] = ['cash' => 0, 'card' => 0];
-            }
-            if ($ps->payment_method === 'cash') {
-                $paymentByUser[$uid]['cash'] = round((float)$ps->amount, 2);
-            } elseif ($ps->payment_method === 'card') {
-                $paymentByUser[$uid]['card'] = round((float)$ps->amount, 2);
-            }
-        }
-
-        // 按用户汇总销售数据
-        $dealByUser = [];
-        foreach ($dealStats as $ds) {
-            $dealByUser[$ds->creator_user_id] = $ds;
-        }
+            ->keyBy('dept_id');
 
         // 按部门汇总
         $deptData = [];
-        foreach ($userDeptMap as $uid => $deptId) {
+        $ensureDept = function ($deptId) use (&$deptData) {
             if (!isset($deptData[$deptId])) {
                 $deptData[$deptId] = [
                     'deal_customer_count' => 0,
@@ -113,23 +97,38 @@ class PerformanceStatsService
                     'operation_customer_count' => 0,
                 ];
             }
-            $deal = $dealByUser[$uid] ?? null;
-            $payment = $paymentByUser[$uid] ?? ['cash' => 0, 'card' => 0];
-            $giftCount = $giftCountStats->get($uid);
-            $op = $operationStats->get($uid);
+        };
 
-            $deptData[$deptId]['deal_customer_count'] += $deal ? (int)$deal->deal_customer_count : 0;
-            $deptData[$deptId]['deal_amount'] += $deal ? round((float)$deal->deal_amount, 2) : 0;
-            $deptData[$deptId]['paid_amount'] += $deal ? round((float)$deal->paid_amount, 2) : 0;
-            $deptData[$deptId]['owed_amount'] += $deal ? round((float)$deal->owed_amount, 2) : 0;
-            $deptData[$deptId]['cash_amount'] += $payment['cash'];
-            $deptData[$deptId]['card_amount'] += $payment['card'];
-            $deptData[$deptId]['gift_count'] += $giftCount ? (int)$giftCount->gift_count : 0;
-            $deptData[$deptId]['operation_customer_count'] += $op ? (int)$op->operation_customer_count : 0;
+        foreach (array_unique(array_values($userDeptMap)) as $deptId) {
+            $ensureDept($deptId);
+        }
+        foreach ($dealStats as $deptId => $deal) {
+            $ensureDept($deptId);
+            $deptData[$deptId]['deal_customer_count'] += (int)$deal->deal_customer_count;
+            $deptData[$deptId]['deal_amount'] += round((float)$deal->deal_amount, 2);
+            $deptData[$deptId]['paid_amount'] += round((float)$deal->paid_amount, 2);
+            $deptData[$deptId]['owed_amount'] += round((float)$deal->owed_amount, 2);
+        }
+        foreach ($paymentStats as $ps) {
+            $deptId = $ps->dept_id;
+            $ensureDept($deptId);
+            if ($ps->payment_method === 'cash') {
+                $deptData[$deptId]['cash_amount'] += round((float)$ps->amount, 2);
+            } elseif ($ps->payment_method === 'card') {
+                $deptData[$deptId]['card_amount'] += round((float)$ps->amount, 2);
+            }
+        }
+        foreach ($giftCountStats as $deptId => $gift) {
+            $ensureDept($deptId);
+            $deptData[$deptId]['gift_count'] += (int)$gift->gift_count;
+        }
+        foreach ($operationStats as $deptId => $op) {
+            $ensureDept($deptId);
+            $deptData[$deptId]['operation_customer_count'] += (int)$op->operation_customer_count;
         }
 
         // 查询部门名称
-        $depts = SysDept::whereIn('dept_id', $deptIds)->pluck('dept_name', 'dept_id')->toArray();
+        $depts = SysDept::whereIn('dept_id', array_keys($deptData))->pluck('dept_name', 'dept_id')->toArray();
 
         $result = [];
         foreach ($deptData as $deptId => $data) {
@@ -156,73 +155,156 @@ class PerformanceStatsService
 
     /**
      * 按个人统计业绩
+     * 金额类（成交/实收/欠款/现金/耗卡）按销售人均摊；计数类（成交客数/赠送次数/操作客数）按参与人（销售人+管理人）均摊；
+     * 客数按「客户」维度均摊——该客户统计期内单据的参与人合并去重为 N 人，每人 1/N，保证任何维度求和=真实总数（不多出）
      */
     public static function getUserPerformance($loginUser, $startDate, $endDate)
     {
         $userIds = DataScopeService::getVisibleUserIds($loginUser);
 
-        // 销售统计 - 按用户分组
-        $dealStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
+        // 订单明细（参与人行级范围）
+        $orderQuery = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
             ->where('create_time', '>=', $startDate . ' 00:00:00')
-            ->where('create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('creator_user_id, COUNT(DISTINCT customer_id) as deal_customer_count, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
-            ->groupBy('creator_user_id')
-            ->get()
-            ->keyBy('creator_user_id');
-
-        // 支付方式统计 - 按用户分组
-        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
-            ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
-            ->whereIn('biz_sales_order.source_type', ['0', '2'])
-            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
-            ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
-            ->groupBy('biz_sales_order.creator_user_id', 'p.method')
+            ->where('create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($orderQuery, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+        $orders = $orderQuery
+            ->select(['order_id', 'customer_id', 'creator_user_id', 'salesperson_ids', 'manager_ids', 'deal_amount', 'paid_amount', 'owed_amount'])
             ->get();
 
-        // 赠送次数统计 - 按用户分组
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        // 订单归属人映射：金额归销售人、计数归参与人（销售人+管理人）
+        $salesMap = [];
+        $participantMap = [];
+        foreach ($orders as $order) {
+            $salesMap[$order->order_id] = self::salesIds($order, 'creator_user_id');
+            $participantMap[$order->order_id] = self::participantIds($order, 'creator_user_id');
+        }
+
+        // 支付方式按订单聚合（现金/耗卡金额按销售人均摊）
+        $paymentQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+            ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
+            ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
+            ->whereIn('biz_sales_order.source_type', ['0', '2'])
+            ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->whereIn('p.method', ['cash', 'card']);
+        DataScopeService::applyParticipantScope($paymentQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $paymentStats = $paymentQuery
+            ->selectRaw('biz_sales_order.order_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
+            ->groupBy('biz_sales_order.order_id', 'p.method')
+            ->get();
+
+        // 赠送次数按订单聚合（每条赠送明细 1/N 均摊给参与人）
+        $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.creator_user_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
-            ->groupBy('biz_sales_order.creator_user_id')
-            ->get()
-            ->keyBy('creator_user_id');
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $giftStats = $giftQuery
+            ->selectRaw('biz_sales_order.order_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+            ->groupBy('biz_sales_order.order_id')
+            ->get();
 
-        // 操作记录统计 - 按用户分组
-        $operationStats = BizOperationRecord::whereIn('operator_user_id', $userIds)
-            ->where('operation_date', '>=', $startDate)
-            ->where('operation_date', '<=', $endDate)
-            ->selectRaw('operator_user_id, COUNT(DISTINCT customer_id) as operation_customer_count')
-            ->groupBy('operator_user_id')
-            ->get()
-            ->keyBy('operator_user_id');
+        // 操作记录明细（操作客数按客户维度均摊给参与人）
+        $opQuery = BizOperationRecord::where('operation_date', '>=', $startDate)
+            ->where('operation_date', '<=', $endDate);
+        DataScopeService::applyParticipantScope($opQuery, $loginUser, 'operator_user_id', 'salesperson_ids', 'manager_ids');
+        $opRecords = $opQuery
+            ->select(['customer_id', 'operator_user_id', 'salesperson_ids', 'manager_ids'])
+            ->get();
 
-        // 按用户汇总支付方式
-        $paymentByUser = [];
-        foreach ($paymentStats as $ps) {
-            $uid = $ps->creator_user_id;
-            if (!isset($paymentByUser[$uid])) {
-                $paymentByUser[$uid] = ['cash' => 0, 'card' => 0];
+        // 份额累计
+        $stats = [];
+        $ensure = function ($uid) use (&$stats) {
+            $uid = (int)$uid;
+            if ($uid <= 0) return;
+            if (!isset($stats[$uid])) {
+                $stats[$uid] = [
+                    'deal_customer_count' => 0.0,
+                    'deal_amount' => 0.0,
+                    'paid_amount' => 0.0,
+                    'owed_amount' => 0.0,
+                    'cash_amount' => 0.0,
+                    'card_amount' => 0.0,
+                    'gift_count' => 0.0,
+                    'operation_customer_count' => 0.0,
+                ];
             }
-            if ($ps->payment_method === 'cash') {
-                $paymentByUser[$uid]['cash'] = round((float)$ps->amount, 2);
-            } elseif ($ps->payment_method === 'card') {
-                $paymentByUser[$uid]['card'] = round((float)$ps->amount, 2);
+        };
+
+        // 金额按销售人均摊
+        foreach ($orders as $order) {
+            $sp = $salesMap[$order->order_id];
+            $n = count($sp);
+            if ($n === 0) continue;
+            foreach ($sp as $uid) {
+                $ensure($uid);
+                $stats[(int)$uid]['deal_amount'] += (float)$order->deal_amount / $n;
+                $stats[(int)$uid]['paid_amount'] += (float)$order->paid_amount / $n;
+                $stats[(int)$uid]['owed_amount'] += (float)$order->owed_amount / $n;
+            }
+        }
+        foreach ($paymentStats as $ps) {
+            $sp = $salesMap[$ps->order_id] ?? [];
+            $n = count($sp);
+            if ($n === 0) continue;
+            $key = $ps->payment_method === 'cash' ? 'cash_amount' : 'card_amount';
+            foreach ($sp as $uid) {
+                $ensure($uid);
+                $stats[(int)$uid][$key] += (float)$ps->amount / $n;
             }
         }
 
-        // 查询用户信息
+        // 赠送次数按参与人（销售人+管理人）均摊
+        foreach ($giftStats as $gs) {
+            $parts = $participantMap[$gs->order_id] ?? [];
+            $n = count($parts);
+            if ($n === 0) continue;
+            foreach ($parts as $uid) {
+                $ensure($uid);
+                $stats[(int)$uid]['gift_count'] += (float)$gs->gift_count / $n;
+            }
+        }
+
+        // 成交客数按客户维度均摊（该客户所有单据参与人并集 N 人各 1/N）
+        $customerParts = [];
+        foreach ($orders as $order) {
+            if (empty($order->customer_id)) continue;
+            foreach ($participantMap[$order->order_id] as $uid) {
+                $customerParts[$order->customer_id][(int)$uid] = true;
+            }
+        }
+        foreach ($customerParts as $map) {
+            $uids = array_keys($map);
+            $n = count($uids);
+            foreach ($uids as $uid) {
+                $ensure($uid);
+                $stats[$uid]['deal_customer_count'] += 1 / $n;
+            }
+        }
+
+        // 操作客数按客户维度均摊
+        $opCustomerParts = [];
+        foreach ($opRecords as $op) {
+            if (empty($op->customer_id)) continue;
+            foreach (self::participantIds($op, 'operator_user_id') as $uid) {
+                $opCustomerParts[$op->customer_id][(int)$uid] = true;
+            }
+        }
+        foreach ($opCustomerParts as $map) {
+            $uids = array_keys($map);
+            $n = count($uids);
+            foreach ($uids as $uid) {
+                $ensure($uid);
+                $stats[$uid]['operation_customer_count'] += 1 / $n;
+            }
+        }
+
+        // 查询用户信息（显示行=可见用户集）
         $users = SysUser::whereIn('user_id', $userIds)
             ->where('del_flag', '0')
             ->select(['user_id', 'nick_name', 'dept_id'])
@@ -234,30 +316,24 @@ class PerformanceStatsService
 
         $result = [];
         foreach ($userIds as $uid) {
+            $uid = (int)$uid;
+            if (!isset($stats[$uid])) continue;
             $user = $users->get($uid);
             if (!$user) continue;
-
-            $deal = $dealStats->get($uid);
-            $payment = $paymentByUser[$uid] ?? ['cash' => 0, 'card' => 0];
-            $giftCount = $giftCountStats->get($uid);
-            $op = $operationStats->get($uid);
-
-            // 只显示有数据的用户
-            $hasData = $deal || isset($paymentByUser[$uid]) || $giftCount || $op;
-            if (!$hasData) continue;
+            $s = $stats[$uid];
 
             $result[] = [
                 'userId' => $uid,
                 'userName' => $user->nick_name,
                 'deptName' => $depts[$user->dept_id] ?? '',
-                'dealCustomerCount' => $deal ? (int)$deal->deal_customer_count : 0,
-                'dealAmount' => $deal ? round((float)$deal->deal_amount, 2) : 0,
-                'paidAmount' => $deal ? round((float)$deal->paid_amount, 2) : 0,
-                'owedAmount' => $deal ? round((float)$deal->owed_amount, 2) : 0,
-                'cashAmount' => $payment['cash'],
-                'cardAmount' => $payment['card'],
-                'giftCount' => $giftCount ? (int)$giftCount->gift_count : 0,
-                'operationCustomerCount' => $op ? (int)$op->operation_customer_count : 0,
+                'dealCustomerCount' => round($s['deal_customer_count'], 2),
+                'dealAmount' => round($s['deal_amount'], 2),
+                'paidAmount' => round($s['paid_amount'], 2),
+                'owedAmount' => round($s['owed_amount'], 2),
+                'cashAmount' => round($s['cash_amount'], 2),
+                'cardAmount' => round($s['card_amount'], 2),
+                'giftCount' => round($s['gift_count'], 2),
+                'operationCustomerCount' => round($s['operation_customer_count'], 2),
             ];
         }
 
@@ -269,42 +345,43 @@ class PerformanceStatsService
     }
 
     /**
-     * 按企业统计业绩
+     * 按企业统计业绩（企业维度全额，仅行级范围切参与人）
      */
     public static function getEnterprisePerformance($loginUser, $startDate, $endDate)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
-        $dealStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
+        $dealQuery = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
             ->where('create_time', '>=', $startDate . ' 00:00:00')
-            ->where('create_time', '<=', $endDate . ' 23:59:59')
+            ->where('create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($dealQuery, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+        $dealStats = $dealQuery
             ->selectRaw('enterprise_id, COUNT(DISTINCT customer_id) as deal_customer_count, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
             ->groupBy('enterprise_id')
             ->get()
             ->keyBy('enterprise_id');
 
-        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $paymentQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($paymentQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $paymentStats = $paymentQuery
             ->selectRaw('biz_sales_order.enterprise_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
             ->groupBy('biz_sales_order.enterprise_id', 'p.method')
             ->get();
 
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $giftCountStats = $giftQuery
             ->selectRaw('biz_sales_order.enterprise_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.enterprise_id')
             ->get()
@@ -323,9 +400,10 @@ class PerformanceStatsService
             }
         }
 
-        $operationStats = BizOperationRecord::whereIn('operator_user_id', $userIds)
-            ->where('operation_date', '>=', $startDate)
-            ->where('operation_date', '<=', $endDate)
+        $opQuery = BizOperationRecord::where('operation_date', '>=', $startDate)
+            ->where('operation_date', '<=', $endDate);
+        DataScopeService::applyParticipantScope($opQuery, $loginUser, 'operator_user_id', 'salesperson_ids', 'manager_ids');
+        $operationStats = $opQuery
             ->selectRaw('enterprise_id, COUNT(DISTINCT customer_id) as operation_customer_count')
             ->groupBy('enterprise_id')
             ->get()
@@ -376,41 +454,42 @@ class PerformanceStatsService
     }
 
     /**
-     * 按门店统计业绩
+     * 按门店统计业绩（门店维度全额，仅行级范围切参与人）
      */
     public static function getStorePerformance($loginUser, $startDate, $endDate)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
-        $dealStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
+        $dealQuery = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
             ->where('create_time', '>=', $startDate . ' 00:00:00')
-            ->where('create_time', '<=', $endDate . ' 23:59:59')
+            ->where('create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($dealQuery, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+        $dealStats = $dealQuery
             ->selectRaw('store_id, enterprise_id, COUNT(DISTINCT customer_id) as deal_customer_count, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
             ->groupBy('store_id', 'enterprise_id')
             ->get();
 
-        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $paymentQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($paymentQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $paymentStats = $paymentQuery
             ->selectRaw('biz_sales_order.store_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
             ->groupBy('biz_sales_order.store_id', 'p.method')
             ->get();
 
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
-            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
+            ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
+        DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $giftCountStats = $giftQuery
             ->selectRaw('biz_sales_order.store_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_sales_order.store_id')
             ->get()
@@ -429,9 +508,10 @@ class PerformanceStatsService
             }
         }
 
-        $operationStats = BizOperationRecord::whereIn('operator_user_id', $userIds)
-            ->where('operation_date', '>=', $startDate)
-            ->where('operation_date', '<=', $endDate)
+        $opQuery = BizOperationRecord::where('operation_date', '>=', $startDate)
+            ->where('operation_date', '<=', $endDate);
+        DataScopeService::applyParticipantScope($opQuery, $loginUser, 'operator_user_id', 'salesperson_ids', 'manager_ids');
+        $operationStats = $opQuery
             ->selectRaw('store_id, COUNT(DISTINCT customer_id) as operation_customer_count')
             ->groupBy('store_id')
             ->get()
@@ -511,53 +591,54 @@ class PerformanceStatsService
     }
 
     /**
-     * 按卡项统计业绩
+     * 按卡项统计业绩（卡项维度全额，仅行级范围切参与人）
      * 注：biz_operation_record 无 card_item_id 字段，operationCustomerCount 固定为 0
      */
     public static function getCardItemPerformance($loginUser, $startDate, $endDate)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
         // 销售统计 - 按卡项分组
-        $dealStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $dealQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
             ->whereNotNull('biz_order_item.card_item_id')
-            ->where('biz_order_item.card_item_id', '>', 0)
+            ->where('biz_order_item.card_item_id', '>', 0);
+        DataScopeService::applyParticipantScope($dealQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $dealStats = $dealQuery
             ->selectRaw('biz_order_item.card_item_id, COUNT(DISTINCT biz_sales_order.customer_id) as deal_customer_count, COALESCE(SUM(biz_order_item.deal_amount), 0) as deal_amount, COALESCE(SUM(biz_order_item.paid_amount), 0) as paid_amount, COALESCE(SUM(biz_order_item.owed_amount), 0) as owed_amount')
             ->groupBy('biz_order_item.card_item_id')
             ->get()
             ->keyBy('card_item_id');
 
         // 支付方式统计 - 按卡项分组
-        $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $paymentQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
             ->whereNotNull('biz_order_item.card_item_id')
-            ->where('biz_order_item.card_item_id', '>', 0)
+            ->where('biz_order_item.card_item_id', '>', 0);
+        DataScopeService::applyParticipantScope($paymentQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $paymentStats = $paymentQuery
             ->selectRaw('biz_order_item.card_item_id, p.method as payment_method, COALESCE(SUM(p.amount), 0) as amount')
             ->groupBy('biz_order_item.card_item_id', 'p.method')
             ->get();
 
         // 赠送次数统计 - 按卡项分组
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
             ->whereNotNull('biz_order_item.card_item_id')
-            ->where('biz_order_item.card_item_id', '>', 0)
+            ->where('biz_order_item.card_item_id', '>', 0);
+        DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+        $giftCountStats = $giftQuery
             ->selectRaw('biz_order_item.card_item_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
             ->groupBy('biz_order_item.card_item_id')
             ->get()
@@ -614,5 +695,33 @@ class PerformanceStatsService
         });
 
         return $result;
+    }
+
+    // 解析逗号分隔IDs字段为去重整型数组
+    private static function parseIds($idsStr)
+    {
+        return array_values(array_unique(array_filter(array_map('intval', explode(',', (string)$idsStr)))));
+    }
+
+    // 金额类归属人：销售人（均为空回退 创建人/操作人）
+    private static function salesIds($row, $fallbackField)
+    {
+        $ids = self::parseIds($row->salesperson_ids ?? '');
+        if (empty($ids)) {
+            $fallback = (int)($row->$fallbackField ?? 0);
+            return $fallback > 0 ? [$fallback] : [];
+        }
+        return $ids;
+    }
+
+    // 计数类参与人：销售人+管理人（去重），均为空回退 创建人/操作人
+    private static function participantIds($row, $fallbackField)
+    {
+        $ids = array_unique(array_merge(self::parseIds($row->salesperson_ids ?? ''), self::parseIds($row->manager_ids ?? '')));
+        if (empty($ids)) {
+            $fallback = (int)($row->$fallbackField ?? 0);
+            return $fallback > 0 ? [$fallback] : [];
+        }
+        return array_values($ids);
     }
 }

@@ -62,7 +62,7 @@
         <view class="form-field half">
           <view class="field-label">出货价(整)</view>
           <view class="field-input-box">
-            <input class="field-input" type="digit" v-model="form.sellingPrice" placeholder="请输入出货价" placeholder-class="field-placeholder" @input="calcSplitPrice" />
+            <input class="field-input" type="digit" v-model="form.salePrice" placeholder="请输入出货价" placeholder-class="field-placeholder" @input="calcSplitPrice" />
           </view>
         </view>
       </view>
@@ -70,12 +70,12 @@
       <view class="form-field">
         <view class="field-label">出货价(拆)</view>
         <view class="field-input-box">
-          <input class="field-input" type="digit" :value="form.splitPrice" placeholder="自动计算" placeholder-class="field-placeholder" disabled :disabledColor="'transparent'" />
+          <input class="field-input" type="digit" :value="form.salePriceSpec" placeholder="自动计算" placeholder-class="field-placeholder" disabled :disabledColor="'transparent'" />
         </view>
       </view>
 
       <view class="form-field">
-        <view class="field-label">预警数量</view>
+        <view class="field-label">预警数量(最小单位)</view>
         <view class="field-input-box">
           <input class="field-input" type="digit" v-model="form.warnQty" placeholder="请输入预警数量" placeholder-class="field-placeholder" />
         </view>
@@ -162,8 +162,8 @@ const form = reactive({
   spec: '',
   packQty: '',
   purchasePrice: '',
-  sellingPrice: '',
-  splitPrice: '',
+  salePrice: '',
+  salePriceSpec: '',
   warnQty: '',
   status: '0',
   remark: ''
@@ -217,17 +217,17 @@ function onProductNameInput() {
 }
 
 function onPurchasePriceInput() {
-  form.sellingPrice = form.purchasePrice
+  form.salePrice = form.purchasePrice
   calcSplitPrice()
 }
 
 function calcSplitPrice() {
-  const price = parseFloat(form.sellingPrice)
+  const price = parseFloat(form.salePrice)
   const qty = parseFloat(form.packQty)
   if (!isNaN(price) && !isNaN(qty) && qty > 0) {
-    form.splitPrice = (price / qty).toFixed(2)
+    form.salePriceSpec = (price / qty).toFixed(2)
   } else {
-    form.splitPrice = ''
+    form.salePriceSpec = ''
   }
 }
 
@@ -248,8 +248,8 @@ async function loadDetail() {
       spec: data.spec || '',
       packQty: data.packQty ?? '',
       purchasePrice: data.purchasePrice ?? '',
-      sellingPrice: data.sellingPrice ?? '',
-      splitPrice: data.splitPrice ?? '',
+      salePrice: data.salePrice ?? '',
+      salePriceSpec: data.salePriceSpec ?? '',
       warnQty: data.warnQty ?? '',
       status: data.status || '0',
       remark: data.remark || ''
@@ -298,8 +298,8 @@ async function submitForm() {
       spec: form.spec.trim() || null,
       packQty: form.packQty ? Number(form.packQty) : null,
       purchasePrice: form.purchasePrice ? Number(form.purchasePrice) : null,
-      sellingPrice: form.sellingPrice ? Number(form.sellingPrice) : null,
-      splitPrice: form.splitPrice ? Number(form.splitPrice) : null,
+      salePrice: form.salePrice ? Number(form.salePrice) : null,
+      salePriceSpec: form.salePriceSpec ? Number(form.salePriceSpec) : null,
       warnQty: form.warnQty ? Number(form.warnQty) : null,
       status: form.status,
       remark: form.remark.trim() || null

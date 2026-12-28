@@ -97,6 +97,13 @@ class BizWmsReportService
                   ->orWhereNull('biz_stock_out.warehouse_id');
             });
         }
+        // 归属维度筛选：部门精确匹配、销售人按多值列 FIND_IN_SET 匹配
+        if (!empty($params['dept_id'])) {
+            $query->where('biz_stock_out.dept_id', $params['dept_id']);
+        }
+        if (!empty($params['salesperson_id'])) {
+            $query->whereRaw('FIND_IN_SET(?, biz_stock_out.salesperson_ids)', [$params['salesperson_id']]);
+        }
         // 进销存数据属于公共数据，不受数据权限约束
         // if (!empty($params['login_user']) && !$params['login_user']->isAdmin()) {
         //     $visibleUserIds = DataScopeService::getVisibleUserIds($params['login_user']);
@@ -124,6 +131,9 @@ class BizWmsReportService
                 'biz_product.unit, ' .
                 'biz_product.spec, ' .
                 'biz_product.pack_qty, ' .
+                // 归属维度：货品维度聚合不变，部门/销售人按出库单归属去重合并带出
+                'GROUP_CONCAT(DISTINCT biz_stock_out.dept_name) as dept_name, ' .
+                'GROUP_CONCAT(DISTINCT biz_stock_out.salesperson_names) as salesperson_names, ' .
                 'SUM(biz_stock_out_item.quantity) as total_quantity, ' .
                 'SUM(biz_stock_out_item.amount) as total_amount'
             )

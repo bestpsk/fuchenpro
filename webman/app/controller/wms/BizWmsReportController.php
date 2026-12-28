@@ -78,10 +78,10 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'productName' => ['name' => '品名', 'sort' => 1],
+            'product_name' => ['name' => '品名', 'sort' => 1],
             'category' => ['name' => '类别', 'dictType' => 'biz_product_category', 'sort' => 2],
-            'totalQuantity' => ['name' => '入库数量', 'cellType' => 'numeric', 'sort' => 3],
-            'totalAmount' => ['name' => '入库金额', 'cellType' => 'numeric', 'sort' => 4],
+            'total_quantity' => ['name' => '入库数量', 'cellType' => 'numeric', 'sort' => 3],
+            'total_amount' => ['name' => '入库金额', 'cellType' => 'numeric', 'sort' => 4],
         ];
         $excelUtil = new ExcelUtil();
         $excelUtil->setFields($fields);
@@ -101,10 +101,12 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'productName' => ['name' => '品名', 'sort' => 1],
+            'product_name' => ['name' => '品名', 'sort' => 1],
             'category' => ['name' => '类别', 'dictType' => 'biz_product_category', 'sort' => 2],
-            'totalQuantity' => ['name' => '出库数量', 'cellType' => 'numeric', 'sort' => 3],
-            'totalAmount' => ['name' => '出库金额', 'cellType' => 'numeric', 'sort' => 4],
+            'dept_name' => ['name' => '所属部门', 'sort' => 3],
+            'salesperson_names' => ['name' => '销售人', 'sort' => 4],
+            'total_quantity' => ['name' => '出库数量', 'cellType' => 'numeric', 'sort' => 5],
+            'total_amount' => ['name' => '出库金额', 'cellType' => 'numeric', 'sort' => 6],
         ];
         $excelUtil = new ExcelUtil();
         $excelUtil->setFields($fields);
@@ -124,13 +126,13 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'productCode' => ['name' => '货品编码', 'sort' => 1],
-            'productName' => ['name' => '品名', 'sort' => 2],
+            'product_code' => ['name' => '货品编码', 'sort' => 1],
+            'product_name' => ['name' => '品名', 'sort' => 2],
             'category' => ['name' => '类别', 'dictType' => 'biz_product_category', 'sort' => 3],
-            'beginQuantity' => ['name' => '期初库存', 'cellType' => 'numeric', 'sort' => 4],
-            'periodInQuantity' => ['name' => '期间入库', 'cellType' => 'numeric', 'sort' => 5],
-            'periodOutQuantity' => ['name' => '期间出库', 'cellType' => 'numeric', 'sort' => 6],
-            'endQuantity' => ['name' => '期末库存', 'cellType' => 'numeric', 'sort' => 7],
+            'begin_quantity' => ['name' => '期初库存', 'cellType' => 'numeric', 'sort' => 4],
+            'period_in_quantity' => ['name' => '期间入库', 'cellType' => 'numeric', 'sort' => 5],
+            'period_out_quantity' => ['name' => '期间出库', 'cellType' => 'numeric', 'sort' => 6],
+            'end_quantity' => ['name' => '期末库存', 'cellType' => 'numeric', 'sort' => 7],
         ];
         $excelUtil = new ExcelUtil();
         $excelUtil->setFields($fields);
@@ -150,10 +152,10 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'productName' => ['name' => '货品', 'sort' => 1],
-            'docNo' => ['name' => '单号', 'sort' => 2],
-            'flowDate' => ['name' => '日期', 'sort' => 3],
-            'flowType' => ['name' => '类型', 'sort' => 4],
+            'product_name' => ['name' => '货品', 'sort' => 1],
+            'doc_no' => ['name' => '单号', 'sort' => 2],
+            'flow_date' => ['name' => '日期', 'sort' => 3],
+            'flow_type' => ['name' => '类型', 'sort' => 4],
             'quantity' => ['name' => '数量', 'cellType' => 'numeric', 'sort' => 5],
             'amount' => ['name' => '金额', 'cellType' => 'numeric', 'sort' => 6],
             'balance' => ['name' => '结存', 'cellType' => 'numeric', 'sort' => 7],
@@ -176,14 +178,14 @@ class BizWmsReportController
         $list = is_array($result) ? $result : ($result->toArray() ?? []);
 
         $fields = [
-            'stockInNo' => ['name' => '单据编号', 'sort' => 1],
-            'productName' => ['name' => '货品名称', 'sort' => 2],
+            'stock_in_no' => ['name' => '单据编号', 'sort' => 1],
+            'product_name' => ['name' => '货品名称', 'sort' => 2],
             'category' => ['name' => '类别', 'dictType' => 'biz_product_category', 'sort' => 3],
-            'remainingQuantity' => ['name' => '批次数量', 'cellType' => 'numeric', 'sort' => 4],
-            'productionDate' => ['name' => '生产日期', 'dateFormat' => 'Y-m-d', 'sort' => 5],
-            'expiryDate' => ['name' => '到期日期', 'dateFormat' => 'Y-m-d', 'sort' => 6],
-            'remainingDays' => ['name' => '剩余天数', 'cellType' => 'numeric', 'sort' => 7],
-            'expiryStatusText' => ['name' => '到期状态', 'sort' => 8],
+            'remaining_quantity' => ['name' => '批次数量', 'cellType' => 'numeric', 'sort' => 4],
+            'production_date' => ['name' => '生产日期', 'dateFormat' => 'Y-m-d', 'sort' => 5],
+            'expiry_date' => ['name' => '到期日期', 'dateFormat' => 'Y-m-d', 'sort' => 6],
+            'remaining_days' => ['name' => '剩余天数', 'cellType' => 'numeric', 'sort' => 7],
+            'expiry_status_text' => ['name' => '到期状态', 'sort' => 8],
         ];
         $excelUtil = new ExcelUtil();
         $excelUtil->setFields($fields);

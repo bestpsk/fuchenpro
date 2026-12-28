@@ -385,12 +385,10 @@ function selectProduct(p) {
   item.supplierId = p.supplierId || p.supplier_id || null
   item.supplierName = p.supplierName || p.supplier_name || null
   item.packQty = p.packQty || 1
-  item.salePrice = p.sellingPrice || 0
-  item._mainPrice = p.sellingPrice || 0
-  item.unitType = '1'
-  item._prevUnitType = '1'
-  item._prevQuantity = undefined
-  item._prevPrice = undefined
+  if (item.unitType !== '2') item.unitType = '1'
+  item.salePrice = item.unitType === '2' ? (p.salePriceSpec || 0) : (p.salePrice || 0)
+  item._mainPrice = p.salePrice || 0
+  item._prevUnitType = item.unitType
   calcItemAmount(index)
   showProductPicker.value = false
 }
@@ -409,9 +407,7 @@ function addItem() {
     salePrice: 0,
     amount: 0,
     _mainPrice: 0,
-    _prevUnitType: '1',
-    _prevQuantity: undefined,
-    _prevPrice: undefined
+    _prevUnitType: '1'
   })
 }
 
@@ -432,7 +428,7 @@ function changeUnitType(index, type) {
 
 function onUnitTypeChange(index) {
   const item = form.items[index]
-  const packQty = item.packQty || 1
+  const packQty = item.packQty > 0 ? item.packQty : 1
   const newType = item.unitType
   const oldType = item._prevUnitType
 
@@ -444,23 +440,13 @@ function onUnitTypeChange(index) {
   const currentQty = Number(item.quantity) || 0
   const currentPrice = Number(item.salePrice) || 0
 
-  if (item._prevQuantity !== undefined && item._prevPrice !== undefined) {
-    const tempQty = currentQty
-    const tempPrice = currentPrice
-    item.quantity = item._prevQuantity
-    item.salePrice = item._prevPrice
-    item._prevQuantity = tempQty
-    item._prevPrice = tempPrice
+  // 等值随动：整→拆 数量×packQty、单价÷packQty；拆→整 反之（_mainPrice 始终为主单位价，不随切换改变）
+  if (newType === '1') {
+    item.quantity = Math.round(currentQty / packQty * 10000) / 10000
+    item.salePrice = Math.round(currentPrice * packQty * 100) / 100
   } else {
-    if (newType === '1') {
-      item.quantity = packQty > 0 ? Math.round(currentQty / packQty * 10000) / 10000 : 0
-      item.salePrice = Math.round(currentPrice * packQty * 100) / 100
-    } else {
-      item.quantity = Math.round(currentQty * packQty * 10000) / 10000
-      item.salePrice = packQty > 0 ? Math.round(currentPrice / packQty * 100) / 100 : 0
-    }
-    item._prevQuantity = currentQty
-    item._prevPrice = currentPrice
+    item.quantity = Math.round(currentQty * packQty * 10000) / 10000
+    item.salePrice = Math.round(currentPrice / packQty * 100) / 100
   }
 
   item._prevUnitType = newType
@@ -583,10 +569,8 @@ async function loadDetail() {
         quantity: displayQuantity,
         salePrice: displayPrice,
         amount: item.amount || 0,
-        _mainPrice: unitType === '1' ? salePrice : (packQty > 0 ? Math.round(salePrice * packQty * 100) / 100 : salePrice),
-        _prevUnitType: unitType,
-        _prevQuantity: undefined,
-        _prevPrice: undefined
+        _mainPrice: packQty > 0 ? Math.round(salePrice * packQty * 100) / 100 : salePrice,
+        _prevUnitType: unitType
       }
     })
   } catch (e) {

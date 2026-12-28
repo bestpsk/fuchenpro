@@ -23,6 +23,7 @@ class BizRepaymentRecord extends Model
         'enterprise_id', 'enterprise_name',
         'store_id', 'store_name',
         'create_by', 'creator_user_id', 'creator_user_name',
+        'dept_id', 'dept_name', 'salesperson_ids', 'salesperson_names', 'manager_ids', 'manager_names',
         'create_time', 'update_by', 'update_time',
         'audit_by', 'audit_time'
     ];

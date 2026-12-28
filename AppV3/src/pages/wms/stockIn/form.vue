@@ -259,11 +259,9 @@ function selectProduct(p) {
   item.unit = p.unit || ''
   item.packQty = p.packQty || 1
   item.price = p.purchasePrice ?? 0
-    item._mainPrice = p.purchasePrice || 0
+  item._mainPrice = p.purchasePrice || 0
   item.unitType = '1'
   item._prevUnitType = '1'
-  item._prevQuantity = undefined
-  item._prevPrice = undefined
   calcItemAmount(index)
   showProductPicker.value = false
 }
@@ -283,8 +281,6 @@ function addItem() {
     amount: 0,
     _mainPrice: 0,
     _prevUnitType: '1',
-    _prevQuantity: undefined,
-    _prevPrice: undefined,
     productionDate: '',
     expiryDate: ''
   })
@@ -307,7 +303,7 @@ function changeUnitType(index, type) {
 
 function onUnitTypeChange(index) {
   const item = form.items[index]
-  const packQty = item.packQty || 1
+  const packQty = item.packQty > 0 ? item.packQty : 1
   const newType = item.unitType
   const oldType = item._prevUnitType
 
@@ -319,31 +315,15 @@ function onUnitTypeChange(index) {
   const currentQty = Number(item.quantity) || 0
   const currentPrice = Number(item.price) || 0
 
-  // If switching back to a type where we have backup, restore exact values
-  if (item._prevQuantity !== undefined && item._prevPrice !== undefined) {
-    // Save current values temporarily
-    const tempQty = currentQty
-    const tempPrice = currentPrice
-    // Restore from backup
-    item.quantity = item._prevQuantity
-    item.price = item._prevPrice
-    // Update backup with the values we're leaving
-    item._prevQuantity = tempQty
-    item._prevPrice = tempPrice
+  // 等值随动：整→拆 数量×packQty、单价÷packQty；拆→整 反之（_mainPrice 始终为主单位价，不随切换改变）
+  if (newType === '1') {
+    // Sub → Main: quantity / packQty, price * packQty
+    item.quantity = Math.round(currentQty / packQty * 10000) / 10000
+    item.price = Math.round(currentPrice * packQty * 100) / 100
   } else {
-    // No backup, need to convert
-    if (newType === '1') {
-      // Sub → Main: quantity / packQty, price * packQty
-      item.quantity = packQty > 0 ? Math.round(currentQty / packQty * 10000) / 10000 : 0
-      item.price = Math.round(currentPrice * packQty * 100) / 100
-    } else {
-      // Main → Sub: quantity * packQty, price / packQty
-      item.quantity = Math.round(currentQty * packQty * 10000) / 10000
-      item.price = packQty > 0 ? Math.round(currentPrice / packQty * 100) / 100 : 0
-    }
-    // Save backup
-    item._prevQuantity = currentQty
-    item._prevPrice = currentPrice
+    // Main → Sub: quantity * packQty, price / packQty
+    item.quantity = Math.round(currentQty * packQty * 10000) / 10000
+    item.price = Math.round(currentPrice / packQty * 100) / 100
   }
 
   item._prevUnitType = newType
@@ -411,10 +391,8 @@ async function loadDetail() {
         quantity: displayQuantity,
         price: displayPrice,
         amount: item.amount || 0,
-        _mainPrice: unitType === '1' ? purchasePrice : (packQty > 0 ? Math.round(purchasePrice * packQty * 100) / 100 : purchasePrice),
+        _mainPrice: packQty > 0 ? Math.round(purchasePrice * packQty * 100) / 100 : purchasePrice,
         _prevUnitType: unitType,
-        _prevQuantity: undefined,
-        _prevPrice: undefined,
         productionDate: item.productionDate || '',
         expiryDate: item.expiryDate || ''
       }

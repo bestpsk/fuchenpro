@@ -47,62 +47,89 @@
       <el-col :span="1.5">
         <el-button type="warning" plain icon="Download" @click="handleExport" v-hasPermi="['business:order:export']">导出</el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList"></right-toolbar>
+      <right-toolbar v-model:showSearch="showSearch" :columns="columns" storageKey="business-order-columns" @queryTable="getList"></right-toolbar>
     </el-row>
 
     <el-table v-loading="loading" :data="orderList">
-      <el-table-column label="订单编号" align="center" prop="orderNo" min-width="150" />
-      <el-table-column label="类别" align="center" min-width="80">
+      <el-table-column label="订单编号" align="center" prop="orderNo" min-width="150" v-if="columns[0].visible" />
+      <el-table-column label="类别" align="center" min-width="80" v-if="columns[1].visible">
         <template #default="scope">
           <el-tag :type="getSourceTypeTagType(scope.row.sourceType)" size="small">{{ getSourceTypeLabel(scope.row.sourceType) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="客户姓名" align="center" prop="customerName" min-width="100" />
-      <el-table-column label="企业名称" align="center" prop="enterpriseName" :show-overflow-tooltip="true" min-width="120" />
-      <el-table-column label="门店名称" align="center" prop="storeName" min-width="100" :show-overflow-tooltip="true" />
-      <el-table-column label="门店成交人" align="center" prop="storeDealer" min-width="100" />
-      <el-table-column label="套餐名称" align="center" prop="packageName" min-width="120" :show-overflow-tooltip="true" />
-      <el-table-column label="成交金额" align="right" prop="dealAmount" min-width="100">
+      <el-table-column label="关联方案" align="center" min-width="140" show-overflow-tooltip v-if="columns[21].visible">
+        <template #default="scope">
+          <span v-if="scope.row.planNo" style="color: #409eff">{{ scope.row.planNo }}{{ scope.row.planName ? ' ' + scope.row.planName : '' }}</span>
+          <span v-else style="color: #909399">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="企业名称" align="center" prop="enterpriseName" :show-overflow-tooltip="true" min-width="120" v-if="columns[2].visible" />
+      <el-table-column label="门店名称" align="center" prop="storeName" min-width="100" :show-overflow-tooltip="true" v-if="columns[3].visible" />
+      <el-table-column label="客户姓名" align="center" prop="customerName" min-width="100" v-if="columns[4].visible" />
+      <el-table-column label="门店成交人" align="center" prop="storeDealer" min-width="100" v-if="columns[5].visible" />
+      <el-table-column label="套餐名称" align="center" prop="packageName" min-width="120" :show-overflow-tooltip="true" v-if="columns[6].visible" />
+      <el-table-column label="成交金额" align="right" prop="dealAmount" min-width="100" v-if="columns[7].visible">
         <template #default="scope">
           <span v-if="Number(scope.row.dealAmount || 0) > 0" style="color: #409eff; font-weight: 500">{{ Number(scope.row.dealAmount).toFixed(2) }}</span>
           <span v-else style="color: #909399">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="实付金额" align="right" prop="paidAmount" min-width="100">
+      <el-table-column label="实付金额" align="right" prop="paidAmount" min-width="100" v-if="columns[8].visible">
         <template #default="scope">
           <span v-if="Number(scope.row.paidAmount || 0) > 0" style="color: #67c23a; font-weight: 500">{{ Number(scope.row.paidAmount).toFixed(2) }}</span>
           <span v-else style="color: #909399">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="欠款金额" align="right" prop="owedAmount" min-width="100">
+      <el-table-column label="现金" align="right" min-width="90" v-if="columns[9].visible">
+        <template #default="scope">
+          <span v-if="getOrderMethodAmount(scope.row, 'cash') > 0">{{ getOrderMethodAmount(scope.row, 'cash').toFixed(2) }}</span>
+          <span v-else style="color: #909399">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="耗卡" align="right" min-width="170" v-if="columns[10].visible">
+        <template #default="scope">
+          <span v-if="getOrderCardSlots(scope.row).length > 0" style="color: #67c23a">{{ getOrderCardSlots(scope.row).join(' / ') }}</span>
+          <span v-else style="color: #909399">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="赠送" align="right" min-width="90" v-if="columns[11].visible">
+        <template #default="scope">
+          <span v-if="getOrderMethodAmount(scope.row, 'gift') > 0" style="color: #e6a23c">{{ getOrderMethodAmount(scope.row, 'gift').toFixed(2) }}</span>
+          <span v-else style="color: #909399">-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="欠款金额" align="right" prop="owedAmount" min-width="100" v-if="columns[12].visible">
         <template #default="scope">
           <span v-if="Number(scope.row.owedAmount || 0) > 0" style="color: #f56c6c; font-weight: 500">{{ Number(scope.row.owedAmount).toFixed(2) }}</span>
           <span v-else style="color: #909399">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="订单状态" align="center" min-width="110">
+      <el-table-column label="订单状态" align="center" min-width="110" v-if="columns[13].visible">
         <template #default="scope">
           <el-tag v-if="scope.row.refundStatus === '1'" type="warning" size="small">退单申请中</el-tag>
           <el-tag v-else-if="scope.row.refundStatus === '2'" type="warning" size="small">退单审核中</el-tag>
           <el-tag v-else-if="scope.row.orderStatus === '5'" type="info" size="small">已退款 ¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</el-tag>
-          <el-tag v-else :type="getOrderStatusTagType(scope.row.orderStatus)" size="small">{{ getOrderStatusName(scope.row.orderStatus) }}</el-tag>
+          <el-tag v-else :type="getOrderStatusTagType(scope.row.orderStatus)" size="small">{{ scope.row.sourceType === '1' && scope.row.orderStatus === '0' ? '待审核' : getOrderStatusName(scope.row.orderStatus) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="企业审核" align="center" min-width="100">
+      <el-table-column label="企业审核" align="center" min-width="100" v-if="columns[14].visible">
         <template #default="scope">
           <el-switch v-model="scope.row.enterpriseAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.financeAuditStatus === '1' || isRefundLocked(scope.row) || getAuditLoading(scope.row, 'e') || getAuditLoading(scope.row, 'f')" :loading="getAuditLoading(scope.row, 'e')" @change="handleEnterpriseAudit(scope.row)" v-hasPermi="['business:order:enterpriseAudit']" />
         </template>
       </el-table-column>
-      <el-table-column label="财务审核" align="center" min-width="100">
+      <el-table-column label="财务审核" align="center" min-width="100" v-if="columns[15].visible">
         <template #default="scope">
           <el-switch v-model="scope.row.financeAuditStatus" active-value="1" inactive-value="0" :disabled="scope.row.enterpriseAuditStatus !== '1' || isRefundLocked(scope.row) || getAuditLoading(scope.row, 'e') || getAuditLoading(scope.row, 'f')" :loading="getAuditLoading(scope.row, 'f')" @change="handleFinanceAudit(scope.row)" v-hasPermi="['business:order:financeAudit']" />
         </template>
       </el-table-column>
-      <el-table-column label="开单员工" align="center" prop="creatorUserName" min-width="90" />
-      <el-table-column label="创建时间" align="center" prop="createTime" min-width="160">
+      <el-table-column label="所属部门" align="center" prop="deptName" min-width="100" show-overflow-tooltip v-if="columns[16].visible" />
+      <el-table-column label="销售人" align="center" prop="salespersonNames" min-width="100" show-overflow-tooltip v-if="columns[17].visible" />
+      <el-table-column label="管理人" align="center" prop="managerNames" min-width="100" show-overflow-tooltip v-if="columns[18].visible" />
+      <el-table-column label="开单员工" align="center" prop="creatorUserName" min-width="90" v-if="columns[19].visible" />
+      <el-table-column label="创建时间" align="center" prop="createTime" min-width="160" v-if="columns[20].visible">
         <template #default="scope"><span>{{ parseTime(scope.row.createTime) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="200" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="200" fixed="right" class-name="small-padding fixed-width">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['business:order:query']">详情</el-button>
           <el-button link type="primary" icon="Edit" @click="handleEdit(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0' && scope.row.orderStatus !== '4' && scope.row.prepStatus !== '1' && !isRefundLocked(scope.row)" v-hasPermi="['business:sales:edit']">编辑</el-button>
@@ -127,7 +154,11 @@
         <el-descriptions-item label="企业名称">{{ viewForm.enterpriseName }}</el-descriptions-item>
         <el-descriptions-item label="门店名称">{{ viewForm.storeName }}</el-descriptions-item>
         <el-descriptions-item label="门店成交人">{{ viewForm.storeDealer || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="所属部门">{{ viewForm.deptName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="销售人">{{ viewForm.salespersonNames || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="管理人">{{ viewForm.managerNames || '-' }}</el-descriptions-item>
         <el-descriptions-item label="套餐名称" :span="2">{{ viewForm.packageName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="关联方案" :span="2" v-if="viewForm.planNo || viewForm.planName">{{ viewForm.planNo || '' }} {{ viewForm.planName || '' }}</el-descriptions-item>
         <el-descriptions-item label="成交金额">{{ Number(viewForm.dealAmount || 0) > 0 ? Number(viewForm.dealAmount).toFixed(2) + ' 元' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="实付金额">{{ Number(viewForm.paidAmount || 0) > 0 ? Number(viewForm.paidAmount).toFixed(2) + ' 元' : '-' }}</el-descriptions-item>
         <el-descriptions-item label="欠款金额">{{ Number(viewForm.owedAmount || 0) > 0 ? Number(viewForm.owedAmount).toFixed(2) + ' 元' : '-' }}</el-descriptions-item>
@@ -151,7 +182,13 @@
       <div style="margin-top: 16px" v-if="viewForm.items && viewForm.items.length > 0">
         <h4 style="margin-bottom: 12px">订单明细</h4>
         <el-table :data="viewForm.items" border size="small">
-          <el-table-column label="品项名称" prop="productName" />
+          <el-table-column label="品项名称" min-width="150">
+            <template #default="scope">
+              <span>{{ scope.row.productName }}</span>
+              <el-tag v-if="scope.row.serviceType === '2'" type="warning" size="small" style="margin-left: 4px">驻店操作</el-tag>
+              <el-tag v-else-if="scope.row.cardItemId" type="success" size="small" style="margin-left: 4px">门店操作</el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="次数" prop="quantity" min-width="70" align="center" />
           <el-table-column label="成交金额" prop="dealAmount" min-width="100" align="right">
             <template #default="scope">{{ Number(scope.row.dealAmount || 0).toFixed(2) }}</template>
@@ -160,7 +197,7 @@
             <template #default="scope">
               <div v-if="scope.row.paymentDetails">
                 <div v-for="(d, idx) in parsePaymentDetails(scope.row.paymentDetails)" :key="idx" style="font-size: 12px">
-                  {{ getPaymentMethodName(d.method) }}: ¥{{ Number(d.amount).toFixed(2) }}
+                  {{ getPaymentDetailLabel(d) }}: ¥{{ Number(d.amount).toFixed(2) }}
                 </div>
               </div>
               <div v-else>
@@ -210,7 +247,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog :title="editDialogTitle" v-model="editOpen" width="1300px" append-to-body>
+    <el-dialog :title="editDialogTitle" v-model="editOpen" width="1500px" append-to-body>
       <!-- 开单订单编辑（品项表格；操作/还款订单不可修改，取消后重新开单） -->
       <div>
       <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px">
@@ -218,6 +255,18 @@
         <el-input v-model="editForm.packageName" placeholder="请输入套餐名称" clearable style="width: 220px" />
         <span class="stat-label">开单时间</span>
         <el-date-picker v-model="editForm.orderTime" type="datetime" placeholder="选择开单时间" value-format="YYYY-MM-DD HH:mm:ss" style="width: 200px" :disabled="!editAllowTimeModify" />
+        <span class="stat-label">所属部门</span>
+        <el-select v-model="editDeptId" filterable clearable placeholder="搜索选择部门" style="width: 160px" @change="handleEditDeptChange">
+          <el-option v-for="d in editDeptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+        </el-select>
+        <span class="stat-label">销售人</span>
+        <el-select v-model="editSalespersonIds" multiple filterable placeholder="搜索选择销售人" clearable style="width: 180px">
+          <el-option v-for="u in editUserOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+        </el-select>
+        <span class="stat-label">管理人</span>
+        <el-select v-model="editManagerIds" multiple filterable placeholder="搜索选择管理人" clearable style="width: 180px">
+          <el-option v-for="u in editUserOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+        </el-select>
         <span class="stat-label">门店成交人</span>
         <el-input v-model="editForm.storeDealer" placeholder="请输入门店成交人" clearable style="width: 160px" />
         <el-button type="primary" plain icon="Plus" @click="addEditItemRow" style="margin-left: auto">添加品项</el-button>
@@ -252,7 +301,7 @@
           <template #default="scope">
             <div class="payment-details-cell">
               <div v-for="(detail, dIdx) in scope.row.paymentDetails" :key="dIdx" class="payment-detail-row">
-                <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; min-width: 40px; text-align: center">{{ getPaymentMethodName(detail.method) }}</el-tag>
+                <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; width: 54px; text-align: center">{{ getPaymentDetailLabel(detail) }}</el-tag>
                 <el-input-number v-model="detail.amount" :min="0" :precision="2" :controls="false" placeholder="金额" style="width: 130px" @change="onPaymentDetailChange(scope.$index)" />
                 <el-button link type="danger" icon="Delete" @click="scope.row.paymentDetails.splice(dIdx, 1); onPaymentDetailChange(scope.$index)" v-if="scope.row.paymentDetails.length > 1" />
                 <el-dropdown v-if="dIdx === scope.row.paymentDetails.length - 1 && getAvailableMethods(scope.row).length > 0" trigger="click" @command="(m) => addPaymentMethod(scope.$index, m)">
@@ -285,7 +334,9 @@
       </el-table>
       <div style="margin-top: 12px; background: var(--el-fill-color-lighter); padding: 12px; border-radius: 4px">
         <div style="margin-bottom: 6px; font-size:13px">顾客反馈</div>
-        <el-input v-model="editForm.customerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈..." size="small" />
+        <el-input v-model="editForm.customerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈（选填）" size="small" />
+        <div style="margin: 10px 0 6px; font-size:13px">备注</div>
+        <el-input v-model="editForm.remark" type="textarea" :rows="2" placeholder="请输入备注（选填）" size="small" />
       </div>
       </div>
       <template #footer>
@@ -383,6 +434,7 @@ import { searchEnterprise } from "@/api/business/enterprise"
 import { searchStore } from "@/api/business/store"
 import { searchCardItem } from "@/api/business/cardItem"
 import { getConfigKey } from '@/api/system/config'
+import { listUser, deptTreeSelect } from '@/api/system/user'
 
 const { proxy } = getCurrentInstance()
 const { biz_payment_method } = useDict("biz_payment_method")
@@ -432,10 +484,67 @@ function getPaymentMethodName(method) {
 function parsePaymentDetails(details) {
   if (!details) return []
   try {
-    return typeof details === 'string' ? JSON.parse(details) : details
+    const arr = typeof details === 'string' ? JSON.parse(details) : details
+    return Array.isArray(arr) ? normalizeDetailSlots(arr.map(d => ({ ...d }))) : []
   } catch {
     return []
   }
+}
+
+// 耗卡固定槽位归一化：无槽位旧数据按出现顺序补1-3，保证列表展示与导出列对位一致
+function normalizeDetailSlots(details) {
+  const used = new Set(details.filter(d => d.method === 'card' && d.slot).map(d => Number(d.slot)))
+  details.forEach(d => {
+    if (d.method === 'card' && !d.slot) {
+      let slot = 1
+      while (used.has(slot)) slot++
+      d.slot = slot
+      used.add(slot)
+    }
+  })
+  return details
+}
+
+// 付款明细行标签：耗卡按固定槽位显示耗卡1/耗卡2/耗卡3，与导出列一一对应
+function getPaymentDetailLabel(detail) {
+  if (detail.method === 'card') return '耗卡' + (detail.slot || '')
+  return getPaymentMethodName(detail.method)
+}
+
+// 订单耗卡槽位明细：跨品项按槽位合计，集中展示耗卡1/耗卡2/耗卡3（空槽位不显示）
+function getOrderCardSlots(row) {
+  const totals = {}
+  const items = row.items || []
+  items.forEach(it => {
+    const details = parsePaymentDetails(it.paymentDetails || it.payment_details)
+    if (details.length > 0) {
+      details.forEach(d => {
+        if (d.method === 'card') totals[d.slot] = (totals[d.slot] || 0) + (Number(d.amount) || 0)
+      })
+    } else if ((it.paymentMethod || it.payment_method) === 'card' && Number(it.paidAmount ?? it.paid_amount) > 0) {
+      // 兼容无付款拆分明细的旧数据：主方式为耗卡时记入槽位1
+      totals[1] = (totals[1] || 0) + (Number(it.paidAmount ?? it.paid_amount) || 0)
+    }
+  })
+  return [1, 2, 3].filter(s => (totals[s] || 0) > 0).map(s => `耗卡${s}: ${(totals[s] || 0).toFixed(2)}`)
+}
+
+// 按付款方式汇总订单下所有品项的金额（现金/耗卡/赠送）
+function getOrderMethodAmount(row, method) {
+  const items = row.items || []
+  let sum = 0
+  items.forEach(it => {
+    const details = parsePaymentDetails(it.paymentDetails)
+    if (details.length > 0) {
+      details.forEach(d => {
+        if (d.method === method) sum += Number(d.amount) || 0
+      })
+    } else if (it.paymentMethod === method && Number(it.paidAmount) > 0) {
+      // 兼容无付款拆分明细的旧数据：按主付款方式归类实付金额
+      sum += Number(it.paidAmount) || 0
+    }
+  })
+  return Math.round(sum * 100) / 100
 }
 
 function getItemPaymentTagType(item) {
@@ -443,6 +552,32 @@ function getItemPaymentTagType(item) {
   const map = { cash: 'warning', card: 'success', gift: '' }
   return map[method] || 'info'
 }
+
+// 列显隐配置（右上角列设置勾选控制，显隐状态由 right-toolbar 持久化记忆；默认隐藏：订单编号/门店成交人/套餐名称/创建时间）
+const columns = ref([
+  { key: 0, label: '订单编号', visible: false },
+  { key: 1, label: '类别', visible: true },
+  { key: 2, label: '企业名称', visible: true },
+  { key: 3, label: '门店名称', visible: true },
+  { key: 4, label: '客户姓名', visible: true },
+  { key: 5, label: '门店成交人', visible: false },
+  { key: 6, label: '套餐名称', visible: false },
+  { key: 7, label: '成交金额', visible: true },
+  { key: 8, label: '实付金额', visible: true },
+  { key: 9, label: '现金', visible: true },
+  { key: 10, label: '耗卡', visible: true },
+  { key: 11, label: '赠送', visible: true },
+  { key: 12, label: '欠款金额', visible: true },
+  { key: 13, label: '订单状态', visible: true },
+  { key: 14, label: '企业审核', visible: true },
+  { key: 15, label: '财务审核', visible: true },
+  { key: 16, label: '所属部门', visible: true },
+  { key: 17, label: '销售人', visible: true },
+  { key: 18, label: '管理人', visible: true },
+  { key: 19, label: '开单员工', visible: true },
+  { key: 20, label: '创建时间', visible: false },
+  { key: 21, label: '关联方案', visible: true }
+])
 
 const orderList = ref([])
 const loading = ref(true)
@@ -546,8 +681,10 @@ function handleFinanceAudit(row) {
   setAuditLoading(row, 'f', true)
   proxy.$modal.confirm(msg).then(() => {
     return financeAudit(row.orderId, action)
-  }).then(() => {
-    proxy.$modal.msgSuccess(action === 'open' ? '财务审核成功' : '已取消财务审核')
+  }).then((res) => {
+    // 操作订单扣减方案余存透支等提示优先展示
+    const hint = res && res.msg && res.msg !== '操作成功' ? res.msg : null
+    proxy.$modal.msgSuccess(hint || (action === 'open' ? '财务审核成功' : '已取消财务审核'))
     getList()
   }).catch(() => {
     // 取消或失败时回滚开关状态
@@ -699,8 +836,13 @@ const editAllowTimeModify = ref(true)
 const editQuantityEditable = ref(true)
 const editDealAmountEditable = ref(true)
 const editForm = ref({
-  orderId: null, sourceType: '0', packageName: '', storeDealer: '', customerFeedback: '', orderTime: ''
+  orderId: null, sourceType: '0', packageName: '', storeDealer: '', customerFeedback: '', orderTime: '', remark: ''
 })
+const editSalespersonIds = ref([])
+const editManagerIds = ref([])
+const editUserOptions = ref([])
+const editDeptId = ref('')
+const editDeptOptions = ref([])
 
 const editDialogTitle = computed(() => '修改开单订单')
 
@@ -810,12 +952,26 @@ function getDetailOwedAmount(item) {
 }
 
 function getAvailableMethods(item) {
-  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
-  return (biz_payment_method.value || []).filter(m => !selectedMethods.includes(m.value))
+  const details = item.paymentDetails || []
+  const cardCount = details.filter(d => d.method === 'card').length
+  // 耗卡最多3个（固定槽位1-3，对应合作门店不同卡种的消耗）；现金、赠送各限一行
+  return (biz_payment_method.value || []).filter(m => {
+    if (m.value === 'card') return cardCount < 3
+    return !details.some(d => d.method === m.value)
+  })
 }
 
 function addPaymentMethod(index, method) {
-  editItems.value[index].paymentDetails.push({ method, amount: 0 })
+  const details = editItems.value[index].paymentDetails
+  const entry = { method, amount: 0 }
+  if (method === 'card') {
+    // 固定槽位：优先占用最小空闲槽位，删除行后槽位释放可再补（导出按槽位对列）
+    const used = details.filter(d => d.method === 'card').map(d => Number(d.slot))
+    let slot = 1
+    while (used.includes(slot)) slot++
+    entry.slot = slot
+  }
+  details.push(entry)
 }
 
 function getPaymentMethodTagType(method) {
@@ -829,13 +985,17 @@ function parseItemPaymentDetails(item) {
     try {
       const arr = typeof raw === 'string' ? JSON.parse(raw) : raw
       if (Array.isArray(arr) && arr.length > 0) {
-        return arr.map(d => ({ method: d.method, amount: parseFloat(d.amount) || 0 }))
+        return normalizeDetailSlots(arr.map(d => {
+          const entry = { method: d.method, amount: parseFloat(d.amount) || 0 }
+          if (d.method === 'card' && d.slot) entry.slot = Number(d.slot)
+          return entry
+        }))
       }
     } catch (e) { /* 解析失败走兜底 */ }
   }
   const method = item.paymentMethod || item.payment_method || 'cash'
   const paid = parseFloat(item.paidAmount ?? item.paid_amount) || 0
-  return [{ method, amount: paid }]
+  return normalizeDetailSlots([{ method, amount: paid }])
 }
 
 function handleEdit(row) {
@@ -852,8 +1012,23 @@ function handleEdit(row) {
       packageName: order.packageName || order.package_name || '',
       storeDealer: order.storeDealer || order.store_dealer || '',
       customerFeedback: order.customerFeedback || order.customer_feedback || '',
-      orderTime: order.createTime || order.create_time || ''
+      orderTime: order.createTime || order.create_time || '',
+      remark: order.remark || ''
     }
+    editSalespersonIds.value = (order.salespersonIds ?? order.salesperson_ids ?? '') ? String(order.salespersonIds ?? order.salesperson_ids).split(',').filter(Boolean).map(Number) : []
+    editManagerIds.value = (order.managerIds ?? order.manager_ids ?? '') ? String(order.managerIds ?? order.manager_ids).split(',').filter(Boolean).map(Number) : []
+    editDeptId.value = order.deptId ?? order.dept_id ?? ''
+    // 订单已有销售人/管理人可能不在员工列表中，按ids/names配对合并进选项保证回显
+    const mergeUserOptions = (ids, namesStr) => {
+      const names = String(namesStr ?? '').split(',')
+      ids.forEach((id, idx) => {
+        if (!editUserOptions.value.some(u => u.userId === id)) {
+          editUserOptions.value.push({ userId: id, nickName: names[idx] || ('员工' + id) })
+        }
+      })
+    }
+    mergeUserOptions(editSalespersonIds.value, order.salespersonNames ?? order.salesperson_names)
+    mergeUserOptions(editManagerIds.value, order.managerNames ?? order.manager_names)
     editItems.value = (order.items || []).map(i => ({
       cardItemId: i.cardItemId ?? i.card_item_id ?? null,
       productName: i.productName || i.product_name || '',
@@ -884,15 +1059,26 @@ function submitEdit() {
     orderId: editForm.value.orderId,
     packageName: editForm.value.packageName,
     storeDealer: editForm.value.storeDealer,
+    deptId: editDeptId.value,
+    deptName: getEditDeptName(editDeptId.value),
+    salespersonIds: editSalespersonIds.value.join(','),
+    salespersonNames: getEditEmployeeNames(editSalespersonIds.value),
+    managerIds: editManagerIds.value.join(','),
+    managerNames: getEditEmployeeNames(editManagerIds.value),
     customerFeedback: editForm.value.customerFeedback,
     orderTime: editForm.value.orderTime || '',
+    remark: editForm.value.remark,
     items: editItems.value.map(i => ({
       cardItemId: i.cardItemId,
       productName: i.productName,
       quantity: i.quantity,
       dealAmount: i.dealAmount,
       unitPrice: i.unitPrice,
-      paymentDetails: i.paymentDetails.map(d => ({ method: d.method, amount: d.amount }))
+      paymentDetails: i.paymentDetails.map(d => {
+        const entry = { method: d.method, amount: d.amount }
+        if (d.method === 'card' && d.slot) entry.slot = Number(d.slot)
+        return entry
+      })
     }))
   }
   editSubmitting.value = true
@@ -905,6 +1091,43 @@ function submitEdit() {
   }).finally(() => {
     editSubmitting.value = false
   })
+}
+
+// 按员工ID列表取姓名，逗号拼接（销售人/管理人）
+function getEditEmployeeNames(userIds) {
+  return (userIds || [])
+    .map(id => {
+      const u = editUserOptions.value.find(x => x.userId === id)
+      return u ? (u.nick_name || u.nickName || u.userName || '') : ''
+    })
+    .filter(Boolean)
+    .join(',')
+}
+
+// 部门树拍平为下拉选项（支持搜索部门）
+function flattenDeptTree(nodes, out = []) {
+  (nodes || []).forEach(n => {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  })
+  return out
+}
+
+function getEditDeptName(deptId) {
+  const d = editDeptOptions.value.find(x => String(x.deptId) === String(deptId))
+  return d ? d.deptName : ''
+}
+
+// 换部门时清掉不属于该部门的销售人/管理人（部门未知的保留）
+function handleEditDeptChange(val) {
+  if (!val) return
+  const filter = (ids) => (ids || []).filter(id => {
+    const u = editUserOptions.value.find(x => x.userId === id)
+    const du = u ? (u.deptId ?? (u.dept ? u.dept.deptId : undefined)) : undefined
+    return du === undefined || du === null || du === '' || String(du) === String(val)
+  })
+  editSalespersonIds.value = filter(editSalespersonIds.value)
+  editManagerIds.value = filter(editManagerIds.value)
 }
 
 // 重新开单：基于已退款终结的订单复制生成新订单（单号-R{n}递增，付款明细置空重新填）
@@ -920,6 +1143,10 @@ function handleReorder(row) {
 
 loadEditConfig()
 loadEnterpriseList()
+// 加载员工列表供销售人/管理人选择
+listUser({ pageSize: 200 }).then(res => { editUserOptions.value = res.rows || [] })
+// 加载部门列表供所属部门选择
+deptTreeSelect().then(res => { editDeptOptions.value = flattenDeptTree(res.data || []) })
 getList()
 </script>
 

@@ -36,9 +36,11 @@ class BizOperationRecordService
         if (!empty($params['product_name'])) $query->where('product_name', 'like', '%' . $params['product_name'] . '%');
         if (!empty($params['operator_user_id'])) $query->where('operator_user_id', $params['operator_user_id']);
         if (!empty($params['satisfaction'])) $query->where('satisfaction', $params['satisfaction']);
+        // 销售人筛选：支持多销售人单据（salesperson_ids 逗号分隔）
+        if (!empty($params['salesperson_id'])) $query->whereRaw('FIND_IN_SET(?, biz_operation_record.salesperson_ids)', [$params['salesperson_id']]);
+        if (!empty($params['dept_id'])) $query->where('biz_operation_record.dept_id', $params['dept_id']);
         if (!empty($params['login_user']) && !$params['login_user']->isAdmin()) {
-            $visibleUserIds = DataScopeService::getVisibleUserIds($params['login_user']);
-            $query->whereIn('operator_user_id', $visibleUserIds);
+            DataScopeService::applyParticipantScope($query, $params['login_user'], 'biz_operation_record.operator_user_id', 'biz_operation_record.salesperson_ids', 'biz_operation_record.manager_ids');
         }
         $pageNum = intval($params['page_num'] ?? 1);
         $pageSize = intval($params['page_size'] ?? 10);
@@ -51,7 +53,8 @@ class BizOperationRecordService
     public function insertRecord($data)
     {
         return Db::transaction(function () use ($data) {
-            $data['create_time'] = date('Y-m-d H:i:s');
+            // create_time 可由外部传入（历史数据导入按表格日期入账），未传入取当前时间
+            $data['create_time'] = $data['create_time'] ?? date('Y-m-d H:i:s');
             if (empty($data['operation_date'])) $data['operation_date'] = date('Y-m-d');
             if (empty($data['operation_type'])) $data['operation_type'] = '0';
 
@@ -118,6 +121,27 @@ class BizOperationRecordService
                         if (empty($data['store_name'])) $data['store_name'] = $customer->store_name ?? '';
                     }
                 }
+            }
+
+            // 关联方案（企业余存归属）：持卡操作未显式传入时按客户所属企业自动带出当前有效方案（前端可改选）
+            if ($data['operation_type'] === '0') {
+                if (empty($data['plan_id'])) {
+                    $activePlan = (new BizPlanService())->findActivePlanForEnterprise($data['enterprise_id'] ?? null);
+                    if ($activePlan) {
+                        $data['plan_id'] = $activePlan->plan_id;
+                    }
+                } else {
+                    $plan = \app\model\BizPlan::find($data['plan_id']);
+                    if (!$plan) {
+                        throw new \Exception('关联方案不存在');
+                    }
+                    if (!empty($data['enterprise_id']) && intval($plan->enterprise_id) !== intval($data['enterprise_id'])) {
+                        throw new \Exception('关联方案与客户所属企业不一致');
+                    }
+                }
+            } else {
+                // 体验操作不关联方案、不扣减方案余存（含预付款口径），防止出货与操作双重消耗
+                $data['plan_id'] = null;
             }
 
             $record = BizOperationRecord::create($data);
@@ -203,21 +227,32 @@ class BizOperationRecordService
         return BizOperationRecord::find($id);
     }
 
-    // 获取操作记录详情，聚合同一批次的所有操作项目，并回填企业名称和门店名称
+    // 获取操作记录详情，聚合同一批次/同档案分组（同客户同天同操作人）的所有操作项目，并回填企业名称和门店名称
+    // ID 兼容两种定位：客户档案 source_id 优先存订单ID（历史无订单记录回退 record_id），先按订单ID查、再按记录ID查
     public function getRecordDetailById($id)
     {
-        $record = BizOperationRecord::find($id);
+        $record = BizOperationRecord::where('order_id', $id)->orderBy('record_id', 'desc')->first()
+            ?: BizOperationRecord::find($id);
         if (!$record) return null;
 
-        if (!empty($record->operation_batch_id)) {
-            $batchRecords = BizOperationRecord::where('operation_batch_id', $record->operation_batch_id)
-                ->orderBy('record_id', 'asc')
-                ->get();
-        } elseif ($record->operation_type === '1') {
-            $batchRecords = collect([$record]);
-        } else {
-            $batchRecords = collect([$record]);
+        // 同档案分组聚合（与 insertArchiveFromOperation 的合并口径一致：同客户+同操作日期+同操作人），
+        // 并兼容同批次记录，保证一次多品项操作的项目/金额与客户档案展示一致
+        $merged = [];
+        $group = BizOperationRecord::where('customer_id', $record->customer_id)
+            ->where('operation_date', $record->operation_date)
+            ->where('operator_user_id', $record->operator_user_id ?? 0)
+            ->get();
+        foreach ($group as $r) {
+            $merged[$r->record_id] = $r;
         }
+        if (!empty($record->operation_batch_id)) {
+            $batch = BizOperationRecord::where('operation_batch_id', $record->operation_batch_id)->get();
+            foreach ($batch as $r) {
+                $merged[$r->record_id] = $r;
+            }
+        }
+        $merged[$record->record_id] = $record;
+        $batchRecords = collect($merged)->sortBy('record_id')->values();
 
         $enterpriseName = $record->enterprise_name;
         $storeName = $record->store_name;
@@ -299,20 +334,27 @@ class BizOperationRecordService
             'deal_amount' => $amount,
             'paid_amount' => 0,
             'owed_amount' => 0,
-            // 操作订单无欠款概念（体验价仅为业绩口径）；默认直接通过企业+财务双审（order_status='2' 财务已审终态）
-            'order_status' => '2',
+            // 操作订单无欠款概念（体验价仅为业绩口径）；走企业+财务双审：默认待审，财务审核通过后扣减关联方案余存
+            'order_status' => '0',
             'source_type' => '1',
+            'plan_id' => $record->plan_id ?? null,
             'package_name' => $record->product_name ?? '',
-            'enterprise_audit_status' => '1',
-            'enterprise_audit_by' => $record->operator_user_name ?? '',
-            'enterprise_audit_time' => date('Y-m-d H:i:s'),
-            'finance_audit_status' => '1',
-            'finance_audit_by' => $record->operator_user_name ?? '',
-            'finance_audit_time' => date('Y-m-d H:i:s'),
+            'enterprise_audit_status' => '0',
+            'enterprise_audit_by' => '',
+            'enterprise_audit_time' => null,
+            'finance_audit_status' => '0',
+            'finance_audit_by' => '',
+            'finance_audit_time' => null,
             'creator_user_id' => $record->operator_user_id ?? null,
             'creator_user_name' => $record->operator_user_name ?? '',
-            'create_by' => $record->operator_user_name ?? '',
-            'create_time' => date('Y-m-d H:i:s'),
+            'dept_id' => $record->dept_id ?? null,
+            'dept_name' => $record->dept_name ?? '',
+            'salesperson_ids' => $record->salesperson_ids ?? null,
+            'salesperson_names' => $record->salesperson_names ?? '',
+            'manager_ids' => $record->manager_ids ?? null,
+            'manager_names' => $record->manager_names ?? '',
+            'create_by' => $data['create_by'] ?? ($record->operator_user_name ?? ''),
+            'create_time' => $data['create_time'] ?? date('Y-m-d H:i:s'),
             'remark' => '[操作订单] ' . ($record->operation_type === '1' ? '体验操作' : '持卡操作')
         ]);
 
@@ -335,7 +377,7 @@ class BizOperationRecordService
                 'paid_amount' => 0,
                 'unit_price' => $quantity > 0 ? round($itemDealAmount / $quantity, 2) : 0,
                 'owed_amount' => 0,
-                'create_time' => date('Y-m-d H:i:s')
+                'create_time' => $data['create_time'] ?? date('Y-m-d H:i:s')
             ]);
         }
 

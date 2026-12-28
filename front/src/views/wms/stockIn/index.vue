@@ -144,7 +144,7 @@
           </el-table-column>
           <el-table-column label="数量" min-width="100" align="center" header-align="center">
             <template #default="scope">
-              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" @change="calcAmount(scope.$index)" style="width: 100%" />
+              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" :precision="scope.row.unitType === '2' ? 0 : 1" @change="calcAmount(scope.$index)" style="width: 100%" />
               <span v-else>{{ scope.row.originalQuantity || scope.row.quantity || 0 }}</span>
             </template>
           </el-table-column>
@@ -507,7 +507,7 @@ function handleUpdate(row) {
         item._mainPrice = Math.round(parseFloat(item.purchasePrice) * item.packQty * 100) / 100
         item.purchasePrice = item._mainPrice
       } else {
-        item._mainPrice = parseFloat(item.purchasePrice) || 0
+        item._mainPrice = Math.round((parseFloat(item.purchasePrice) || 0) * (item.packQty > 0 ? item.packQty : 1) * 100) / 100
       }
       item._prevUnitType = item.unitType
     })
@@ -585,46 +585,32 @@ function isExpired(expiryDate) {
 
 function onUnitTypeChange(index) {
   const item = form.value.items[index]
-  const packQty = item.packQty || 1
-  const newType = item.unitType
-  const oldType = item._prevUnitType
+  const packQty = item.packQty > 0 ? item.packQty : 1
+  const prevType = item._prevUnitType ?? item.unitType ?? '1'
 
-  if (!oldType || newType === oldType) {
-    item._prevUnitType = newType
-    return
-  }
-
-  const currentQty = Number(item.quantity) || 0
-  const currentPrice = Number(item.purchasePrice) || 0
-
-  // 来回切换时还原历史值
-  if (item._prevQuantity !== undefined && item._prevPrice !== undefined) {
-    const tempQty = currentQty
-    const tempPrice = currentPrice
-    item.quantity = item._prevQuantity
-    item.purchasePrice = item._prevPrice
-    item._prevQuantity = tempQty
-    item._prevPrice = tempPrice
-  } else {
-    if (newType === '1') {
-      // 副 → 主: quantity / packQty, price * packQty
-      item.quantity = packQty > 0 ? Math.round(currentQty / packQty * 10000) / 10000 : 0
+  // 数量与单价等值随动（不还原）：整→拆 数量×packQty、单价÷packQty；拆→整 反之
+  if (prevType !== item.unitType) {
+    const currentQty = Number(item.quantity) || 0
+    const currentPrice = Number(item.purchasePrice) || 0
+    if (item.unitType === '1') {
+      // 副 → 主: quantity ÷ packQty, price × packQty
+      item.quantity = Math.round(currentQty / packQty * 10000) / 10000
       item.purchasePrice = Math.round(currentPrice * packQty * 100) / 100
     } else {
-      // 主 → 副: quantity * packQty, price / packQty
+      // 主 → 副: quantity × packQty, price ÷ packQty
       item.quantity = Math.round(currentQty * packQty * 10000) / 10000
-      item.purchasePrice = packQty > 0 ? Math.round(currentPrice / packQty * 100) / 100 : 0
+      item.purchasePrice = Math.round(currentPrice / packQty * 100) / 100
     }
-    item._prevQuantity = currentQty
-    item._prevPrice = currentPrice
+    item._prevUnitType = item.unitType
   }
-
-  item._prevUnitType = newType
   calcAmount(index)
 }
 
 function calcAmount(index) {
   const item = form.value.items[index]
+  // 同步 _mainPrice（主单位价）：'1' 模式录入价即整价，'2' 模式为拆价×packQty
+  const packQty = item.packQty > 0 ? item.packQty : 1
+  item._mainPrice = Math.round((Number(item.purchasePrice) || 0) * (item.unitType === '1' ? 1 : packQty) * 100) / 100
   item.amount = (item.quantity * item.purchasePrice).toFixed(2)
 }
 

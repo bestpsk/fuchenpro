@@ -125,6 +125,12 @@ class SysRoleService
 
     public function authDataScope($roleId, $dataScope, $deptIds = [])
     {
+        // 数据权限取值白名单校验，非法值按"仅本人"兜底，防止异常值导致数据范围失控
+        $dataScope = (string)$dataScope;
+        if (!in_array($dataScope, ['1', '2', '3', '4', '5'], true)) {
+            $dataScope = '5';
+        }
+
         SysRole::where('role_id', $roleId)->update([
             'data_scope' => $dataScope,
             'update_time' => date('Y-m-d H:i:s'),

@@ -95,8 +95,6 @@
                   <el-input v-model="orderPackageName" placeholder="请输入套餐名称" clearable style="width: 240px" />
                   <span class="stat-label">开单时间</span>
                   <el-date-picker v-model="orderTime" type="datetime" placeholder="选择开单时间" value-format="YYYY-MM-DD HH:mm:ss" style="width: 200px" :disabled="!allowTimeModify" />
-                  <span class="stat-label">门店成交人</span>
-                  <el-input v-model="orderStoreDealer" placeholder="请输入门店成交人" clearable style="width: 200px" />
                 </div>
                 <el-button v-if="canAddOrderItem" type="primary" plain icon="Plus" @click="addOrderItemRow" v-hasPermi="['business:sales:add']">添加品项</el-button>
               </div>
@@ -111,9 +109,9 @@
                     </el-select>
                   </template>
                 </el-table-column>
-                <el-table-column label="次数" min-width="80">
+                <el-table-column label="次数" min-width="110">
                   <template #default="scope">
-                    <el-input-number v-model="scope.row.quantity" :min="1" :disabled="!packageQuantityEditable" controls-position="right" style="width: 100%" @change="onQuantityChange(scope.$index)" />
+                    <el-input-number v-model="scope.row.quantity" :min="1" :disabled="!packageQuantityEditable" controls-position="right" style="width: 100%; min-width: 96px" @change="onQuantityChange(scope.$index)" />
                   </template>
                 </el-table-column>
                 <el-table-column label="单次价" min-width="90" align="center">
@@ -130,7 +128,7 @@
                   <template #default="scope">
                     <div class="payment-details-cell">
                       <div v-for="(detail, dIdx) in scope.row.paymentDetails" :key="dIdx" class="payment-detail-row">
-                        <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; min-width: 40px; text-align: center">{{ getPaymentMethodName(detail.method) }}</el-tag>
+                        <el-tag :type="getPaymentMethodTagType(detail.method)" effect="light" style="margin-right: 4px; width: 54px; text-align: center">{{ getPaymentDetailLabel(detail) }}</el-tag>
                         <el-input-number v-model="detail.amount" :min="0" :precision="2" :controls="false" placeholder="金额" style="width: 130px" @change="onPaymentDetailChange(scope.$index)" />
                         <el-button link type="danger" icon="Delete" @click="scope.row.paymentDetails.splice(dIdx, 1); onPaymentDetailChange(scope.$index)" v-if="scope.row.paymentDetails.length > 1" />
                         <el-dropdown v-if="dIdx === scope.row.paymentDetails.length - 1 && getAvailableMethods(scope.row).length > 0" trigger="click" @command="(m) => addPaymentMethod(scope.$index, m)">
@@ -161,9 +159,27 @@
                   </template>
                 </el-table-column>
               </el-table>
+              <div style="margin-top: 12px; background: var(--el-fill-color-lighter); padding: 12px; border-radius: 4px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+                <span class="stat-label">所属部门</span>
+                <el-select v-model="orderDeptId" filterable clearable placeholder="搜索选择部门" style="width: 200px" @change="handleOrderDeptChange">
+                  <el-option v-for="d in deptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+                </el-select>
+                <span class="stat-label">销售人</span>
+                <el-select v-model="orderSalespersonIds" multiple filterable placeholder="搜索选择销售人" clearable style="width: 200px">
+                  <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                </el-select>
+                <span class="stat-label">管理人</span>
+                <el-select v-model="orderManagerIds" multiple filterable placeholder="搜索选择管理人" clearable style="width: 200px">
+                  <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                </el-select>
+                <span class="stat-label">门店成交人</span>
+                <el-input v-model="orderStoreDealer" placeholder="请输入门店成交人" clearable style="width: 200px" />
+              </div>
               <div style="margin-top: 12px; background: var(--el-fill-color-lighter); padding: 12px; border-radius: 4px">
-                <div style="margin-bottom: 6px; font-size:13px">备注</div>
-                <el-input v-model="orderCustomerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈..." size="small" />
+                <div style="margin-bottom: 6px; font-size:13px">顾客反馈</div>
+                <el-input v-model="orderCustomerFeedback" type="textarea" :rows="2" placeholder="请输入顾客反馈（选填）" size="small" />
+                <div style="margin: 10px 0 6px; font-size:13px">备注</div>
+                <el-input v-model="orderRemark" type="textarea" :rows="2" placeholder="请输入备注（选填）" size="small" />
               </div>
               <el-row style="margin-top: 12px; text-align: right; background: var(--el-fill-color-lighter); padding: 10px 16px; border-radius: 4px">
                 <el-col :span="24">
@@ -206,6 +222,13 @@
                       <el-table ref="packageItemTableRef" :data="pkg.items || []" border size="small" @selection-change="(val) => handleOperationItemSelect(val, pkg)">
                         <el-table-column type="selection" width="45" :selectable="row => row.remainingQuantity > 0 && pkg.status !== '2'" />
                         <el-table-column label="品项" prop="productName" />
+                        <el-table-column label="类别" min-width="110" align="center">
+                          <template #default="scope">
+                            <el-tooltip :content="scope.row.serviceType === '2' ? '驻店操作：操作时消耗订单方案服务额度' : '门店操作：只消耗持卡次数与金额，不扣订单方案服务额度（货品已随出货给到企业）'" placement="top">
+                              <el-tag :type="scope.row.serviceType === '2' ? 'warning' : 'success'" size="small">{{ scope.row.serviceType === '2' ? '驻店操作' : '门店操作' }}</el-tag>
+                            </el-tooltip>
+                          </template>
+                        </el-table-column>
                         <el-table-column label="成交金额" prop="dealPrice" min-width="90" align="center" />
                         <el-table-column label="实付金额" prop="paidAmount" min-width="90" align="center" />
                         <el-table-column label="欠款金额" min-width="90" align="center">
@@ -254,6 +277,27 @@
                       </el-form-item>
                     </el-col>
                   </el-row>
+                  <el-row :gutter="16">
+                    <el-col :span="12">
+                      <el-form-item label="所属部门">
+                        <el-select v-model="operationForm.deptId" filterable clearable placeholder="搜索选择部门" style="width: 100%" @change="val => handleFormDeptChange(operationForm, val)">
+                          <el-option v-for="d in deptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                      <el-form-item label="销售人">
+                        <el-select v-model="operationForm.salespersonIds" multiple filterable clearable placeholder="搜索选择销售人" style="width: 100%">
+                          <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+                  <el-form-item label="管理人">
+                    <el-select v-model="operationForm.managerIds" multiple filterable clearable placeholder="搜索选择管理人" style="width: 100%">
+                      <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                    </el-select>
+                  </el-form-item>
                   <el-form-item label="满意度">
                     <el-rate v-model="operationForm.satisfaction" :colors="['#99A9BF', '#F7BA2A', '#FF9900']" />
                   </el-form-item>
@@ -321,6 +365,27 @@
                       </el-form-item>
                     </el-col>
                   </el-row>
+                  <el-row :gutter="16">
+                    <el-col :span="12">
+                      <el-form-item label="所属部门">
+                        <el-select v-model="trialForm.deptId" filterable clearable placeholder="搜索选择部门" style="width: 100%" @change="val => handleFormDeptChange(trialForm, val)">
+                          <el-option v-for="d in deptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                    <el-col :span="12">
+                      <el-form-item label="销售人">
+                        <el-select v-model="trialForm.salespersonIds" multiple filterable clearable placeholder="搜索选择销售人" style="width: 100%">
+                          <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                        </el-select>
+                      </el-form-item>
+                    </el-col>
+                  </el-row>
+                  <el-form-item label="管理人">
+                    <el-select v-model="trialForm.managerIds" multiple filterable clearable placeholder="搜索选择管理人" style="width: 100%">
+                      <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                    </el-select>
+                  </el-form-item>
                   <el-form-item label="顾客反馈">
                     <el-input v-model="trialForm.customerFeedback" type="textarea" :rows="2" />
                   </el-form-item>
@@ -405,6 +470,9 @@
                       <el-tag :type="scope.row.status === '1' ? 'success' : scope.row.status === '2' ? 'info' : 'warning'" size="small">{{ getRepaymentStatusName(scope.row.status) }}</el-tag>
                     </template>
                   </el-table-column>
+                  <el-table-column label="所属部门" prop="deptName" min-width="110" show-overflow-tooltip />
+                  <el-table-column label="销售人" prop="salespersonNames" min-width="110" show-overflow-tooltip />
+                  <el-table-column label="管理人" prop="managerNames" min-width="110" show-overflow-tooltip />
                   <el-table-column label="操作人" prop="creatorUserName" min-width="100" />
                   <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip />
                   <el-table-column label="创建时间" prop="createTime" min-width="160" />
@@ -472,7 +540,7 @@
             <el-tab-pane label="开单记录" name="orderRecord">
               <div style="margin-bottom: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
                 <el-date-picker v-model="orderRecordDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" size="small" style="width: 200px" />
-                <el-select v-model="orderRecordCreatorUserId" placeholder="销售人" clearable filterable size="small" style="width: 140px">
+                <el-select v-model="orderRecordSalespersonId" placeholder="销售人" clearable filterable size="small" style="width: 140px">
                   <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
                 </el-select>
                 <el-button type="primary" size="small" @click="loadOrderRecords">查询</el-button>
@@ -508,6 +576,9 @@
                     <span v-else>-</span>
                   </template>
                 </el-table-column>
+                <el-table-column label="所属部门" prop="deptName" min-width="110" show-overflow-tooltip />
+                <el-table-column label="销售人" prop="salespersonNames" min-width="110" show-overflow-tooltip />
+                <el-table-column label="管理人" prop="managerNames" min-width="110" show-overflow-tooltip />
                 <el-table-column label="门店成交人" prop="storeDealer" min-width="100" show-overflow-tooltip />
                 <el-table-column label="成交员工" prop="creatorUserName" min-width="100" show-overflow-tooltip />
                 <el-table-column label="备注" prop="remark" min-width="120" show-overflow-tooltip />
@@ -541,6 +612,9 @@
                 <el-table-column label="消耗/体验价" min-width="100" align="center">
                   <template #default="scope">{{ scope.row.operationType === '1' ? scope.row.trialPrice : scope.row.consumeAmount }}</template>
                 </el-table-column>
+                <el-table-column label="所属部门" prop="deptName" min-width="110" show-overflow-tooltip />
+                <el-table-column label="销售人" prop="salespersonNames" min-width="110" show-overflow-tooltip />
+                <el-table-column label="管理人" prop="managerNames" min-width="110" show-overflow-tooltip />
                 <el-table-column label="操作人" min-width="100" align="center">
                   <template #default="scope">
                     {{ getOperatorRealName(scope.row) }}
@@ -576,6 +650,21 @@
               <el-form-item label="支付方式">
                 <el-select v-model="repayForm.paymentMethod" style="width: 100%">
                   <el-option v-for="dict in biz_payment_method" :key="dict.value" :label="dict.label" :value="dict.value" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="所属部门">
+                <el-select v-model="repayForm.deptId" filterable clearable placeholder="搜索选择部门" style="width: 100%" @change="val => handleFormDeptChange(repayForm, val)">
+                  <el-option v-for="d in deptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="销售人">
+                <el-select v-model="repayForm.salespersonIds" multiple filterable clearable placeholder="搜索选择销售人" style="width: 100%">
+                  <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+                </el-select>
+              </el-form-item>
+              <el-form-item label="管理人">
+                <el-select v-model="repayForm.managerIds" multiple filterable clearable placeholder="搜索选择管理人" style="width: 100%">
+                  <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
                 </el-select>
               </el-form-item>
               <el-form-item label="备注">
@@ -760,7 +849,7 @@ import { addOperation, listOperation } from "@/api/business/operationRecord"
 import { getOwedPackages, addRepayment, listRepayment, auditRepayment, cancelRepayment } from "@/api/business/repayment"
 import { listArchive, addArchive, deleteArchive } from "@/api/business/customerArchive"
 import { searchCardItem } from "@/api/business/cardItem"
-import { listUser } from "@/api/system/user"
+import { listUser, deptTreeSelect } from "@/api/system/user"
 import { getConfigKey } from '@/api/system/config'
 import useUserStore from '@/store/modules/user'
 
@@ -789,17 +878,22 @@ const storeOptions = ref([])
 const customerList = ref([])
 const packageList = ref([])
 const userOptions = ref([])
+const deptOptions = ref([])
 const orderItems = ref([])
+const orderDeptId = ref('')
 const orderStoreDealer = ref('')
 const orderCustomerFeedback = ref('')
 const orderPackageName = ref('')
+const orderRemark = ref('')
+const orderSalespersonIds = ref([])
+const orderManagerIds = ref([])
 const cardItemOptions = ref([])
 const cardItemSearchLoading = ref(false)
 const orderRecordList = ref([])
 const operationRecordList = ref([])
 const orderRecordDateRange = ref([])
 const operationRecordDateRange = ref([])
-const orderRecordCreatorUserId = ref(null)
+const orderRecordSalespersonId = ref(null)
 const operationRecordProductName = ref('')
 const operationRecordOperatorUserId = ref(null)
 const operationRecordSatisfaction = ref(null)
@@ -812,12 +906,14 @@ const storeForm = ref({})
 
 const operationForm = ref({
   operationDate: '', operatorUserId: null, operatorUserName: '',
+  deptId: '', salespersonIds: [], managerIds: [],
   satisfaction: 5, customerFeedback: '', beforePhoto: '', afterPhoto: '', remark: ''
 })
 
 const trialForm = ref({
   productName: '', operationQuantity: 1, trialPrice: 0,
   operationDate: '', operatorUserId: null, operatorUserName: '',
+  deptId: '', salespersonIds: [], managerIds: [],
   satisfaction: 5, customerFeedback: '', beforePhoto: '', afterPhoto: '', remark: ''
 })
 
@@ -833,7 +929,9 @@ const operationSubmitting = ref(false)
 const repayForm = ref({
   packageId: null, packageNo: '', packageName: '',
   orderId: null, orderNo: '', owedAmount: 0,
-  repaymentAmount: 0, paymentMethod: 'cash', remark: ''
+  repaymentAmount: 0, paymentMethod: 'cash', remark: '',
+  deptId: '', deptName: '', salespersonIds: [], salespersonNames: '',
+  managerIds: [], managerNames: ''
 })
 
 const archiveList = ref([])
@@ -878,14 +976,26 @@ const canAddOrderItem = computed(() => {
 onMounted(() => {
   loadEnterpriseList()
   loadUserList()
+  loadDeptOptions()
   operationForm.value.operatorUserId = userStore.id
   operationForm.value.operatorUserName = userStore.nickName || ''
+  operationForm.value.deptId = userStore.deptId || ''
+  operationForm.value.salespersonIds = userStore.id ? [userStore.id] : []
   loadSalesConfig()
   // 设置默认开单时间为当前时间
+  setCurrentTime()
+  // 销售人默认当前登录用户
+  if (userStore.id) orderSalespersonIds.value = [userStore.id]
+  // 所属部门默认登录用户部门
+  orderDeptId.value = userStore.deptId || ''
+})
+
+// 设置开单时间为当前时间（页面初始化与开单成功后重置共用）
+function setCurrentTime() {
   const now = new Date()
   const pad = (n) => String(n).padStart(2, '0')
   orderTime.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
-})
+}
 
 async function loadSalesConfig() {
   try {
@@ -918,7 +1028,14 @@ function loadEnterpriseList() {
 }
 
 function loadUserList() {
-  listUser({ pageSize: 200 }).then(res => { userOptions.value = res.rows || [] })
+  listUser({ pageSize: 200 }).then(res => {
+    const rows = res.rows || []
+    // 用户列表接口排除管理员账号，登录用户不在列表时补入选项，保证默认销售人回显姓名
+    if (userStore.id && !rows.some(u => String(u.userId) === String(userStore.id))) {
+      rows.unshift({ userId: userStore.id, nickName: userStore.nickName || '', userName: userStore.name || '' })
+    }
+    userOptions.value = rows
+  })
 }
 
 function handleEnterpriseChange(val) {
@@ -975,6 +1092,10 @@ function handleSelectCustomer(item) {
   orderItems.value = []
   orderCustomerFeedback.value = ''
   orderStoreDealer.value = ''
+  orderRemark.value = ''
+  orderManagerIds.value = []
+  orderSalespersonIds.value = userStore.id ? [userStore.id] : []
+  setCurrentTime()
   resetOperationForm()
   selectedOperationItems.value = []
   showTrialForm.value = false
@@ -1084,12 +1205,18 @@ function submitOrder() {
     enterpriseName: ent?.enterpriseName,
     storeId: currentStoreId.value,
     storeName: store?.storeName,
+    deptId: orderDeptId.value,
+    deptName: getDeptName(orderDeptId.value),
     orderStatus: '0',
     packageName: orderPackageName.value,
     storeDealer: orderStoreDealer.value,
+    salespersonIds: orderSalespersonIds.value.join(','),
+    salespersonNames: getEmployeeNames(orderSalespersonIds.value),
+    managerIds: orderManagerIds.value.join(','),
+    managerNames: getEmployeeNames(orderManagerIds.value),
     customerFeedback: orderCustomerFeedback.value,
     orderTime: orderTime.value || '',
-    remark: '',
+    remark: orderRemark.value,
     items: orderItems.value.map(i => ({
       cardItemId: i.cardItemId,
       productName: i.productName,
@@ -1107,7 +1234,11 @@ function submitOrder() {
     orderCustomerFeedback.value = ''
     orderStoreDealer.value = ''
     orderPackageName.value = ''
-    orderTime.value = ''
+    orderRemark.value = ''
+    orderManagerIds.value = []
+    orderSalespersonIds.value = userStore.id ? [userStore.id] : []
+    orderDeptId.value = userStore.deptId || ''
+    setCurrentTime()
     loadPackageList()
     loadOrderRecords()
     loadCustomerList()
@@ -1117,6 +1248,74 @@ function submitOrder() {
   }).finally(() => {
     orderSubmitting.value = false
   })
+}
+
+// 按员工ID列表取姓名，逗号拼接（销售人/管理人存储与展示）
+function getEmployeeNames(userIds) {
+  return (userIds || [])
+    .map(id => {
+      const u = userOptions.value.find(x => x.userId === id)
+      return u ? (u.nick_name || u.nickName || u.userName || '') : ''
+    })
+    .filter(Boolean)
+    .join(',')
+}
+
+// 部门树拍平为下拉选项（支持搜索部门）
+function flattenDeptTree(nodes, out = []) {
+  (nodes || []).forEach(n => {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  })
+  return out
+}
+
+function loadDeptOptions() {
+  deptTreeSelect().then(res => {
+    deptOptions.value = flattenDeptTree(res.data || [])
+  })
+}
+
+function getDeptName(deptId) {
+  const d = deptOptions.value.find(x => String(x.deptId) === String(deptId))
+  return d ? d.deptName : ''
+}
+
+// 取用户所属部门ID（用于换部门时清理不匹配人员）
+function getUserDeptId(userId) {
+  const u = userOptions.value.find(x => x.userId === userId)
+  return u ? (u.deptId ?? (u.dept ? u.dept.deptId : undefined)) : undefined
+}
+
+// 切换部门：清掉不属于该部门的销售人/管理人（部门未知的保留）
+function filterDeptPersonnel(deptId, ids) {
+  if (!deptId) return ids || []
+  return (ids || []).filter(id => {
+    const du = getUserDeptId(id)
+    return du === undefined || du === null || du === '' || String(du) === String(deptId)
+  })
+}
+
+function handleOrderDeptChange(val) {
+  orderSalespersonIds.value = filterDeptPersonnel(val, orderSalespersonIds.value)
+  orderManagerIds.value = filterDeptPersonnel(val, orderManagerIds.value)
+}
+
+function handleFormDeptChange(form, val) {
+  if ('deptName' in form) form.deptName = getDeptName(val) || ''
+  form.salespersonIds = filterDeptPersonnel(val, form.salespersonIds)
+  form.managerIds = filterDeptPersonnel(val, form.managerIds)
+}
+
+// 取姓名，找不到时回退存量姓名（避免预填人员不在用户列表时丢名）
+function employeeNamesOf(userIds, fallback = '') {
+  const names = getEmployeeNames(userIds)
+  return names || ((userIds || []).length ? fallback : '')
+}
+
+// "1,2,3" → [1,2,3]
+function splitIds(s) {
+  return s ? String(s).split(',').filter(Boolean).map(Number) : []
 }
 
 function loadPackageList() {
@@ -1132,6 +1331,9 @@ function resetOperationForm() {
     operationDate: new Date().toISOString().slice(0, 10),
     operatorUserId: userStore.id,
     operatorUserName: userStore.nickName || '',
+    deptId: userStore.deptId || '',
+    salespersonIds: userStore.id ? [userStore.id] : [],
+    managerIds: [],
     satisfaction: 5, customerFeedback: '', beforePhoto: '', afterPhoto: '', remark: ''
   }
 }
@@ -1169,6 +1371,9 @@ function showTrialOperation() {
     operationDate: new Date().toISOString().slice(0, 10),
     operatorUserId: userStore.id,
     operatorUserName: userStore.nickName || '',
+    deptId: userStore.deptId || '',
+    salespersonIds: userStore.id ? [userStore.id] : [],
+    managerIds: [],
     satisfaction: 5, customerFeedback: '', beforePhoto: '', afterPhoto: '', remark: ''
   }
   showTrialForm.value = true
@@ -1211,6 +1416,12 @@ function submitOperation(operationType) {
         operatorUserId: operationForm.value.operatorUserId,
         operatorUserName: operationForm.value.operatorUserName,
         operationDate: operationForm.value.operationDate,
+        deptId: operationForm.value.deptId,
+        deptName: getDeptName(operationForm.value.deptId),
+        salespersonIds: (operationForm.value.salespersonIds || []).join(','),
+        salespersonNames: getEmployeeNames(operationForm.value.salespersonIds),
+        managerIds: (operationForm.value.managerIds || []).join(','),
+        managerNames: getEmployeeNames(operationForm.value.managerIds),
         enterpriseId: currentEnterpriseId.value,
         storeId: currentStoreId.value,
         remark: operationForm.value.remark
@@ -1247,6 +1458,12 @@ function submitOperation(operationType) {
       operatorUserId: trialForm.value.operatorUserId,
       operatorUserName: trialForm.value.operatorUserName,
       operationDate: trialForm.value.operationDate,
+      deptId: trialForm.value.deptId,
+      deptName: getDeptName(trialForm.value.deptId),
+      salespersonIds: (trialForm.value.salespersonIds || []).join(','),
+      salespersonNames: getEmployeeNames(trialForm.value.salespersonIds),
+      managerIds: (trialForm.value.managerIds || []).join(','),
+      managerNames: getEmployeeNames(trialForm.value.managerIds),
       enterpriseId: currentEnterpriseId.value,
       storeId: currentStoreId.value,
       remark: trialForm.value.remark
@@ -1273,8 +1490,8 @@ function loadOrderRecords() {
     params.startDate = orderRecordDateRange.value[0]
     params.endDate = orderRecordDateRange.value[1]
   }
-  if (orderRecordCreatorUserId.value) {
-    params.creatorUserId = orderRecordCreatorUserId.value
+  if (orderRecordSalespersonId.value) {
+    params.salespersonId = orderRecordSalespersonId.value
   }
   listSalesOrder(params).then(res => { orderRecordList.value = res.rows || [] })
 }
@@ -1343,7 +1560,14 @@ function openRepayDialog(pkg) {
     owedAmount: pkg.owedAmount,
     repaymentAmount: Number(pkg.owedAmount || 0),
     paymentMethod: 'cash',
-    remark: ''
+    remark: '',
+    // 默认带出原欠款订单的部门/销售人/管理人，可修改；缺失时回退登录人
+    deptId: pkg.deptId ?? userStore.deptId ?? '',
+    deptName: pkg.deptName || '',
+    salespersonIds: splitIds(pkg.salespersonIds).length ? splitIds(pkg.salespersonIds) : (userStore.id ? [userStore.id] : []),
+    salespersonNames: pkg.salespersonNames || '',
+    managerIds: splitIds(pkg.managerIds),
+    managerNames: pkg.managerNames || ''
   }
   repayDialogVisible.value = true
 }
@@ -1367,6 +1591,12 @@ function submitRepay() {
     packageName: repayForm.value.packageName,
     orderId: repayForm.value.orderId,
     orderNo: repayForm.value.orderNo,
+    deptId: repayForm.value.deptId,
+    deptName: getDeptName(repayForm.value.deptId) || repayForm.value.deptName || '',
+    salespersonIds: (repayForm.value.salespersonIds || []).join(','),
+    salespersonNames: employeeNamesOf(repayForm.value.salespersonIds, repayForm.value.salespersonNames),
+    managerIds: (repayForm.value.managerIds || []).join(','),
+    managerNames: employeeNamesOf(repayForm.value.managerIds, repayForm.value.managerNames),
     repaymentAmount: repayForm.value.repaymentAmount,
     repaymentType: '1',
     paymentMethod: repayForm.value.paymentMethod,
@@ -1417,18 +1647,38 @@ function getPaymentMethodName(method) {
   return map[method] || method || '-'
 }
 
+// 付款明细行标签：耗卡按固定槽位显示耗卡1/耗卡2/耗卡3，与导出列一一对应
+function getPaymentDetailLabel(detail) {
+  if (detail.method === 'card') return '耗卡' + (detail.slot || '')
+  return getPaymentMethodName(detail.method)
+}
+
 function getPaymentMethodTagType(method) {
   const map = { cash: 'warning', card: 'success', gift: 'info' }
   return map[method] || 'info'
 }
 
 function getAvailableMethods(item) {
-  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
-  return (biz_payment_method.value || []).filter(m => !selectedMethods.includes(m.value))
+  const details = item.paymentDetails || []
+  const cardCount = details.filter(d => d.method === 'card').length
+  // 耗卡最多3个（固定槽位1-3，对应合作门店不同卡种的消耗）；现金、赠送各限一行
+  return (biz_payment_method.value || []).filter(m => {
+    if (m.value === 'card') return cardCount < 3
+    return !details.some(d => d.method === m.value)
+  })
 }
 
 function addPaymentMethod(index, method) {
-  orderItems.value[index].paymentDetails.push({ method, amount: 0 })
+  const details = orderItems.value[index].paymentDetails
+  const entry = { method, amount: 0 }
+  if (method === 'card') {
+    // 固定槽位：优先占用最小空闲槽位，删除行后槽位释放可再补（导出按槽位对列）
+    const used = details.filter(d => d.method === 'card').map(d => Number(d.slot))
+    let slot = 1
+    while (used.includes(slot)) slot++
+    entry.slot = slot
+  }
+  details.push(entry)
 }
 
 function onDealAmountChange(index) {

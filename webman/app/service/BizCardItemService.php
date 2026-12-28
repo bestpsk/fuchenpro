@@ -60,6 +60,8 @@ class BizCardItemService
     {
         return Db::transaction(function () use ($data) {
             $data['create_time'] = date('Y-m-d H:i:s');
+            // 服务类型必填，缺省门店操作（'1'=门店操作，'2'=驻店操作）
+            $data['service_type'] = strval($data['service_type'] ?? '') === '2' ? '2' : '1';
             if (!empty($data['suggested_price']) && !empty($data['default_quantity']) && $data['default_quantity'] > 0) {
                 $data['default_unit_price'] = round(floatval($data['suggested_price']) / intval($data['default_quantity']), 2);
             }
@@ -75,6 +77,10 @@ class BizCardItemService
     {
         return Db::transaction(function () use ($data) {
             $data['update_time'] = date('Y-m-d H:i:s');
+            // 服务类型必填，缺省门店操作（'1'=门店操作，'2'=驻店操作）
+            if (array_key_exists('service_type', $data)) {
+                $data['service_type'] = strval($data['service_type']) === '2' ? '2' : '1';
+            }
             if (isset($data['suggested_price']) && isset($data['default_quantity']) && intval($data['default_quantity']) > 0) {
                 $data['default_unit_price'] = round(floatval($data['suggested_price']) / intval($data['default_quantity']), 2);
             }

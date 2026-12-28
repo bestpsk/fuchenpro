@@ -103,6 +103,7 @@
             <view class="card-item-name">
               <u-icon name="coupon-fill" size="18" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.cardItemName }}</text>
+              <text class="service-tag" :class="item.serviceType === '2' ? 'service-out' : 'service-store'">{{ item.serviceType === '2' ? '驻店操作' : '门店操作' }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">
               {{ item.status === '0' ? '正常' : '停用' }}
@@ -624,6 +625,23 @@ page {
   &.status-stop {
     background: #FFF1F0;
     color: #F53F3F;
+  }
+}
+
+.service-tag {
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-size: 20rpx;
+  margin-left: 8rpx;
+
+  &.service-store {
+    background: #E8F3FF;
+    color: #3D6DF7;
+  }
+
+  &.service-out {
+    background: #FFF7E8;
+    color: #FF7D00;
   }
 }
 

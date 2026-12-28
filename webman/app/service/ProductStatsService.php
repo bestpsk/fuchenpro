@@ -167,16 +167,20 @@ class ProductStatsService
                   ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
         }
 
+        // 数量口径说明：biz_order_item.quantity 为卡项次数/件数，并非货品拆(最小单位)数量；
+        // 完整换算需按 card_item_product 卡项展开为货品拆数量，
+        // 此处仅将价格换算为拆价口径（主单位价 ÷ pack_qty）做近似计算，跨单位货品成本/挂牌收入存在口径限制。
         $list = $query->selectRaw('biz_order_item.product_name,
                                     biz_product.product_code,
                                     biz_product.spec,
                                     biz_product.purchase_price,
                                     biz_product.sale_price,
+                                    biz_product.pack_qty,
                                     SUM(biz_order_item.quantity) as total_qty,
                                     SUM(biz_order_item.deal_amount) as total_revenue,
                                     AVG(biz_order_item.unit_price) as avg_actual_price')
             ->groupBy('biz_order_item.product_name', 'biz_product.product_code', 'biz_product.spec',
-                      'biz_product.purchase_price', 'biz_product.sale_price')
+                      'biz_product.purchase_price', 'biz_product.sale_price', 'biz_product.pack_qty')
             ->orderBy('total_revenue', 'desc')
             ->limit(50)
             ->get()
@@ -189,14 +193,18 @@ class ProductStatsService
             $purchasePrice = floatval($item['purchase_price'] ?? 0);
             $salePrice = floatval($item['sale_price'] ?? 0);
             $avgActualPrice = round(floatval($item['avg_actual_price']), 2);
+            // purchase_price/sale_price 为主单位(整)价，换算为拆价（pack_qty 为空或<=0 按 1）
+            $packQty = max(1, intval($item['pack_qty'] ?? 0));
+            $purchaseSpecPrice = floatval(bcdiv((string)$purchasePrice, (string)$packQty, 4));
+            $saleSpecPrice = floatval(bcdiv((string)$salePrice, (string)$packQty, 4));
 
-            // 实际利润（基于订单实际售价）
-            $cost = $purchasePrice * $qty;
+            // 实际利润（基于订单实际售价）：成本 = 数量 × 拆价
+            $cost = $purchaseSpecPrice * $qty;
             $profitActual = $revenue - $cost;
             $profitRateActual = $revenue > 0 ? round(($profitActual / $revenue) * 100, 2) : 0;
 
-            // 挂牌利润（基于货品挂牌价）
-            $listedRevenue = $salePrice * $qty;
+            // 挂牌利润（基于货品挂牌价）：挂牌收入 = 数量 × 拆价
+            $listedRevenue = $saleSpecPrice * $qty;
             $profitListed = $listedRevenue - $cost;
             $profitRateListed = $listedRevenue > 0 ? round(($profitListed / $listedRevenue) * 100, 2) : 0;
 

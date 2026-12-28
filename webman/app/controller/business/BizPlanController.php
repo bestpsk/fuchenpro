@@ -8,7 +8,6 @@ use app\service\PermissionService;
 use app\common\AjaxResult;
 use app\common\TableDataInfo;
 use app\common\ExcelUtil;
-use app\model\BizPlan;
 
 /**
  * 方案管理控制器
@@ -50,7 +49,45 @@ class BizPlanController
         $planId = intval(end($parts));
         $plan = $this->planService->selectPlanById($planId);
         if (!$plan) return AjaxResult::error('方案不存在');
+        // 方案数据权限：无查看权限（非相关人且数据范围不含）不可查看方案详情
+        if (!$this->planService->canViewPlan($request->loginUser, $plan)) {
+            return AjaxResult::error('无权查看该方案');
+        }
+        // 订单方案返回关联订单明细
+        if (is_object($plan) && isset($plan->plan_type) && $plan->plan_type === '2') {
+            $plan->orders = \app\model\BizPlanOrder::where('plan_id', $planId)->get()->toArray();
+        }
         return AjaxResult::success($plan);
+    }
+
+    // 订单方案可选用的销售订单列表（财务审核通过且未被占用）
+    public function listOrdersForPlan(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:add')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $params = convert_to_snake_case($request->all());
+        $result = $this->planService->selectOrdersForPlan($params, $request->loginUser ?? null);
+        return TableDataInfo::result($result->items(), $result->total());
+    }
+
+    // 订单方案预出货货品汇总（订单品项→卡项货品展开），供勾选/调整数量后写入方案明细
+    public function orderItemsForPlan(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:add')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $orderIds = $request->get('orderIds', []);
+        if (is_string($orderIds)) {
+            $orderIds = $orderIds === '' ? [] : explode(',', $orderIds);
+        }
+        $orderIds = array_filter(array_map('intval', (array)$orderIds));
+        try {
+            $rows = $this->planService->selectOrderItemsForPlan($orderIds);
+            return AjaxResult::success($rows);
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage());
+        }
     }
 
     // 新增方案，含方案明细项
@@ -61,7 +98,9 @@ class BizPlanController
         }
         $data = convert_to_snake_case($request->post());
         $data['create_by'] = $request->loginUser->user->user_name ?? '';
-        $result = $this->planService->insertPlan($data);
+        // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（订单方案归属在服务层按关联订单带入）
+        \app\common\AttributionDefaults::fill($data, $request->loginUser);
+        $result = $this->planService->insertPlan($data, $request->loginUser);
         if (isset($result['error'])) {
             return AjaxResult::error($result['error']);
         }
@@ -91,6 +130,22 @@ class BizPlanController
         }
     }
 
+    // 查询方案在途出库金额（已创建出库单、尚未确认出库的金额），供出货表单做额度校验
+    public function inFlightAmount(Request $request)
+    {
+        try {
+            $planId = intval($request->get('planId', $request->get('plan_id', 0)));
+            if ($planId <= 0) {
+                return AjaxResult::error('参数错误');
+            }
+            return AjaxResult::success([
+                'in_flight_amount' => $this->planService->getInFlightAmount($planId),
+            ]);
+        } catch (\Exception $e) {
+            return AjaxResult::error($e->getMessage());
+        }
+    }
+
     // 修改方案信息，已审核的方案不可修改
     public function edit(Request $request)
     {
@@ -98,8 +153,14 @@ class BizPlanController
             return json(['code' => 403, 'msg' => '没有操作权限']);
         }
         $data = convert_to_snake_case($request->post());
+        // 手工调整剩余金额：需单独权限（business:plan:adjustAmount），调整原因由服务层校验并留痕
+        if (array_key_exists('remaining_amount', $data) && $data['remaining_amount'] !== '' && $data['remaining_amount'] !== null) {
+            if (PermissionService::lacksPermi($request->loginUser, 'business:plan:adjustAmount')) {
+                return json(['code' => 403, 'msg' => '没有调整剩余金额的操作权限']);
+            }
+        }
         $data['update_by'] = $request->loginUser->user->user_name ?? '';
-        $result = $this->planService->updatePlan($data);
+        $result = $this->planService->updatePlan($data, $request->loginUser);
         if (!$result) {
             return AjaxResult::error('修改失败，方案已审核不可修改');
         }
@@ -151,6 +212,20 @@ class BizPlanController
         return AjaxResult::success(null, '审核成功');
     }
 
+    // 财务关闭审核：已审核方案回已驳回，可修改后重新提交审核
+    public function closeAudit(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:closeAudit')) { return json(['code' => 403, 'msg' => '没有操作权限']); }
+        $parts = explode('/', $request->path());
+        $planId = intval(end($parts));
+        try {
+            $result = $this->planService->closeAuditPlan($planId, $request->loginUser);
+            return $result ? AjaxResult::success(null, '已关闭审核，方案可修改后重新提交') : AjaxResult::error('关闭审核失败');
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage());
+        }
+    }
+
     // 变更方案状态
     public function changeStatus(Request $request)
     {
@@ -165,15 +240,75 @@ class BizPlanController
         return AjaxResult::toAjax($result ? 1 : 0);
     }
 
-    // 导出方案数据
+    // 导出方案数据：一个工作簿两个分表（方案汇总 + 配赠明细），便于与合作企业核对对账
     public function export(Request $request)
     {
         $params = convert_to_snake_case($request->all());
         $params['login_user'] = $request->loginUser;
         $params['pageSize'] = 10000;
         $result = $this->planService->selectPlanList($params);
-        $list = $result->items();
-        $excelUtil = new ExcelUtil(BizPlan::class);
-        return $excelUtil->exportExcel($list, '方案数据');
+        $plans = $result->items();
+
+        // 分表一：方案汇总
+        $summaryFields = [
+            'plan_no' => ['name' => '方案编号', 'sort' => 1],
+            'plan_name' => ['name' => '方案名称', 'sort' => 2],
+            'enterprise_name' => ['name' => '企业名称', 'sort' => 3],
+            'plan_type' => ['name' => '方案类型', 'readConverterExp' => '1=预付方案,2=订单方案', 'sort' => 4],
+            'commission_rate' => ['name' => '分成比例(%)', 'sort' => 5],
+            'plan_amount' => ['name' => '方案金额', 'sort' => 6],
+            'gift_amount' => ['name' => '配赠金额', 'sort' => 7],
+            'shipped_amount' => ['name' => '已出金额', 'sort' => 8],
+            'remaining_amount' => ['name' => '剩余金额', 'sort' => 9],
+            'audit_status' => ['name' => '审核状态', 'readConverterExp' => '0=草稿,1=待审核,2=已审核,3=已完成,4=已驳回', 'sort' => 10],
+            'create_time' => ['name' => '创建时间', 'dateFormat' => 'Y-m-d H:i:s', 'sort' => 11],
+        ];
+
+        // 分表二：方案配赠明细（按方案货品逐行展开）
+        $planMap = [];
+        foreach ($plans as $plan) {
+            $planMap[$plan->plan_id] = $plan;
+        }
+        $itemRows = [];
+        if (!empty($planMap)) {
+            $items = \app\model\BizPlanItem::whereIn('plan_id', array_keys($planMap))->orderBy('item_id')->get();
+            foreach ($items as $item) {
+                $plan = $planMap[$item->plan_id];
+                $itemRows[] = [
+                    'plan_no' => $plan->plan_no,
+                    'plan_name' => $plan->plan_name,
+                    'enterprise_name' => $plan->enterprise_name,
+                    'product_name' => $item->product_name,
+                    'supplier_name' => $item->supplier_name,
+                    'unit_type' => $item->unit_type,
+                    'spec' => $item->spec,
+                    'quantity' => $item->quantity,
+                    'sale_price' => $item->sale_price,
+                    'amount' => $item->amount,
+                    'shipped_quantity' => $item->shipped_quantity,
+                    'remaining_quantity' => $item->remaining_quantity,
+                ];
+            }
+        }
+        $itemFields = [
+            'plan_no' => ['name' => '方案编号', 'sort' => 1],
+            'plan_name' => ['name' => '方案名称', 'sort' => 2],
+            'enterprise_name' => ['name' => '企业名称', 'sort' => 3],
+            'product_name' => ['name' => '货品名称', 'sort' => 4],
+            'supplier_name' => ['name' => '供货商', 'sort' => 5],
+            'unit_type' => ['name' => '单位类型', 'readConverterExp' => '1=主单位(整),2=副单位(拆)', 'sort' => 6],
+            'spec' => ['name' => '规格', 'dictType' => 'biz_product_spec', 'sort' => 7],
+            'quantity' => ['name' => '数量(最小单位)', 'sort' => 8],
+            'sale_price' => ['name' => '单价', 'sort' => 9],
+            'amount' => ['name' => '金额', 'sort' => 10],
+            'shipped_quantity' => ['name' => '已出数量', 'sort' => 11],
+            'remaining_quantity' => ['name' => '剩余数量', 'sort' => 12],
+        ];
+
+        $excelUtil = new ExcelUtil();
+        return $excelUtil->exportMultiSheets([
+            ['name' => '方案汇总', 'title' => '方案汇总', 'fields' => $summaryFields, 'list' => $plans],
+            ['name' => '配赠明细', 'title' => '方案配赠明细', 'fields' => $itemFields, 'list' => $itemRows],
+        ], '方案数据');
     }
 }

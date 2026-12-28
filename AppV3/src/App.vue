@@ -10,6 +10,7 @@
       this.initApp()
       // #ifdef H5
       this.injectIconFont()
+      this.initSafeAreaTop()
       // #endif
     },
     methods: {
@@ -68,6 +69,35 @@
         const style = document.createElement('style')
         style.textContent = `@font-face{font-family:'uicon-iconfont';src:url('${import.meta.env.BASE_URL}static/uview-plus/uicon-iconfont.ttf') format('truetype');font-weight:normal;font-style:normal;font-display:block;}`
         document.head.appendChild(style)
+      },
+      /**
+       * 顶部状态栏/刘海留白自适应（H5）：
+       * uni 原生导航头默认始终叠加 env(safe-area-inset-top)，手机浏览器（viewport-fit=cover）
+       * 非全屏时 env() 仍返回刘海高度，标题上方多出空白；桌面浏览器为 0，导致各浏览器头部高度不一致。
+       * 这里按"页面顶边是否延伸到系统状态栏下方"切换根变量 --app-safe-top：
+       * 非全屏（浏览器工具栏存在）为 0px，全屏/沉浸式为 env(safe-area-inset-top)，保证全屏不遮挡主标题。
+       * 监听 resize/orientationchange/fullscreenchange，覆盖窗口最大化自动翻转横屏（如百度浏览器）等场景。
+       */
+      initSafeAreaTop() {
+        const update = () => {
+          const immersive =
+            !!(document.fullscreenElement || document.webkitFullscreenElement) ||
+            (typeof window.matchMedia === 'function' &&
+              (window.matchMedia('(display-mode: fullscreen)').matches ||
+                window.matchMedia('(display-mode: standalone)').matches)) ||
+            !!window.navigator.standalone ||
+            (window.innerHeight > 0 && window.screen && window.screen.height > 0 &&
+              window.innerHeight >= window.screen.height - 2)
+          document.documentElement.style.setProperty(
+            '--app-safe-top',
+            immersive ? 'env(safe-area-inset-top)' : '0px'
+          )
+        }
+        update()
+        window.addEventListener('resize', update)
+        window.addEventListener('orientationchange', update)
+        document.addEventListener('fullscreenchange', update)
+        document.addEventListener('webkitfullscreenchange', update)
       }
     },
     globalData: {
@@ -87,6 +117,34 @@
   uni-editor {
     display: block;
   }
+
+  /* #ifdef H5 */
+  /* H5 端 uni.showModal/uni.showToast 层级(999)低于 uview 弹窗(10075)，抽屉内调用会被遮挡，提升到弹窗之上 */
+  uni-modal, .uni-modal {
+    z-index: 10095 !important;
+  }
+  uni-toast, .uni-toast, .uni-sample-toast {
+    z-index: 10092 !important;
+  }
+
+  /* 顶部状态栏/刘海留白自适应：uni 原生导航头默认始终叠加 env(safe-area-inset-top)，
+     手机浏览器非全屏时 env() 仍返回刘海高度导致标题上方空白。由 App.vue initSafeAreaTop
+     按全屏/沉浸式状态切换根变量 --app-safe-top（非全屏 0px、全屏 env(safe-area-inset-top)），
+     保证非全屏无多余留白、全屏不遮挡主标题，横竖屏翻转时 env() 自动适配 */
+  :root {
+    --app-safe-top: 0px;
+  }
+  .uni-page-head {
+    height: calc(44px + var(--app-safe-top, 0px)) !important;
+    padding-top: calc(7px + var(--app-safe-top, 0px)) !important;
+  }
+  .uni-page-head ~ .uni-placeholder {
+    height: calc(44px + var(--app-safe-top, 0px)) !important;
+  }
+  uni-page-head[uni-page-head-type='default'] ~ uni-page-wrapper {
+    height: calc(100% - 44px - var(--app-safe-top, 0px)) !important;
+  }
+  /* #endif */
 
   /* ============ 全局动效规范（钉钉/企业微信风） ============ */
   page {

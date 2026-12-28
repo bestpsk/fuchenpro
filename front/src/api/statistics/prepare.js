@@ -1,22 +1,15 @@
 import request from '@/utils/request'
 
-// 备货金额统计（按状态）
-export function prepareAmountStats() {
-  return request({
-    url: '/statistics/prepare/amountStats',
-    method: 'get'
-  })
-}
-
-// 方案执行统计
-export function planExecution() {
+// 方案执行统计（支持 deptId/salespersonId 归属筛选）
+export function planExecution(params) {
   return request({
     url: '/statistics/prepare/planExecution',
-    method: 'get'
+    method: 'get',
+    params
   })
 }
 
-// 备货出库率（按企业）
+// 出库率（按企业，基于方案口径）
 export function shipmentRate(params) {
   return request({
     url: '/statistics/prepare/shipmentRate',

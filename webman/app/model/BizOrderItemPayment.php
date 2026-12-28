@@ -16,6 +16,6 @@ class BizOrderItemPayment extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'item_id', 'method', 'amount', 'create_time'
+        'item_id', 'method', 'slot', 'amount', 'create_time'
     ];
 }

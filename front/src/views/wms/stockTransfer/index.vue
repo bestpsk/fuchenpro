@@ -141,7 +141,7 @@
           </el-table-column>
           <el-table-column label="数量" min-width="120" align="center" header-align="center">
             <template #default="scope">
-              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" style="width: 100%" />
+              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" :precision="scope.row.unitType === '2' ? 0 : 1" style="width: 100%" />
               <span v-else>{{ scope.row.unitType === '1' && scope.row.packQty > 1 ? (scope.row.originalQuantity || scope.row.quantity) : scope.row.quantity }}</span>
             </template>
           </el-table-column>
@@ -321,6 +321,7 @@ function addItem() {
     unit: undefined,
     packQty: 1,
     unitType: '1',
+    _prevUnitType: '1',
     quantity: 1,
     stockInfo: undefined,
     remark: undefined
@@ -337,6 +338,7 @@ function onProductSelect(index) {
     form.value.items[index].unit = product.unit
     form.value.items[index].packQty = product.packQty || 1
     form.value.items[index].unitType = '1'
+    form.value.items[index]._prevUnitType = '1'
     form.value.items[index].quantity = 1
     // 查询源仓库库存信息
     if (form.value.fromWarehouseId) {
@@ -374,8 +376,20 @@ function loadStockInfo(index, productId) {
 
 function onUnitTypeChange(index) {
   const item = form.value.items[index]
-  // 单位类型切换时重置数量为1
-  item.quantity = 1
+  const packQty = item.packQty > 0 ? item.packQty : 1
+  const prevType = item._prevUnitType ?? '1'
+  // 数量等值随动：整→拆 ×packQty、拆→整 ÷packQty
+  if (prevType !== item.unitType) {
+    const q = Number(item.quantity) || 0
+    item.quantity = item.unitType === '1'
+      ? Math.round(q / packQty * 10000) / 10000
+      : Math.round(q * packQty * 100) / 100
+    item._prevUnitType = item.unitType
+  }
+  // 库存提示串随单位重算
+  if (item.productId && form.value.fromWarehouseId) {
+    loadStockInfo(index, item.productId)
+  }
 }
 
 function searchProductList(keyword) {

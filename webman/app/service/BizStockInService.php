@@ -100,8 +100,14 @@ class BizStockInService
                     'packQty' => $item['pack_qty'] ?? 1,
                     'originalQuantity' => $item['original_quantity'] ?? $item['quantity'],
                     'quantity' => $item['quantity'],
+                    // purchase_price 存储为拆价，回传保持拆价（前端回填按 ×packQty 自行反算主单位价）
                     'purchasePrice' => floatval($item['purchase_price']),
-                    '_mainPrice' => floatval($item['purchase_price']),
+                    // _mainPrice 字段语义为主单位(整)价，下发前 ×packQty（pack_qty 兜底 ≥1）
+                    '_mainPrice' => floatval(bcmul(
+                        (string)floatval($item['purchase_price']),
+                        (string)max(1, intval($item['pack_qty'] ?? 0)),
+                        2
+                    )),
                     'amount' => $item['amount'],
                     'productionDate' => $item['production_date'],
                     'expiryDate' => $item['expiry_date'],

@@ -5,7 +5,7 @@ namespace app\service;
 use app\model\BizSalesOrder;
 use app\model\BizOrderItem;
 use app\model\BizOperationRecord;
-use app\model\BizStockPrepare;
+use app\model\BizStockOut;
 use app\model\BizInventory;
 
 class HomeStatsService
@@ -18,16 +18,14 @@ class HomeStatsService
      */
     public static function getTodoItems($loginUser)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
         // 待确认订单数（order_status=0 且为开单/还款类型）
-        $pendingOrderCount = BizSalesOrder::where('order_status', '0')
-            ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
-            ->count();
+        $pendingOrderQuery = BizSalesOrder::where('order_status', '0')
+            ->whereIn('source_type', ['0', '2']);
+        DataScopeService::applyParticipantScope($pendingOrderQuery, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+        $pendingOrderCount = $pendingOrderQuery->count();
 
-        // 待出库备货数（status=0 待出库 或 status=1 部分出库）
-        $pendingPrepareCount = BizStockPrepare::whereIn('status', ['0', '1'])
+        // 待确认出库数（status=0 待确认的出库单）
+        $pendingStockOutCount = BizStockOut::where('status', '0')
             ->count();
 
         // 库存预警数（库存数量 <= 预警数量 且 预警数量 > 0）
@@ -37,7 +35,7 @@ class HomeStatsService
 
         return [
             ['key' => 'pendingOrder', 'label' => '待确认订单', 'count' => $pendingOrderCount, 'path' => '/business/order'],
-            ['key' => 'pendingPrepare', 'label' => '待出库备货', 'count' => $pendingPrepareCount, 'path' => '/business/stockPrepare'],
+            ['key' => 'pendingStockOut', 'label' => '待确认出库', 'count' => $pendingStockOutCount, 'path' => '/wms/stockOut'],
             ['key' => 'inventoryWarn', 'label' => '库存预警', 'count' => $inventoryWarnCount, 'path' => '/wms/inventory'],
         ];
     }
@@ -51,8 +49,6 @@ class HomeStatsService
      */
     public static function getSalesTrend($loginUser, $days = 7, $startDate = null, $endDate = null)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
         // 计算日期范围
         if ($startDate && $endDate) {
             $start = $startDate . ' 00:00:00';
@@ -67,7 +63,9 @@ class HomeStatsService
         // 查询每天的销售金额和订单数
         $dailyStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
+            ->where(function ($q) use ($loginUser) {
+                DataScopeService::applyParticipantScope($q, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+            })
             ->where('create_time', '>=', $start)
             ->where('create_time', '<=', $end)
             ->selectRaw('DATE(create_time) as stat_date, SUM(deal_amount) as total_amount, COUNT(*) as order_count')
@@ -77,7 +75,9 @@ class HomeStatsService
 
         $dailyCounts = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
+            ->where(function ($q) use ($loginUser) {
+                DataScopeService::applyParticipantScope($q, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+            })
             ->where('create_time', '>=', $start)
             ->where('create_time', '<=', $end)
             ->selectRaw('DATE(create_time) as stat_date, COUNT(*) as order_count')
@@ -106,19 +106,17 @@ class HomeStatsService
         ];
     }
 
-    public static function getTodayStats($loginUser, $startDate = null, $endDate = null)
+    public static function getTodayStats($loginUser, $startDate = null, $endDate = null, $deptId = null)
     {
-        $userIds = DataScopeService::getVisibleUserIds($loginUser);
-
         $today = date('Y-m-d');
         $monthStart = date('Y-m-01');
         $monthEnd = date('Y-m-t');
         $yearStart = date('Y-01-01');
         $yearEnd = date('Y-12-31');
 
-        $todayStats = self::computeRangeStats($userIds, $today, $today);
-        $monthStats = self::computeRangeStats($userIds, $monthStart, $monthEnd);
-        $yearStats = self::computeRangeStats($userIds, $yearStart, $yearEnd);
+        $todayStats = self::computeRangeStats($loginUser, $today, $today, $deptId);
+        $monthStats = self::computeRangeStats($loginUser, $monthStart, $monthEnd, $deptId);
+        $yearStats = self::computeRangeStats($loginUser, $yearStart, $yearEnd, $deptId);
 
         $result = [
             'dealCustomerCount' => ['today' => $todayStats['dealCustomerCount'], 'month' => $monthStats['dealCustomerCount'], 'year' => $yearStats['dealCustomerCount']],
@@ -133,7 +131,7 @@ class HomeStatsService
         ];
 
         if ($startDate && $endDate) {
-            $customStats = self::computeRangeStats($userIds, $startDate, $endDate);
+            $customStats = self::computeRangeStats($loginUser, $startDate, $endDate, $deptId);
             $result['dealCustomerCount']['custom'] = $customStats['dealCustomerCount'];
             $result['dealAmount']['custom'] = $customStats['dealAmount'];
             $result['paidAmount']['custom'] = $customStats['paidAmount'];
@@ -151,12 +149,13 @@ class HomeStatsService
     /**
      * 计算指定日期区间内的全部业务统计指标
      *
-     * @param array $userIds 可见用户ID集合
+     * @param mixed $loginUser 登录用户（行级范围按参与人：创建人/销售人/管理人任一命中可见用户）
      * @param string $startDate 开始日期 Y-m-d
      * @param string $endDate 结束日期 Y-m-d
+     * @param mixed $deptId 部门ID（可空，按单据/记录的 dept_id 精确筛选）
      * @return array 包含 dealCustomerCount/dealAmount/paidAmount/owedAmount/cashAmount/cardAmount/giftCount/operationCustomerCount/operationAmount 的数组
      */
-    private static function computeRangeStats($userIds, $startDate, $endDate)
+    private static function computeRangeStats($loginUser, $startDate, $endDate, $deptId = null)
     {
         $start = $startDate . ' 00:00:00';
         $end = $endDate . ' 23:59:59';
@@ -164,7 +163,12 @@ class HomeStatsService
         // 合并4次 BizSalesOrder 查询为1次聚合查询（原为 dealCustomers/dealAmount/paidAmount/owedAmount 各一次）
         $orderStats = BizSalesOrder::whereIn('order_status', ['1', '2', '3'])
             ->whereIn('source_type', ['0', '2'])
-            ->whereIn('creator_user_id', $userIds)
+            ->where(function ($q) use ($loginUser) {
+                DataScopeService::applyParticipantScope($q, $loginUser, 'creator_user_id', 'salesperson_ids', 'manager_ids');
+            })
+            ->when($deptId !== null && $deptId !== '', function ($q) use ($deptId) {
+                $q->where('dept_id', $deptId);
+            })
             ->where('create_time', '>=', $start)
             ->where('create_time', '<=', $end)
             ->selectRaw('COUNT(DISTINCT customer_id) as deal_customers, COALESCE(SUM(deal_amount), 0) as deal_amount, COALESCE(SUM(paid_amount), 0) as paid_amount, COALESCE(SUM(owed_amount), 0) as owed_amount')
@@ -180,7 +184,12 @@ class HomeStatsService
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
-            ->whereIn('biz_sales_order.creator_user_id', $userIds)
+            ->where(function ($q) use ($loginUser) {
+                DataScopeService::applyParticipantScope($q, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
+            })
+            ->when($deptId !== null && $deptId !== '', function ($q) use ($deptId) {
+                $q->where('biz_sales_order.dept_id', $deptId);
+            })
             ->where('biz_sales_order.create_time', '>=', $start)
             ->where('biz_sales_order.create_time', '<=', $end)
             ->whereIn('p.method', ['cash', 'card', 'gift'])
@@ -194,7 +203,12 @@ class HomeStatsService
         $giftCount = intval($paymentStats->get('gift')->item_count ?? 0);
 
         // 合并2次 BizOperationRecord 查询为1次聚合查询（原为 operationCustomers/operationAmount 各一次）
-        $operationStats = BizOperationRecord::whereIn('operator_user_id', $userIds)
+        $operationStats = BizOperationRecord::where(function ($q) use ($loginUser) {
+                DataScopeService::applyParticipantScope($q, $loginUser, 'operator_user_id', 'salesperson_ids', 'manager_ids');
+            })
+            ->when($deptId !== null && $deptId !== '', function ($q) use ($deptId) {
+                $q->where('dept_id', $deptId);
+            })
             ->where('operation_date', '>=', $startDate)
             ->where('operation_date', '<=', $endDate)
             ->selectRaw('COUNT(DISTINCT customer_id) as operation_customers, COALESCE(SUM(consume_amount), 0) + COALESCE(SUM(trial_price), 0) as total_amount')

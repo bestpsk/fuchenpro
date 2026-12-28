@@ -210,14 +210,24 @@
     </el-dialog>
 
     <el-dialog title="方案列表" v-model="planListOpen" width="1300px" append-to-body>
-      <el-table :data="planList" v-loading="planListLoading">
+        <el-table :data="planList" v-loading="planListLoading">
         <el-table-column label="方案编号" prop="planNo" show-overflow-tooltip />
         <el-table-column label="方案名称" prop="planName" show-overflow-tooltip />
+        <el-table-column label="方案类型" prop="planType" align="center" width="90">
+          <template #default="scope">
+            <el-tag :type="scope.row.planType === '2' ? 'warning' : 'primary'" size="small">{{ scope.row.planType === '2' ? '订单方案' : '预付方案' }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="回款比例" prop="commissionRate" align="center">
           <template #default="scope">{{ scope.row.commissionRate }}%</template>
         </el-table-column>
         <el-table-column label="方案金额" prop="planAmount" align="right" />
         <el-table-column label="配赠金额" prop="giftAmount" align="right" />
+        <el-table-column label="操作消耗" prop="operationConsumedAmount" align="right">
+          <template #default="scope">
+            <span :style="{ color: parseFloat(scope.row.operationConsumedAmount) > 0 ? '#e6a23c' : '' }">{{ scope.row.operationConsumedAmount ?? 0 }}</span>
+          </template>
+        </el-table-column>
         <el-table-column label="剩余金额" prop="remainingAmount" align="right" />
         <el-table-column label="审核状态" prop="auditStatus" align="center">
           <template #default="scope">
@@ -232,7 +242,7 @@
         <el-table-column label="操作" align="center" width="260">
           <template #default="scope">
             <el-button link type="primary" icon="View" @click="handleViewPlanDetail(scope.row)">详情</el-button>
-            <el-button link type="primary" icon="Edit" @click="handleEditPlan(scope.row)" v-hasPermi="['business:plan:edit']" v-if="scope.row.auditStatus === '0' || scope.row.auditStatus === '4'">编辑</el-button>
+            <el-button link type="primary" icon="Edit" @click="handleEditPlan(scope.row)" v-hasPermi="['business:plan:edit']" v-if="(scope.row.auditStatus === '0' || scope.row.auditStatus === '4') && scope.row.planType !== '2'">编辑</el-button>
             <el-button link type="primary" icon="Check" @click="handleSubmitAudit(scope.row)" v-hasPermi="['business:plan:submitAudit']" v-if="scope.row.auditStatus === '0' || scope.row.auditStatus === '4'">提交审核</el-button>
             <el-button link type="primary" icon="Select" @click="handleAuditPlan(scope.row, true)" v-hasPermi="['business:plan:audit']" v-if="scope.row.auditStatus === '1'">通过</el-button>
             <el-button link type="danger" icon="CloseBold" @click="handleAuditPlan(scope.row, false)" v-hasPermi="['business:plan:audit']" v-if="scope.row.auditStatus === '1'">驳回</el-button>
@@ -325,10 +335,8 @@
               <el-input-number v-model="scope.row.quantity" :min="1" controls-position="right" @change="onItemQuantityChange(scope.$index)" style="width: 100%" />
             </template>
           </el-table-column>
-          <el-table-column label="规格" min-width="60" align="center">
-            <template #default="scope">
-              <span>{{ scope.row.spec || '-' }}</span>
-            </template>
+          <el-table-column label="单位" min-width="60" align="center">
+            <template #default="scope">{{ scope.row.unitType === '1' ? (scope.row.unitLabel || getUnitLabel(scope.row.product?.unit) || '-') : (scope.row.specLabel || getSpecLabel(scope.row.product?.spec) || '-') }}</template>
           </el-table-column>
           <el-table-column label="单价" align="right">
             <template #default="scope">
@@ -354,14 +362,25 @@
       </template>
     </el-dialog>
 
-    <el-dialog title="方案详情" v-model="planDetailOpen" width="900px" append-to-body>
+    <el-dialog title="方案详情" v-model="planDetailOpen" width="1200px" append-to-body>
       <el-descriptions :column="3" border>
         <el-descriptions-item label="方案编号">{{ currentPlan.planNo }}</el-descriptions-item>
         <el-descriptions-item label="方案名称">{{ currentPlan.planName }}</el-descriptions-item>
         <el-descriptions-item label="分成比例">{{ currentPlan.commissionRate }}%</el-descriptions-item>
         <el-descriptions-item label="方案金额">{{ currentPlan.planAmount }}</el-descriptions-item>
         <el-descriptions-item label="配赠金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
-        <el-descriptions-item label="剩余金额">{{ currentPlan.remainingAmount }}</el-descriptions-item>
+        <el-descriptions-item label="货值合计">{{ currentPlan.goodsAmount ?? '-' }}</el-descriptions-item>
+        <el-descriptions-item label="让利差额(货品侧)">
+          <span :style="{ color: parseFloat(currentPlan.discountDiff) > 0 ? '#e6a23c' : '' }">{{ currentPlan.discountDiff ?? '-' }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="服务额度(驻店操作)">{{ currentPlan.serviceQuota ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item label="发货消耗">{{ currentPlan.shippedAmount ?? 0 }}</el-descriptions-item>
+        <el-descriptions-item label="操作消耗">
+          <span :style="{ color: parseFloat(currentPlan.operationConsumedAmount) > 0 ? '#e6a23c' : '' }">{{ currentPlan.operationConsumedAmount ?? 0 }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="剩余金额">
+          <span :style="{ color: parseFloat(currentPlan.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ currentPlan.remainingAmount }}</span>
+        </el-descriptions-item>
         <el-descriptions-item label="生效日期">{{ currentPlan.effectiveDate }}</el-descriptions-item>
         <el-descriptions-item label="失效日期">{{ currentPlan.expiryDate }}</el-descriptions-item>
         <el-descriptions-item label="审核状态">
@@ -379,18 +398,31 @@
         <el-descriptions-item label="审核备注" :span="2">{{ currentPlan.auditRemark || '-' }}</el-descriptions-item>
       </el-descriptions>
       <el-divider content-position="left">配赠明细</el-divider>
+      <div style="margin-bottom: 8px">
+        <el-radio-group v-model="detailUnitMode" size="small">
+          <el-radio-button value="1">主单位(整)</el-radio-button>
+          <el-radio-button value="2">副单位(拆)</el-radio-button>
+        </el-radio-group>
+      </div>
       <el-table :data="currentPlan.items || []" border size="small">
-        <el-table-column label="货品名称" prop="productName" />
-        <el-table-column label="供货商" prop="supplierName" />
-        <el-table-column label="单位类型" min-width="80" align="center">
-          <template #default="scope">{{ scope.row.unitType === '1' ? '主单位整' : '副单位拆' }}</template>
+        <el-table-column label="货品名称" prop="productName" min-width="130" show-overflow-tooltip />
+        <el-table-column label="供货商" prop="supplierName" min-width="100" show-overflow-tooltip />
+        <el-table-column label="单位" min-width="90" align="center">
+          <template #default="scope">{{ detailUnitName(scope.row) }}</template>
         </el-table-column>
-        <el-table-column label="数量" prop="quantity" min-width="80" align="center" />
-        <el-table-column label="规格" prop="spec" min-width="60" align="center" />
-        <el-table-column label="单价" prop="salePrice" min-width="90" align="right" />
+        <el-table-column label="数量" min-width="80" align="center">
+          <template #default="scope">{{ detailDisplayQty(scope.row.quantity, scope.row.packQty) }}</template>
+        </el-table-column>
+        <el-table-column label="单价" min-width="90" align="right">
+          <template #default="scope">{{ detailDisplayPrice(scope.row.salePrice, scope.row.packQty) }}</template>
+        </el-table-column>
         <el-table-column label="总金额" prop="amount" min-width="100" align="right" />
-        <el-table-column label="已出数量" prop="shippedQuantity" min-width="80" align="center" />
-        <el-table-column label="剩余数量" prop="remainingQuantity" min-width="80" align="center" />
+        <el-table-column label="已出数量" min-width="80" align="center">
+          <template #default="scope">{{ detailDisplayQty(scope.row.shippedQuantity, scope.row.packQty) }}</template>
+        </el-table-column>
+        <el-table-column label="剩余数量" min-width="80" align="center">
+          <template #default="scope">{{ detailDisplayQty(scope.row.remainingQuantity, scope.row.packQty) }}</template>
+        </el-table-column>
       </el-table>
 
     </el-dialog>
@@ -673,7 +705,24 @@ function handleRowClick(row) {
 
 function handleEditPlan(row) {
   getPlan(row.planId).then(res => {
-    planForm.value = { ...res.data, items: (res.data.items || []).map(item => ({ ...item })) }
+    // 存储恒为拆值，回载按 unitType 反换算为显示口径（'1'：数量÷packQty、单价×packQty）
+    planForm.value = {
+      ...res.data,
+      items: (res.data.items || []).map(item => {
+        const packQty = item.packQty > 0 ? item.packQty : 1
+        const isMain = (item.unitType ?? '1') === '1'
+        const qty = Number(item.quantity) || 0
+        const price = Number(item.salePrice) || 0
+        return {
+          ...item,
+          packQty,
+          quantity: isMain ? Math.round((qty / packQty) * 10000) / 10000 : qty,
+          salePrice: isMain ? Math.round(price * packQty * 100) / 100 : price,
+          _mainPrice: Math.round(price * packQty * 100) / 100,
+          _prevUnitType: isMain ? '1' : '2'
+        }
+      })
+    }
     planOpen.value = true
     planTitle.value = "修改方案"
   })
@@ -686,7 +735,7 @@ function onGiftAmountChange() {
 function addPlanItem() {
   planForm.value.items.push({
     productId: undefined, productName: '', supplierId: undefined, supplierName: '',
-    unitType: '1', packQty: 1, quantity: 1, spec: '', salePrice: 0, amount: 0,
+    unitType: '1', _prevUnitType: '1', packQty: 1, quantity: 1, spec: '', salePrice: 0, amount: 0,
     unitLabel: '', specLabel: '', _mainPrice: null
   })
 }
@@ -709,6 +758,7 @@ function onProductSelect(index, productId) {
     item.supplierName = product.supplierName || ''
     item.packQty = product.packQty || 1
     item.unitType = '1'
+    item._prevUnitType = '1'
     item._mainPrice = product.salePrice || 0
     item.salePrice = product.salePrice || 0
     item.unitLabel = getUnitLabel(product.unit)
@@ -719,21 +769,39 @@ function onProductSelect(index, productId) {
 
 function onUnitTypeChange(index) {
   const item = planForm.value.items[index]
-  const packQty = item.packQty || 1
+  const packQty = item.packQty > 0 ? item.packQty : 1
+  const prevType = item._prevUnitType ?? item.unitType ?? '1'
+
+  // _mainPrice 始终表示主单位价：按原单位口径回推后再随动单价
+  if (!item._mainPrice && item.salePrice) {
+    item._mainPrice = prevType === '2'
+      ? Math.round((Number(item.salePrice) || 0) * packQty * 100) / 100
+      : Math.round((Number(item.salePrice) || 0) * 100) / 100
+  }
+
   if (item.unitType === '1') {
-    if (item._mainPrice) item.salePrice = item._mainPrice
+    item.salePrice = Math.round((item._mainPrice || 0) * 100) / 100
     item.spec = item.unitLabel || ''
   } else {
-    if (!item._mainPrice && item.salePrice) item._mainPrice = item.salePrice
-    if (item._mainPrice && packQty > 0) item.salePrice = Math.round((item._mainPrice / packQty) * 100) / 100
+    item.salePrice = Math.round(((item._mainPrice || 0) / packQty) * 100) / 100
     item.spec = item.specLabel || ''
   }
+
+  // 数量等值随动：整→拆 ×packQty、拆→整 ÷packQty
+  if (prevType !== item.unitType) {
+    const q = Number(item.quantity) || 0
+    item.quantity = item.unitType === '1'
+      ? Math.round((q / packQty) * 10000) / 10000
+      : Math.round(q * packQty * 100) / 100
+    item._prevUnitType = item.unitType
+  }
+
   onItemQuantityChange(index)
 }
 
 function onItemQuantityChange(index) {
   const item = planForm.value.items[index]
-  item.amount = (parseFloat(item.salePrice) || 0) * (parseInt(item.quantity) || 0)
+  item.amount = (parseFloat(item.salePrice) || 0) * (parseFloat(item.quantity) || 0)
 }
 
 function submitPlanForm() {
@@ -767,8 +835,33 @@ function handlePlanStatusChange(row, val) {
 function handleViewPlanDetail(row) {
   getPlan(row.planId).then(res => {
     currentPlan.value = res.data
+    detailUnitMode.value = '1'
     planDetailOpen.value = true
   })
+}
+
+// 方案详情明细单位显示模式（默认主单位整，与App端一致）
+const detailUnitMode = ref('1')
+
+// 单位名称按显示模式取货品字典：整→主单位名（如盒），拆→副单位名（如支）
+function detailUnitName(row) {
+  const isMain = detailUnitMode.value === '1'
+  const dictValue = row.product ? (isMain ? row.product.unit : row.product.spec) : ''
+  const name = (dictValue ? (isMain ? getUnitLabel(dictValue) : getSpecLabel(dictValue)) : '') || row.spec || '-'
+  return name + (isMain ? '（整）' : '（拆）')
+}
+
+// 副单位存储值换算为显示口径（主单位：数量÷packQty、单价×packQty，总金额不变）
+function detailDisplayQty(qty, packQty) {
+  const n = Number(qty) || 0
+  const pk = Number(packQty) > 0 ? Number(packQty) : 1
+  return detailUnitMode.value === '1' && pk > 1 ? Math.round(n / pk * 100) / 100 : n
+}
+
+function detailDisplayPrice(price, packQty) {
+  const p = Number(price) || 0
+  const pk = Number(packQty) > 0 ? Number(packQty) : 1
+  return detailUnitMode.value === '1' && pk > 1 ? Math.round(p * pk * 100) / 100 : p
 }
 
 getList()

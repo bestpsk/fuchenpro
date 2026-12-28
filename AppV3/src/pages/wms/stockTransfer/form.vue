@@ -292,6 +292,7 @@ function selectProduct(p) {
   item.unit = p.unit || ''
   item.packQty = p.packQty || 1
   item.unitType = '1'
+  item._prevUnitType = '1'
   item.quantity = 1
   showProductPicker.value = false
   // 加载源仓库库存信息
@@ -334,7 +335,19 @@ function refreshStockDisplay(index) {
 
 function onUnitTypeChange(index) {
   const item = form.items[index]
-  item.quantity = 1
+  const packQty = Number(item.packQty) > 0 ? Number(item.packQty) : 1
+  const newType = item.unitType
+  const oldType = item._prevUnitType
+  if (oldType && oldType !== newType) {
+    // 等值随动：整→拆 数量×packQty；拆→整 数量÷packQty
+    const q = Number(item.quantity) || 0
+    if (newType === '1') {
+      item.quantity = Math.round(q / packQty * 100) / 100
+    } else {
+      item.quantity = Math.round(q * packQty * 100) / 100
+    }
+  }
+  item._prevUnitType = newType
   if (item.productId && form.fromWarehouseId) {
     refreshStockDisplay(index)
   }
@@ -359,6 +372,7 @@ function addItem() {
     unit: undefined,
     packQty: 1,
     unitType: '1',
+    _prevUnitType: '1',
     quantity: 1,
     stockInfo: '',
     stockQuantity: -1,

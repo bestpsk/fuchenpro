@@ -565,8 +565,9 @@ async function fallbackGetLocation() {
   if (!geoSuccess) {
     console.warn('浏览器定位失败或不可用，尝试IP定位')
     const ipSuccess = await ipGeolocation()
+    // 无论IP定位成功与否都必须结束加载态，否则会永远停留在"正在获取位置..."
+    locationLoading.value = false
     if (!ipSuccess) {
-      locationLoading.value = false
       locationError.value = true
       location.value.address = '定位失败'
     }
@@ -633,6 +634,13 @@ async function loadUserRule() {
     ruleLoading.value = true
     const res = await getUserAttendanceRule(clockType.value)
     userRule.value = res.data || null
+    // 规则加载完成时若定位已就绪，补算与考勤点距离（避免定位先完成导致距离一直为空）
+    if (userRule.value && userRule.value.workLatitude && userRule.value.workLongitude && location.value.latitude) {
+      distanceToWorkplace.value = calculateDistance(
+        location.value.latitude, location.value.longitude,
+        userRule.value.workLatitude, userRule.value.workLongitude
+      )
+    }
   } catch (e) {
     console.error('获取考勤规则失败', e)
     userRule.value = null
@@ -864,33 +872,12 @@ page {
   align-items: center;
   gap: 10rpx;
   padding: 56rpx 24rpx 40rpx;
-  background: linear-gradient(180deg, #3D6DF7 0%, #5B8FF9 100%);
+  /* 顶部起点与导航条 #3D6DF7 完全一致，向下柔和过渡，消除与标题条的两段色接缝 */
+  background: linear-gradient(180deg, #3D6DF7 0%, #4A7AF6 55%, #5B8FF9 100%);
   margin: -24rpx -24rpx 28rpx;
   border-radius: 0 0 36rpx 36rpx;
   position: relative;
   overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    right: -20%;
-    width: 400rpx;
-    height: 400rpx;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
-    border-radius: 50%;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: -30%;
-    left: -15%;
-    width: 300rpx;
-    height: 300rpx;
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.08) 0%, transparent 70%);
-    border-radius: 50%;
-  }
 }
 
 .date-text {

@@ -13,8 +13,8 @@
             <el-option v-for="item in storeOptions" :key="item.storeId" :label="item.storeName" :value="item.storeId" />
           </el-select>
         </el-form-item>
-        <el-form-item label="业务员">
-          <el-select v-model="filter.creator_user_id" placeholder="全部业务员" clearable filterable style="width: 160px" @change="handleFilterChange">
+        <el-form-item label="销售人">
+          <el-select v-model="filter.creator_user_id" placeholder="全部销售人" clearable filterable style="width: 160px" @change="handleFilterChange">
             <el-option v-for="item in userOptions" :key="item.userId" :label="item.nickName || item.userName" :value="item.userId" />
           </el-select>
         </el-form-item>
@@ -35,7 +35,7 @@
         <el-table :data="receivableList" border v-loading="receivableLoading" show-summary :summary-method="getReceivableSummary">
           <el-table-column label="企业名称" prop="enterpriseName" min-width="140" show-overflow-tooltip />
           <el-table-column label="门店名称" prop="storeName" min-width="120" show-overflow-tooltip />
-          <el-table-column label="业务员" prop="creatorUserName" min-width="100" show-overflow-tooltip />
+          <el-table-column label="销售人" prop="salespersonName" min-width="100" show-overflow-tooltip />
           <el-table-column label="成交金额" min-width="120" align="right">
             <template #default="{ row }">
               <span class="amount-blue">{{ formatMoney(row.dealAmount) }}</span>
@@ -71,7 +71,9 @@
           <el-table-column label="客户名称" prop="customerName" min-width="120" show-overflow-tooltip />
           <el-table-column label="企业名称" prop="enterpriseName" min-width="120" show-overflow-tooltip />
           <el-table-column label="门店名称" prop="storeName" min-width="100" show-overflow-tooltip />
-          <el-table-column label="业务员" prop="creatorUserName" min-width="90" show-overflow-tooltip />
+          <el-table-column label="所属部门" prop="deptName" min-width="100" show-overflow-tooltip />
+          <el-table-column label="销售人" prop="salespersonNames" min-width="90" show-overflow-tooltip />
+          <el-table-column label="管理人" prop="managerNames" min-width="90" show-overflow-tooltip />
           <el-table-column label="成交金额" min-width="100" align="right">
             <template #default="{ row }">
               <span class="amount-blue">{{ formatMoney(row.dealAmount) }}</span>

@@ -41,6 +41,8 @@ class BizOperationRecordController
         if (empty($data['operator_user_name'])) {
             $data['operator_user_name'] = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
         }
+        // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（兼容旧客户端）
+        \app\common\AttributionDefaults::fill($data, $request->loginUser);
         $service = new BizOperationRecordService();
         $result = $service->insertRecord($data);
         return AjaxResult::toAjax($result ? 1 : 0);
@@ -69,7 +71,10 @@ class BizOperationRecordController
     // 获取操作记录详情，包含同一批次的所有操作项目及关联的企业/门店名称
     public function getInfo(Request $request, $id)
     {
-        if (PermissionService::lacksPermi($request->loginUser, 'business:sales:operationList')) {
+        // 详情查询权限与列表入口对应（销售开单/操作记录列表/订单管理/首页最近订单），任一权限通过即可
+        if (PermissionService::lacksPermi($request->loginUser, 'business:sales:operationList')
+            && PermissionService::lacksPermi($request->loginUser, 'business:sales:query')
+            && PermissionService::lacksPermi($request->loginUser, 'business:order:query')) {
             return json(['code' => 403, 'msg' => '没有操作权限']);
         }
         $service = new BizOperationRecordService();

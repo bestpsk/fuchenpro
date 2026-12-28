@@ -17,8 +17,35 @@ class AppHomeController
     {
         $startDate = $request->input('startDate');
         $endDate = $request->input('endDate');
-        $result = HomeStatsService::getTodayStats($request->loginUser, $startDate, $endDate);
+        $deptId = $request->input('deptId');
+        $result = HomeStatsService::getTodayStats($request->loginUser, $startDate, $endDate, $deptId);
         return AjaxResult::success($result);
+    }
+
+    /**
+     * 销售排行（部门TOP/个人TOP）
+     * 复用 PerformanceStatsService 既有均摊口径（金额÷销售人数、计数÷参与人、总数不多出），按成交金额降序取前N
+     */
+    public function performanceTop(Request $request)
+    {
+        $startDate = $request->input('startDate') ?: date('Y-m-01');
+        $endDate = $request->input('endDate') ?: date('Y-m-d');
+        $limit = min(max((int)$request->input('limit', 5), 1), 20);
+
+        $deptRows = \app\service\PerformanceStatsService::getDeptPerformance($request->loginUser, $startDate, $endDate);
+        $userRows = \app\service\PerformanceStatsService::getUserPerformance($request->loginUser, $startDate, $endDate);
+
+        $sortFn = function ($rows) use ($limit) {
+            usort($rows, function ($a, $b) {
+                return ($b['dealAmount'] ?? 0) <=> ($a['dealAmount'] ?? 0);
+            });
+            return array_slice($rows, 0, $limit);
+        };
+
+        return AjaxResult::success([
+            'deptTop' => $sortFn($deptRows),
+            'userTop' => $sortFn($userRows),
+        ]);
     }
 
     public function enterpriseStats(Request $request)

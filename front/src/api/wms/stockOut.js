@@ -19,6 +19,11 @@ export function addStockOut(data) {
   return request({ url: '/wms/stockOut', method: 'post', data: data })
 }
 
+/** 从方案直出创建出货单（出货单直接挂方案明细，可分批出货） */
+export function createStockOutFromPlan(data) {
+  return request({ url: '/wms/stockOut/createFromPlan', method: 'post', data: data })
+}
+
 /** 修改出库单信息 */
 export function updateStockOut(data) {
   return request({ url: '/wms/stockOut', method: 'put', data: data })
@@ -34,6 +39,11 @@ export function confirmStockOut(id, warehouseId) {
   return request({ url: '/wms/stockOut/confirm/' + id, method: 'put', data: { warehouseId } })
 }
 
+/** 出货财务审核（预付方案累计出货超预付款的出货单）：action=pass 通过 / reject 驳回 */
+export function financeAuditStockOut(id, data) {
+  return request({ url: '/wms/stockOut/financeAudit/' + id, method: 'put', data: data })
+}
+
 /** 取消确认出库，将已出库数量归还库存 */
 export function cancelConfirmStockOut(stockOutId) {
   return request({ url: '/wms/stockOut/cancelConfirm/' + stockOutId, method: 'put' })
@@ -47,4 +57,9 @@ export function shipStockOut(id, data) {
 /** 确认收货 */
 export function confirmReceiptStockOut(id) {
   return request({ url: '/wms/stockOut/confirmReceipt/' + id, method: 'put' })
+}
+
+/** 服务出库明细手动核销（登记各明细累计核销数量） */
+export function writeOffStockOut(id, items) {
+  return request({ url: '/wms/stockOut/writeOff/' + id, method: 'put', data: { items } })
 }

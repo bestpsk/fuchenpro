@@ -20,11 +20,11 @@
         </view>
         <view class="info-row">
           <text class="info-label">单位(整)</text>
-          <text class="info-value">{{ info.unit || '-' }}</text>
+          <text class="info-value">{{ info.unit ? dictStore.getDictLabel('biz_product_unit', info.unit) : '-' }}</text>
         </view>
         <view class="info-row">
           <text class="info-label">规格(拆)</text>
-          <text class="info-value">{{ info.spec || '-' }}</text>
+          <text class="info-value">{{ info.spec ? dictStore.getDictLabel('biz_product_spec', info.spec) : '-' }}</text>
         </view>
         <view class="info-row">
           <text class="info-label">包装数量</text>
@@ -36,11 +36,11 @@
         </view>
         <view class="info-row">
           <text class="info-label">出货价(整)</text>
-          <text class="info-value price">¥{{ formatAmount(info.sellingPrice) }}</text>
+          <text class="info-value price">¥{{ formatAmount(info.salePrice) }}</text>
         </view>
         <view class="info-row">
           <text class="info-label">出货价(拆)</text>
-          <text class="info-value price">¥{{ formatAmount(info.splitPrice) }}</text>
+          <text class="info-value price">¥{{ formatAmount(info.salePriceSpec) }}</text>
         </view>
         <view class="info-row">
           <text class="info-label">预警数量</text>
@@ -85,7 +85,9 @@
 import { ref, onMounted } from 'vue'
 import { getProduct, delProduct } from '@/api/wms/product'
 import { checkPermi } from '@/utils/permission'
+import { useDictStore } from '@/store/modules/dict'
 
+const dictStore = useDictStore()
 const info = ref({})
 const productId = ref(null)
 
@@ -142,6 +144,8 @@ onMounted(() => {
   const pages = getCurrentPages()
   const options = pages[pages.length - 1].options || {}
   productId.value = options.id ? parseInt(options.id) : null
+  dictStore.loadDict('biz_product_unit')
+  dictStore.loadDict('biz_product_spec')
   loadDetail()
 })
 </script>

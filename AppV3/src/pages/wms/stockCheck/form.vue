@@ -249,20 +249,25 @@ async function loadInventory() {
     const res = await loadInventoryData({ warehouse_id: currentWarehouseId.value })
     const data = res.data || res
     const list = data.rows || data.items || data || []
-    form.items = list.map(item => ({
-      productId: item.productId,
-      productName: item.productName || '',
-      productCode: item.productCode || '',
-      systemQuantity: item.quantity || item.systemQuantity || 0,
-      actualQuantity: item.quantity || item.systemQuantity || 0,
-      diffQuantity: 0,
-      packQty: item.packQty || 1,
-      unitType: '2',
-      unitLabel: item.unitLabel || '',
-      specLabel: item.specLabel || '',
-      productionDate: '',
-      expiryDate: ''
-    }))
+    form.items = list.map(item => {
+      const packQty = Number(item.packQty) > 0 ? Number(item.packQty) : 1
+      const qtySub = Number(item.quantity || item.systemQuantity) || 0
+      return {
+        productId: item.productId,
+        productName: item.productName || '',
+        productCode: item.productCode || '',
+        systemQuantity: qtySub,
+        // 默认主单位(整)：实际数量显示值 = 拆值÷packQty，与 displaySystemQty/onActualChange/submit 换算口径一致
+        actualQuantity: Math.round(qtySub / packQty * 100) / 100,
+        diffQuantity: 0,
+        packQty,
+        unitType: '1',
+        unitLabel: item.unitLabel || '',
+        specLabel: item.specLabel || '',
+        productionDate: '',
+        expiryDate: ''
+      }
+    })
   } catch (e) {
     console.error('加载库存数据失败:', e)
     uni.showToast({ title: '加载库存数据失败', icon: 'none' })
@@ -282,7 +287,7 @@ async function loadDetail() {
       warehouseId: data.warehouseId || undefined,
       items: (data.items || []).map(item => {
         const packQty = item.packQty || 1
-        const unitType = item.unitType || '2'
+        const unitType = item.unitType || '1'
         const systemQuantity = item.systemQuantity || 0
         const actualQuantitySub = item.actualQuantity || 0
         // 根据单位类型换算显示数量

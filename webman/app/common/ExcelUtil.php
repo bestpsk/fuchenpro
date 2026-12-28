@@ -93,6 +93,32 @@ class ExcelUtil
         return $this->outputExcel($sheetName);
     }
 
+    // 导出多分表Excel文件（一个工作簿多个工作表），供对账等需要明细+汇总分表展示的场景
+    // $sheets 每项结构：['name' => 工作表名, 'title' => 标题行, 'fields' => [字段名 => 字段配置], 'list' => 数据列表]
+    public function exportMultiSheets(array $sheets, string $filename): Response
+    {
+        $this->spreadsheet = new Spreadsheet();
+        $this->type = self::TYPE_EXPORT;
+
+        foreach (array_values($sheets) as $index => $sheetConfig) {
+            if ($index === 0) {
+                $this->sheet = $this->spreadsheet->getActiveSheet();
+            } else {
+                $this->sheet = $this->spreadsheet->createSheet();
+            }
+            $this->sheet->setTitle($sheetConfig['name']);
+            $this->setFields($sheetConfig['fields']);
+            $this->list = $sheetConfig['list'] ?? [];
+            $this->title = $sheetConfig['title'] ?? '';
+            $this->rownum = 0;
+
+            $this->createTitle();
+            $this->writeSheet();
+        }
+
+        return $this->outputExcel($filename);
+    }
+
     // 生成导入模板Excel文件（仅包含表头，无数据行）
     public function importTemplateExcel(string $sheetName, string $title = ''): Response
     {

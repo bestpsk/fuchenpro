@@ -137,7 +137,13 @@ page {
 
 .header-section {
   background: linear-gradient(180deg, #3D6DF7 0%, #5B8FF9 100%);
+  /* #ifdef H5 */
+  /* 顶部留白由 --app-safe-top 按全屏/沉浸式自适应（见 App.vue initSafeAreaTop），非全屏不预留状态栏高度 */
+  padding: calc(60rpx + var(--app-safe-top, 0px)) 30rpx 110rpx;
+  /* #endif */
+  /* #ifndef H5 */
   padding: calc(60rpx + env(safe-area-inset-top)) 30rpx 110rpx;
+  /* #endif */
   color: white;
 }
 

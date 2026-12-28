@@ -52,9 +52,15 @@ class BizRepaymentService
         if (!empty($params['end_date'])) {
             $query->where('create_time', '<=', $params['end_date'] . ' 23:59:59');
         }
+        // 销售人筛选：支持多销售人单据（salesperson_ids 逗号分隔）
+        if (!empty($params['salesperson_id'])) {
+            $query->whereRaw('FIND_IN_SET(?, salesperson_ids)', [$params['salesperson_id']]);
+        }
+        if (!empty($params['dept_id'])) {
+            $query->where('dept_id', $params['dept_id']);
+        }
         if (!empty($params['login_user']) && !$params['login_user']->isAdmin()) {
-            $visibleUserIds = DataScopeService::getVisibleUserIds($params['login_user']);
-            $query->whereIn('creator_user_id', $visibleUserIds);
+            DataScopeService::applyParticipantScope($query, $params['login_user'], 'creator_user_id', 'salesperson_ids', 'manager_ids');
         }
         
         $pageNum = intval($params['page_num'] ?? 1);
@@ -74,7 +80,24 @@ class BizRepaymentService
         // 数据范围：非管理员仅可查询可见企业下的欠款套餐，防止跨企业越权
         DataScopeService::applyUserScope($query, $loginUser, 'enterprise_id', 'enterprise');
 
-        return $query->get();
+        $packages = $query->get();
+
+        // 附带原订单的部门/销售人/管理人（还款弹窗默认沿用欠款订单归属，可修改）
+        $orderIds = $packages->pluck('order_id')->filter()->unique()->values();
+        if ($orderIds->isNotEmpty()) {
+            $orderMap = BizSalesOrder::whereIn('order_id', $orderIds)->get()->keyBy('order_id');
+            foreach ($packages as $package) {
+                $order = $orderMap->get($package->order_id);
+                $package->dept_id = $order->dept_id ?? null;
+                $package->dept_name = $order->dept_name ?? '';
+                $package->salesperson_ids = $order->salesperson_ids ?? null;
+                $package->salesperson_names = $order->salesperson_names ?? '';
+                $package->manager_ids = $order->manager_ids ?? null;
+                $package->manager_names = $order->manager_names ?? '';
+            }
+        }
+
+        return $packages;
     }
 
     // 根据ID查询还款记录详情
@@ -88,7 +111,8 @@ class BizRepaymentService
     public function insertRepayment($data, $autoAudit = false)
     {
         $data['repayment_no'] = $this->generateRepaymentNo();
-        $data['create_time'] = date('Y-m-d H:i:s');
+        // create_time 可由外部传入（历史数据导入按表格日期入账），未传入取当前时间
+        $data['create_time'] = $data['create_time'] ?? date('Y-m-d H:i:s');
         $data['status'] = $autoAudit ? '1' : '0';
 
         Db::beginTransaction();
@@ -187,10 +211,16 @@ class BizRepaymentService
             'finance_audit_status' => '0',
             'creator_user_id' => $data['creator_user_id'] ?? null,
             'creator_user_name' => $data['creator_user_name'] ?? '',
+            'dept_id' => $data['dept_id'] ?? null,
+            'dept_name' => $data['dept_name'] ?? '',
+            'salesperson_ids' => $data['salesperson_ids'] ?? null,
+            'salesperson_names' => $data['salesperson_names'] ?? '',
+            'manager_ids' => $data['manager_ids'] ?? null,
+            'manager_names' => $data['manager_names'] ?? '',
             'customer_feedback' => '',
             'remark' => ($data['remark'] ?? '') . ' [还款订单]',
             'create_by' => $data['create_by'] ?? '',
-            'create_time' => date('Y-m-d H:i:s')
+            'create_time' => $data['create_time'] ?? date('Y-m-d H:i:s')
         ]);
 
         BizOrderItem::create([
@@ -203,7 +233,7 @@ class BizRepaymentService
             'owed_amount' => 0,
             'customer_feedback' => '',
             'remark' => '支付方式: ' . ($data['payment_method'] ?? '-'),
-            'create_time' => date('Y-m-d H:i:s')
+            'create_time' => $data['create_time'] ?? date('Y-m-d H:i:s')
         ]);
 
         return $order;
@@ -254,8 +284,8 @@ class BizRepaymentService
             $orderService = new BizSalesOrderService();
             // 依次完成企业审核与财务审核（财务审核内部会扣减套餐欠款并更新还款记录）
             $orderService->enterpriseAudit($order->order_id, $auditBy, 'open');
-            $financeResult = $orderService->financeAudit($order->order_id, $auditBy);
-            if (!$financeResult) {
+            $financeRet = $orderService->financeAudit($order->order_id, $auditBy);
+            if (empty($financeRet['result'])) {
                 Db::rollBack();
                 return false;
             }

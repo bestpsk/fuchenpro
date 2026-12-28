@@ -1,6 +1,6 @@
 <template>
   <view class="header-section">
-    <view class="header-nav" :style="{ paddingTop: statusBarHeight + 'px' }">
+    <view class="header-nav">
       <view class="nav-content">
         <view class="nav-left" @click="handleUserInfo">
           <u-avatar :src="userInfo.avatar" size="80" />
@@ -53,7 +53,6 @@ import QuickMenu from './QuickMenu.vue'
 const userStore = useUserStore()
 const { isFullscreen, toggleFullscreen } = useFullscreen()
 
-const statusBarHeight = ref(44)
 const messageCount = ref(0)
 const welcomeSlogan = ref('开启美好的一天')
 
@@ -70,12 +69,6 @@ const greeting = computed(() => {
   if (hour < 12) return '早上好'
   if (hour < 18) return '下午好'
   return '晚上好'
-})
-
-uni.getSystemInfoSync({
-  success: (res) => {
-    statusBarHeight.value = res.statusBarHeight
-  }
 })
 
 function loadUnreadCount() {
@@ -162,6 +155,13 @@ defineExpose({ loadUnreadCount })
 
 .header-nav {
   padding: 20rpx 30rpx 24rpx;
+  /* #ifdef H5 */
+  /* 顶部留白由 --app-safe-top 按全屏/沉浸式自适应（见 App.vue initSafeAreaTop），非全屏不预留状态栏高度 */
+  padding-top: calc(20rpx + var(--app-safe-top, 0px));
+  /* #endif */
+  /* #ifndef H5 */
+  padding-top: calc(20rpx + env(safe-area-inset-top));
+  /* #endif */
   color: #fff;
   position: relative;
   z-index: 1;

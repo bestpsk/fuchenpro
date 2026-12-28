@@ -28,16 +28,69 @@ class FinanceStatsService
 
         self::applyFilter($query, $filter);
 
-        $list = $query->selectRaw('enterprise_id, enterprise_name, store_id, store_name, creator_user_id, creator_user_name,
-                                   SUM(owed_amount) as owed_amount,
-                                   SUM(deal_amount) as deal_amount,
-                                   SUM(paid_amount) as paid_amount,
-                                   MAX(create_time) as last_order_time,
-                                   COUNT(*) as order_count')
-            ->groupBy('enterprise_id', 'enterprise_name', 'store_id', 'store_name', 'creator_user_id', 'creator_user_name')
-            ->orderBy('owed_amount', 'desc')
-            ->get()
-            ->toArray();
+        $orders = $query->select(['order_id', 'enterprise_id', 'enterprise_name', 'store_id', 'store_name',
+                                   'creator_user_id', 'creator_user_name', 'salesperson_ids', 'salesperson_names',
+                                   'owed_amount', 'deal_amount', 'paid_amount', 'create_time'])
+            ->orderBy('create_time', 'asc')
+            ->get();
+
+        // 按销售人均摊（多销售人时金额与单数各 1/N，保证求和=真实总数不多出）
+        $rows = [];
+        foreach ($orders as $order) {
+            // 销售人ID与姓名按位置对应、按ID去重
+            $ids = array_map('intval', explode(',', (string)$order->salesperson_ids));
+            $names = array_map('trim', explode(',', (string)$order->salesperson_names));
+            $salespersons = [];
+            foreach ($ids as $i => $spId) {
+                if ($spId <= 0) continue;
+                if (!isset($salespersons[$spId])) {
+                    $salespersons[$spId] = $names[$i] ?? (string)$order->creator_user_name;
+                }
+            }
+            if (empty($salespersons)) {
+                $salespersons = [(int)$order->creator_user_id => (string)$order->creator_user_name];
+            }
+            $n = count($salespersons);
+            foreach ($salespersons as $spId => $spName) {
+                if ($spId <= 0) continue;
+                $key = $order->enterprise_id . '_' . $order->store_id . '_' . $spId;
+                if (!isset($rows[$key])) {
+                    $rows[$key] = [
+                        'enterprise_id' => $order->enterprise_id,
+                        'enterprise_name' => $order->enterprise_name,
+                        'store_id' => $order->store_id,
+                        'store_name' => $order->store_name,
+                        'salesperson_id' => $spId,
+                        'salesperson_name' => $spName,
+                        'owed_amount' => 0.0,
+                        'deal_amount' => 0.0,
+                        'paid_amount' => 0.0,
+                        'order_count' => 0.0,
+                        'last_order_time' => $order->create_time,
+                    ];
+                }
+                $rows[$key]['owed_amount'] += (float)$order->owed_amount / $n;
+                $rows[$key]['deal_amount'] += (float)$order->deal_amount / $n;
+                $rows[$key]['paid_amount'] += (float)$order->paid_amount / $n;
+                $rows[$key]['order_count'] += 1 / $n;
+                if ((string)$order->create_time > (string)$rows[$key]['last_order_time']) {
+                    $rows[$key]['last_order_time'] = $order->create_time;
+                }
+            }
+        }
+
+        $list = array_values($rows);
+        foreach ($list as &$item) {
+            $item['owed_amount'] = round($item['owed_amount'], 2);
+            $item['deal_amount'] = round($item['deal_amount'], 2);
+            $item['paid_amount'] = round($item['paid_amount'], 2);
+            $item['order_count'] = round($item['order_count'], 2);
+        }
+        unset($item);
+
+        usort($list, function ($a, $b) {
+            return $b['owed_amount'] <=> $a['owed_amount'];
+        });
 
         $totalOwed = 0;
         $totalDeal = 0;
@@ -54,7 +107,7 @@ class FinanceStatsService
                 'owed_amount' => round($totalOwed, 2),
                 'deal_amount' => round($totalDeal, 2),
                 'paid_amount' => round($totalPaid, 2),
-                'order_count' => count($list),
+                'order_count' => $orders->count(),
             ],
         ];
     }
@@ -74,7 +127,8 @@ class FinanceStatsService
         self::applyFilter($query, $filter);
 
         $list = $query->selectRaw('order_id, order_no, customer_id, customer_name, enterprise_name, store_name,
-                                   creator_user_name, owed_amount, deal_amount, paid_amount, create_time')
+                                   dept_name, creator_user_name, salesperson_names, manager_names,
+                                   owed_amount, deal_amount, paid_amount, create_time')
             ->orderBy('create_time', 'asc')
             ->get()
             ->toArray();
@@ -233,7 +287,8 @@ class FinanceStatsService
             $query->where($field('store_id'), $filter['store_id']);
         }
         if (!empty($filter['creator_user_id'])) {
-            $query->where($field('creator_user_id'), $filter['creator_user_id']);
+            // 人员筛选按「销售人」归属（salesperson_ids 逗号分隔，支持多销售人单据）
+            $query->whereRaw('FIND_IN_SET(?, ' . $field('salesperson_ids') . ')', [$filter['creator_user_id']]);
         }
         if (!empty($filter['date_start'])) {
             $query->where($field('create_time'), '>=', $filter['date_start'] . ' 00:00:00');
@@ -241,9 +296,9 @@ class FinanceStatsService
         if (!empty($filter['date_end'])) {
             $query->where($field('create_time'), '<=', $filter['date_end'] . ' 23:59:59');
         }
-        // 数据范围过滤：非管理员仅可见可见范围内的业务员数据
+        // 数据范围过滤：非管理员按参与人（创建人/销售人/管理人任一命中可见用户）取行
         if (!empty($filter['login_user']) && !$filter['login_user']->isAdmin()) {
-            DataScopeService::applyUserScope($query, $filter['login_user'], $field('creator_user_id'), 'user');
+            DataScopeService::applyParticipantScope($query, $filter['login_user'], $field('creator_user_id'), $field('salesperson_ids'), $field('manager_ids'));
         }
     }
 }

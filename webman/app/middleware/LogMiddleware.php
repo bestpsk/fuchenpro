@@ -113,7 +113,6 @@ class LogMiddleware implements MiddlewareInterface
             '/business/operation' => '操作记录',
             '/business/repayment' => '还款管理',
             '/business/cardItem' => '卡项管理',
-            '/business/stockPrepare' => '备货管理',
             '/business/archive' => '档案管理',
             '/business/plan' => '方案管理',
             '/business/schedule' => '排班管理',

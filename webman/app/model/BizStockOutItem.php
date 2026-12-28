@@ -14,9 +14,9 @@ class BizStockOutItem extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'stock_out_id', 'product_id', 'product_name', 'plan_item_id', 'prepare_item_id', 'supplier_id', 'supplier_name',
+        'stock_out_id', 'product_id', 'product_name', 'plan_item_id', 'supplier_id', 'supplier_name',
         'spec', 'unit', 'unit_type', 'pack_qty',
-        'original_quantity', 'quantity', 'sale_price', 'discount_price', 'amount', 'remark'
+        'original_quantity', 'quantity', 'writeoff_quantity', 'writeoff_time', 'writeoff_by', 'sale_price', 'amount', 'remark'
     ];
 
     // 关联所属出库单

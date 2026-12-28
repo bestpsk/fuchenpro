@@ -17,6 +17,7 @@ Route::get('/home/enterprise-stats', [app\controller\AppHomeController::class, '
 Route::get('/home/todo-items', [app\controller\AppHomeController::class, 'todoItems']);
 Route::get('/home/sales-trend', [app\controller\AppHomeController::class, 'salesTrend']);
 Route::get('/home/statsOverview', [app\controller\AppHomeController::class, 'statsOverview']);
+Route::get('/home/performanceTop', [app\controller\AppHomeController::class, 'performanceTop']);
 
 Route::get('/system/user/list', [app\controller\system\SysUserController::class, 'list']);
 Route::post('/system/user/export', [app\controller\system\SysUserController::class, 'export']);
@@ -107,6 +108,17 @@ Route::post('/system/backup/download', [app\controller\system\DatabaseBackupCont
 Route::get('/system/backup/preview/{backupId}', [app\controller\system\DatabaseBackupController::class, 'preview']);
 Route::get('/system/backup/config', [app\controller\system\DatabaseBackupController::class, 'getConfig']);
 Route::put('/system/backup/config', [app\controller\system\DatabaseBackupController::class, 'updateConfig']);
+
+// 数据导入中心（历史数据模板导入：下载模板→填写数据→上传校验→确认导入）
+Route::get('/system/import/tables', [app\controller\system\SysImportController::class, 'tables']);
+Route::post('/system/import/template', [app\controller\system\SysImportController::class, 'template']);
+Route::post('/system/import/preview', [app\controller\system\SysImportController::class, 'preview']);
+Route::post('/system/import/execute', [app\controller\system\SysImportController::class, 'execute']);
+Route::post('/system/import/previewBatch', [app\controller\system\SysImportController::class, 'previewBatch']);
+Route::post('/system/import/executeBatch', [app\controller\system\SysImportController::class, 'executeBatch']);
+Route::post('/system/import/errorReport', [app\controller\system\SysImportController::class, 'errorReport']);
+Route::get('/system/import/recordList', [app\controller\system\SysImportController::class, 'recordList']);
+Route::get('/system/import/recordErrorReport', [app\controller\system\SysImportController::class, 'recordErrorReport']);
 
 Route::get('/system/notice/list', [app\controller\system\SysNoticeController::class, 'list']);
 Route::get('/system/notice/listTop', [app\controller\system\SysNoticeController::class, 'listTop']);
@@ -225,6 +237,8 @@ Route::post('/business/sales/refund/cancel', [app\controller\business\BizSalesOr
 Route::get('/business/package/list', [app\controller\business\BizCustomerPackageController::class, 'list']);
 Route::get('/business/package/byCustomer', [app\controller\business\BizCustomerPackageController::class, 'getByCustomer']);
 Route::get('/business/package/{packageId}', [app\controller\business\BizCustomerPackageController::class, 'getInfo']);
+Route::get('/business/customerCard/list', [app\controller\business\BizCustomerPackageController::class, 'customerCardList']);
+Route::get('/business/customerCard/export', [app\controller\business\BizCustomerPackageController::class, 'customerCardExport']);
 
 Route::get('/business/operation/list', [app\controller\business\BizOperationRecordController::class, 'list']);
 Route::post('/business/operation', [app\controller\business\BizOperationRecordController::class, 'add']);
@@ -247,37 +261,29 @@ Route::delete('/business/cardItem', [app\controller\business\BizCardItemControll
 Route::get('/business/cardItem/{cardItemId}', [app\controller\business\BizCardItemController::class, 'getInfo']);
 Route::post('/business/cardItem/export', [app\controller\business\BizCardItemController::class, 'export']);
 
-Route::get('/business/stockPrepare/list', [app\controller\business\BizStockPrepareController::class, 'list']);
-Route::get('/business/stockPrepare/getActivePreparedAmount', [app\controller\business\BizStockPrepareController::class, 'getActivePreparedAmount']);
-Route::get('/business/stockPrepare/orderListForPrepare', [app\controller\business\BizStockPrepareController::class, 'orderListForPrepare']);
-Route::post('/business/stockPrepare/createFromOrder', [app\controller\business\BizStockPrepareController::class, 'createFromOrder']);
-Route::post('/business/stockPrepare/batchCreateFromOrder', [app\controller\business\BizStockPrepareController::class, 'batchCreateFromOrder']);
-Route::get('/business/stockPrepare/{prepareId}', [app\controller\business\BizStockPrepareController::class, 'getInfo']);
-Route::post('/business/stockPrepare/createStockOut', [app\controller\business\BizStockPrepareController::class, 'createStockOut']);
-Route::post('/business/stockPrepare/createFromPlan', [app\controller\business\BizStockPrepareController::class, 'createFromPlan']);
-Route::post('/business/stockPrepare/export', [app\controller\business\BizStockPrepareController::class, 'export']);
-Route::put('/business/stockPrepare/cancel', [app\controller\business\BizStockPrepareController::class, 'cancel']);
-Route::put('/business/stockPrepare/submit', [app\controller\business\BizStockPrepareController::class, 'submit']);
-Route::put('/business/stockPrepare/enterpriseAudit', [app\controller\business\BizStockPrepareController::class, 'enterpriseAudit']);
-Route::put('/business/stockPrepare/financeAudit', [app\controller\business\BizStockPrepareController::class, 'financeAudit']);
-Route::put('/business/stockPrepare/updateProducts', [app\controller\business\BizStockPrepareController::class, 'updateProducts']);
-Route::put('/business/stockPrepare/updatePlanItems', [app\controller\business\BizStockPrepareController::class, 'updatePlanItems']);
-Route::put('/business/stockPrepare/updateOrders', [app\controller\business\BizStockPrepareController::class, 'updateOrders']);
-Route::put('/business/stockPrepare/debtQuickAdjust', [app\controller\business\BizStockPrepareController::class, 'debtQuickAdjust']);
-Route::delete('/business/stockPrepare/{prepareId}', [app\controller\business\BizStockPrepareController::class, 'delete']);
-
 Route::get('/business/archive/list', [app\controller\business\BizCustomerArchiveController::class, 'list']);
 Route::post('/business/archive/add', [app\controller\business\BizCustomerArchiveController::class, 'add']);
 Route::delete('/business/archive', [app\controller\business\BizCustomerArchiveController::class, 'remove']);
 
+Route::get('/business/address/list', [app\controller\business\BizEnterpriseAddressController::class, 'list']);
+Route::post('/business/address', [app\controller\business\BizEnterpriseAddressController::class, 'add']);
+Route::put('/business/address', [app\controller\business\BizEnterpriseAddressController::class, 'edit']);
+Route::delete('/business/address', [app\controller\business\BizEnterpriseAddressController::class, 'remove']);
+Route::put('/business/address/setDefault', [app\controller\business\BizEnterpriseAddressController::class, 'setDefault']);
+Route::get('/business/address/{addressId}', [app\controller\business\BizEnterpriseAddressController::class, 'getInfo']);
+
 Route::get('/business/plan/enterpriseList', [app\controller\business\BizPlanController::class, 'enterpriseList']);
 Route::get('/business/plan/list', [app\controller\business\BizPlanController::class, 'list']);
+Route::get('/business/plan/listOrdersForPlan', [app\controller\business\BizPlanController::class, 'listOrdersForPlan']);
+Route::get('/business/plan/orderItemsForPlan', [app\controller\business\BizPlanController::class, 'orderItemsForPlan']);
 Route::put('/business/plan/submitAudit/{planId}', [app\controller\business\BizPlanController::class, 'submitAudit']);
 Route::put('/business/plan/audit', [app\controller\business\BizPlanController::class, 'audit']);
 Route::put('/business/plan/changeStatus', [app\controller\business\BizPlanController::class, 'changeStatus']);
+Route::put('/business/plan/closeAudit/{planId}', [app\controller\business\BizPlanController::class, 'closeAudit']);
 Route::post('/business/plan', [app\controller\business\BizPlanController::class, 'add']);
 Route::put('/business/plan', [app\controller\business\BizPlanController::class, 'edit']);
 Route::delete('/business/plan', [app\controller\business\BizPlanController::class, 'remove']);
+Route::get('/business/plan/inFlightAmount', [app\controller\business\BizPlanController::class, 'inFlightAmount']);
 Route::get('/business/plan/{planId}', [app\controller\business\BizPlanController::class, 'getInfo']);
 Route::post('/business/plan/export', [app\controller\business\BizPlanController::class, 'export']);
 Route::post('/business/plan/remaining/handle', [app\controller\business\BizPlanController::class, 'handleRemaining']);
@@ -437,10 +443,13 @@ Route::get('/wms/stockIn/{stockInId}', [app\controller\wms\BizStockInController:
 Route::post('/wms/stockOut/export', [app\controller\wms\BizStockOutController::class, 'export']);
 Route::get('/wms/stockOut/list', [app\controller\wms\BizStockOutController::class, 'list']);
 Route::put('/wms/stockOut/confirm/{id}', [app\controller\wms\BizStockOutController::class, 'confirm']);
+Route::put('/wms/stockOut/financeAudit/{id}', [app\controller\wms\BizStockOutController::class, 'financeAudit']);
 Route::put('/wms/stockOut/cancelConfirm/{id}', [app\controller\wms\BizStockOutController::class, 'cancelConfirm']);
 Route::put('/wms/stockOut/ship/{id}', [app\controller\wms\BizStockOutController::class, 'ship']);
 Route::put('/wms/stockOut/confirmReceipt/{id}', [app\controller\wms\BizStockOutController::class, 'confirmReceipt']);
+Route::put('/wms/stockOut/writeOff/{id}', [app\controller\wms\BizStockOutController::class, 'writeOff']);
 Route::post('/wms/stockOut', [app\controller\wms\BizStockOutController::class, 'add']);
+Route::post('/wms/stockOut/createFromPlan', [app\controller\wms\BizStockOutController::class, 'createFromPlan']);
 Route::put('/wms/stockOut', [app\controller\wms\BizStockOutController::class, 'edit']);
 Route::delete('/wms/stockOut', [app\controller\wms\BizStockOutController::class, 'remove']);
 Route::get('/wms/stockOut/{stockOutId}', [app\controller\wms\BizStockOutController::class, 'getInfo']);
@@ -504,7 +513,6 @@ Route::get('/statistics/wms/turnover', [app\controller\statistics\WmsStatsContro
 Route::post('/statistics/wms/exportSlowMoving', [app\controller\statistics\WmsStatsController::class, 'exportSlowMoving']);
 Route::post('/statistics/wms/exportWarning', [app\controller\statistics\WmsStatsController::class, 'exportWarning']);
 
-Route::get('/statistics/prepare/amountStats', [app\controller\statistics\StockPrepareStatsController::class, 'amountStats']);
 Route::get('/statistics/prepare/planExecution', [app\controller\statistics\StockPrepareStatsController::class, 'planExecution']);
 Route::get('/statistics/prepare/shipmentRate', [app\controller\statistics\StockPrepareStatsController::class, 'shipmentRate']);
 Route::post('/statistics/prepare/exportPlanExecution', [app\controller\statistics\StockPrepareStatsController::class, 'exportPlanExecution']);

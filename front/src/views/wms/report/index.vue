@@ -54,6 +54,16 @@
               <el-option v-for="w in warehouseList" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId" />
             </el-select>
           </el-form-item>
+          <el-form-item label="所属部门">
+            <el-select v-model="stockOutQuery.deptId" placeholder="全部部门" filterable clearable style="width: 150px">
+              <el-option v-for="d in deptOptions" :key="d.deptId" :label="d.deptName" :value="d.deptId" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="销售人">
+            <el-select v-model="stockOutQuery.salespersonId" placeholder="全部销售人" filterable clearable style="width: 150px">
+              <el-option v-for="u in userOptions" :key="u.userId" :label="u.nick_name || u.nickName || u.userName || '未设置姓名'" :value="u.userId" />
+            </el-select>
+          </el-form-item>
           <el-form-item>
             <el-button type="primary" icon="Search" @click="getStockOutSummary">查询</el-button>
             <el-button type="warning" plain icon="Download" @click="handleExportStockOut" v-hasPermi="['wms:report:export']">导出</el-button>
@@ -64,6 +74,8 @@
           <el-table-column label="类别" min-width="90" align="center">
             <template #default="scope"><dict-tag :options="biz_product_category" :value="scope.row.category" /></template>
           </el-table-column>
+          <el-table-column label="所属部门" prop="deptName" min-width="110" show-overflow-tooltip />
+          <el-table-column label="销售人" prop="salespersonNames" min-width="110" show-overflow-tooltip />
           <el-table-column label="换算" min-width="100" align="center">
             <template #default="scope">
               <span v-if="scope.row.packQty > 1">1{{ getUnitLabel(scope.row.unit) }}={{ scope.row.packQty }}{{ getSpecLabel(scope.row.spec) }}</span>
@@ -214,10 +226,23 @@
  */
 import { stockInSummary, stockOutSummary, inventoryTurnover, productFlow, expiryInventory } from "@/api/wms/report"
 import { searchProduct } from "@/api/wms/product"
+import { listUser, deptTreeSelect } from "@/api/system/user"
 import { useWarehouse } from '@/composables/useWarehouse'
 
 const { proxy } = getCurrentInstance()
 const { warehouseList, loadWarehouses } = useWarehouse()
+
+// 出库汇总归属维度筛选选项
+const deptOptions = ref([])
+const userOptions = ref([])
+
+function flattenDeptTree(nodes, out = []) {
+  for (const n of nodes || []) {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  }
+  return out
+}
 
 const { biz_product_category, biz_product_unit, biz_product_spec } = useDict("biz_product_category", "biz_product_unit", "biz_product_spec")
 
@@ -259,7 +284,7 @@ function formatQty(qty, row) {
   qty = qty || 0
   if (packQty > 1 && specLabel) {
     const mainQty = qty / packQty
-    const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(1).replace(/\.0$/, '')
+    const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(2).replace(/\.?0+$/, '')
     return mainQtyStr + unitLabel + '（' + qty + specLabel + '）'
   } else if (unitLabel) {
     return qty + unitLabel
@@ -362,4 +387,6 @@ function handleTabClick(tab) {
 
 getStockInSummary()
 loadWarehouses()
+deptTreeSelect().then(res => { deptOptions.value = flattenDeptTree(res.data || []) })
+listUser({ pageSize: 200 }).then(res => { userOptions.value = res.rows || [] })
 </script>

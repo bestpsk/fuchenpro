@@ -2,6 +2,7 @@
 
 namespace app\service;
 
+use app\model\BizProduct;
 use support\Redis;
 
 /**
@@ -13,6 +14,7 @@ class BizWmsHelper
     /**
      * 处理明细项的单位换算（主单位且包装数>1时，数量×包装数，单价÷包装数）
      * 会修改 $item 的 quantity/original_quantity 及价格字段
+     * 口径：quantity 换算后为拆(最小单位)数量，价格换算后为拆价；original_quantity 保留录入原值
      *
      * @param array  $item        明细项引用
      * @param string $priceField  价格字段名（purchase_price=入库, sale_price=出库）
@@ -21,17 +23,29 @@ class BizWmsHelper
     public static function convertUnitQuantity(array &$item, string $priceField = 'purchase_price'): void
     {
         $unitType = $item['unit_type'] ?? '1';
-        $packQty = intval($item['pack_qty'] ?? 1);
+        // pack_qty 优先取产品表权威值（防客户端回传被篡改/缺失），查不到再用入参，<=0 兜底 1
+        $packQty = 0;
+        if (!empty($item['product_id'])) {
+            $packQty = intval(BizProduct::where('product_id', $item['product_id'])->value('pack_qty') ?? 0);
+        }
+        if ($packQty <= 0) {
+            $packQty = intval($item['pack_qty'] ?? 0);
+        }
+        if ($packQty <= 0) {
+            $packQty = 1;
+        }
+
+        // original_quantity 保留录入原值（不截断小数）
+        $item['original_quantity'] = round(floatval($item['quantity']), 2);
 
         if ($unitType === '1' && $packQty > 1) {
-            $item['original_quantity'] = intval($item['quantity']);
-            $item['quantity'] = intval($item['quantity']) * $packQty;
-            $mainPriceKey = '_main_price';
-            if (isset($item[$mainPriceKey]) && $item[$mainPriceKey] > 0) {
-                $item[$priceField] = bcdiv($item[$mainPriceKey], $packQty, 4);
+            $item['quantity'] = intval(round(floatval($item['quantity']) * $packQty));
+            // 价格换算源优先用入参价格字段（整价÷pack_qty 得拆价），仅当价格字段缺失时回退 _main_price
+            if (isset($item[$priceField]) && $item[$priceField] !== '' && $item[$priceField] !== null) {
+                $item[$priceField] = bcdiv((string)$item[$priceField], (string)$packQty, 4);
+            } elseif (isset($item['_main_price']) && $item['_main_price'] > 0) {
+                $item[$priceField] = bcdiv((string)$item['_main_price'], (string)$packQty, 4);
             }
-        } else {
-            $item['original_quantity'] = intval($item['quantity']);
         }
     }
 

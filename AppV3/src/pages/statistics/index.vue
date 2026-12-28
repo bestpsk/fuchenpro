@@ -61,6 +61,14 @@
           @close="showEndDatePicker = false"
         ></u-datetime-picker>
 
+        <view class="dept-filter">
+          <view class="dept-select" @click="openDeptSelect">
+            <u-icon name="home" size="14" color="#3D6DF7"></u-icon>
+            <text class="dept-select-text" :class="{ 'date-placeholder': !bizDeptId }">{{ getDeptNameById(bizDeptId) || '全部部门' }}</text>
+            <u-icon name="arrow-right" size="12" color="#86909C"></u-icon>
+          </view>
+        </view>
+
         <view class="stat-cards-grid">
           <view class="stat-card blue-card">
             <text class="sc-label">成交客数</text>
@@ -152,7 +160,63 @@
             <text class="empty-text">暂无企业统计数据</text>
           </view>
         </view>
+
+        <view class="section-block">
+          <view class="block-title">销售排行</view>
+          <view v-if="deptTop.length" class="rank-block">
+            <view class="rank-subtitle">部门 TOP{{ deptTop.length }}（按成交金额）</view>
+            <view v-for="(r, idx) in deptTop" :key="'d' + idx" class="rank-item">
+              <view class="rank-no" :class="'top-' + (idx + 1)">{{ idx + 1 }}</view>
+              <view class="rank-main">
+                <text class="rank-name">{{ r.deptName || '未知部门' }}</text>
+                <text class="rank-sub">成交客数 {{ r.dealCustomerCount || 0 }}</text>
+              </view>
+              <text class="rank-amount">{{ formatAmount(r.dealAmount) }}</text>
+            </view>
+          </view>
+          <view v-if="userTop.length" class="rank-block">
+            <view class="rank-subtitle">个人 TOP{{ userTop.length }}（按成交金额）</view>
+            <view v-for="(r, idx) in userTop" :key="'u' + idx" class="rank-item">
+              <view class="rank-no" :class="'top-' + (idx + 1)">{{ idx + 1 }}</view>
+              <view class="rank-main">
+                <text class="rank-name">{{ r.userName || '-' }}</text>
+                <text class="rank-sub">{{ r.deptName ? r.deptName + ' · ' : '' }}成交客数 {{ r.dealCustomerCount || 0 }}</text>
+              </view>
+              <text class="rank-amount">{{ formatAmount(r.dealAmount) }}</text>
+            </view>
+          </view>
+          <view v-if="!deptTop.length && !userTop.length" class="empty-block">
+            <text class="empty-text">暂无排行数据</text>
+          </view>
+        </view>
       </view>
+
+      <u-popup :show="showDeptSelect" mode="bottom" round="16" @close="showDeptSelect = false">
+        <view class="dept-popup">
+          <view class="dp-header">
+            <text class="dp-title">选择部门</text>
+            <view class="dp-close" @click="showDeptSelect = false">
+              <u-icon name="close" size="18" color="#86909C"></u-icon>
+            </view>
+          </view>
+          <view class="dp-search">
+            <u-search v-model="deptKeyword" placeholder="搜索部门名称" :showAction="false"></u-search>
+          </view>
+          <scroll-view scroll-y class="dp-list">
+            <view class="dp-option" @click="selectDept(null)">
+              <text class="dp-name">全部部门</text>
+              <u-icon v-if="!bizDeptId" name="checkmark" size="16" color="#3D6DF7"></u-icon>
+            </view>
+            <view v-for="d in filteredDeptOptions" :key="d.deptId" class="dp-option" @click="selectDept(d)">
+              <text class="dp-name">{{ d.deptName }}</text>
+              <u-icon v-if="String(bizDeptId) === String(d.deptId)" name="checkmark" size="16" color="#3D6DF7"></u-icon>
+            </view>
+            <view v-if="filteredDeptOptions.length === 0" class="empty-block">
+              <text class="empty-text">未找到部门</text>
+            </view>
+          </scroll-view>
+        </view>
+      </u-popup>
 
       <view v-if="currentTab === 1" class="wms-section">
         <view class="time-filter">
@@ -337,7 +401,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { getTodayStats, getEnterpriseStats, getStatsOverview } from '@/api/home'
+import { getTodayStats, getEnterpriseStats, getStatsOverview, getPerformanceTop } from '@/api/home'
+import { deptTreeSelect } from '@/api/system/user'
 import { stockInSummary, stockOutSummary, inventoryTurnover } from '@/api/wms/report'
 import { getMonthStats } from '@/api/attendance'
 
@@ -404,6 +469,16 @@ const startDatePickerValue = ref(Date.now())
 const endDatePickerValue = ref(Date.now())
 
 const enterpriseStats = ref([])
+
+// 部门筛选（指标卡按单据/记录归属部门过滤；底部弹窗+搜索模式）
+const bizDeptId = ref('')
+const showDeptSelect = ref(false)
+const deptKeyword = ref('')
+const deptOptions = ref([])
+
+// 销售排行（部门TOP/个人TOP，复用业绩统计均摊口径）
+const deptTop = ref([])
+const userTop = ref([])
 
 const currentBizData = computed(() => {
   const suffixMap = {
@@ -475,6 +550,7 @@ function selectBizTime(value) {
   bizTimeType.value = value
   if (value === 'today' || value === 'month' || value === 'year') {
     loadEnterpriseStats()
+    loadPerformanceTop()
   }
 }
 
@@ -507,6 +583,63 @@ function confirmCustomDate() {
   }
   loadBizDataCustom()
   loadEnterpriseStats()
+  loadPerformanceTop()
+}
+
+// 部门选择（树拍平 + 关键词过滤 + 选中后刷新指标卡）
+function flattenDeptTree(nodes, list = []) {
+  if (!Array.isArray(nodes)) return list
+  nodes.forEach(node => {
+    list.push({ deptId: node.id, deptName: node.label })
+    if (node.children && node.children.length > 0) flattenDeptTree(node.children, list)
+  })
+  return list
+}
+
+const filteredDeptOptions = computed(() => {
+  const kw = deptKeyword.value.trim()
+  return kw ? deptOptions.value.filter(d => (d.deptName || '').includes(kw)) : deptOptions.value
+})
+
+function getDeptNameById(id) {
+  if (!id) return ''
+  const d = deptOptions.value.find(o => String(o.deptId) === String(id))
+  return d ? d.deptName : ''
+}
+
+function openDeptSelect() {
+  deptKeyword.value = ''
+  showDeptSelect.value = true
+}
+
+function selectDept(d) {
+  bizDeptId.value = d ? String(d.deptId) : ''
+  showDeptSelect.value = false
+  loadBizData()
+  if (customStartDate.value && customEndDate.value) loadBizDataCustom()
+}
+
+async function loadPerformanceTop() {
+  try {
+    const params = { limit: 5 }
+    if (bizTimeType.value === 'custom') {
+      if (!customStartDate.value || !customEndDate.value) return
+      params.startDate = customStartDate.value
+      params.endDate = customEndDate.value
+    } else {
+      const range = getDateRange(bizTimeType.value)
+      params.startDate = range.start
+      params.endDate = range.end
+    }
+    const res = await getPerformanceTop(params)
+    const data = res.data || res || {}
+    deptTop.value = data.deptTop || []
+    userTop.value = data.userTop || []
+  } catch (e) {
+    console.error('加载销售排行失败:', e)
+    deptTop.value = []
+    userTop.value = []
+  }
 }
 
 function formatNum(val) {
@@ -540,7 +673,7 @@ function getDateRange(type) {
 
 async function loadBizData() {
   try {
-    const res = await getTodayStats()
+    const res = await getTodayStats({ deptId: bizDeptId.value || undefined })
     const data = res.data || res || {}
     const dc = data.dealCustomerCount || {}
     const da = data.dealAmount || {}
@@ -588,7 +721,8 @@ async function loadBizDataCustom() {
   try {
     const res = await getTodayStats({
       startDate: customStartDate.value,
-      endDate: customEndDate.value
+      endDate: customEndDate.value,
+      deptId: bizDeptId.value || undefined
     })
     const data = res.data || res || {}
     const dc = data.dealCustomerCount || {}
@@ -732,6 +866,10 @@ function formatAmount(value) {
 onMounted(() => {
   loadBizData()
   loadEnterpriseStats()
+  loadPerformanceTop()
+  deptTreeSelect().then(res => {
+    deptOptions.value = flattenDeptTree(res.data || res || [])
+  }).catch(() => {})
 })
 </script>
 
@@ -996,4 +1134,69 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .empty-block { padding: 32rpx 0; text-align: center; }
 .empty-text { font-size: 26rpx; color: #C9CDD4; }
 .bottom-spacer { height: 40rpx; }
+
+/* 部门筛选 */
+.dept-filter { margin-top: 16rpx; }
+.dept-select {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  background: #fff;
+  border-radius: 12rpx;
+  padding: 18rpx 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(61,109,247,0.06);
+}
+.dept-select-text { flex: 1; font-size: 26rpx; color: #1D2129; &.date-placeholder { color: #86909C; } }
+
+.dept-popup { padding: 24rpx; }
+.dp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+.dp-title { font-size: 30rpx; font-weight: 600; color: #1D2129; }
+.dp-close { padding: 8rpx; }
+.dp-search { margin-bottom: 16rpx; }
+.dp-list { max-height: 520rpx; }
+.dp-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 16rpx;
+  border-bottom: 1rpx solid #F2F3F5;
+}
+.dp-name { font-size: 28rpx; color: #1D2129; }
+
+/* 销售排行 */
+.rank-block { margin-top: 16rpx; }
+.rank-subtitle { font-size: 24rpx; color: #86909C; margin-bottom: 12rpx; }
+.rank-item {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 18rpx 8rpx;
+  border-bottom: 1rpx solid #F2F3F5;
+  &:last-child { border-bottom: none; }
+}
+.rank-no {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 50%;
+  background: #F2F3F5;
+  color: #86909C;
+  font-size: 22rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  &.top-1 { background: #FFF3E8; color: #FF7D00; }
+  &.top-2 { background: #E8F3FF; color: #3D6DF7; }
+  &.top-3 { background: #E8FFEA; color: #00B42A; }
+}
+.rank-main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; overflow: hidden; }
+.rank-name { font-size: 28rpx; color: #1D2129; font-weight: 500; }
+.rank-sub { font-size: 22rpx; color: #86909C; }
+.rank-amount { font-size: 28rpx; color: #3D6DF7; font-weight: 600; flex-shrink: 0; }
 </style>

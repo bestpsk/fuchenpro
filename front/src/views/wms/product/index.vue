@@ -182,7 +182,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="预警数量" prop="warnQty">
+            <el-form-item label="预警数量(最小单位)" prop="warnQty">
               <el-input-number v-model="form.warnQty" :min="0" style="width: 100%" />
             </el-form-item>
           </el-col>

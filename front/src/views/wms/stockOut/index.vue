@@ -32,6 +32,9 @@
         <el-button type="primary" plain icon="Plus" @click="handleAdd" v-hasPermi="['wms:stockOut:add']">新增</el-button>
       </el-col>
       <el-col :span="1.5">
+        <el-button type="success" plain icon="Sell" @click="handlePlanShip()" v-hasPermi="['wms:stockOut:add']">从方案出货</el-button>
+      </el-col>
+      <el-col :span="1.5">
         <el-button type="danger" plain icon="Delete" :disabled="multiple" @click="handleDelete" v-hasPermi="['wms:stockOut:remove']">删除</el-button>
       </el-col>
       <el-col :span="1.5">
@@ -68,10 +71,23 @@
           <el-tag :type="statusTagType(scope.row.status)">{{ statusLabel(scope.row.status) }}</el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="财务审核" min-width="100" align="center">
+        <template #default="scope">
+          <el-tag v-if="scope.row.financeAuditStatus === '1'" type="warning" size="small">待财务审核</el-tag>
+          <el-tag v-else-if="scope.row.financeAuditStatus === '2'" type="success" size="small">审核通过</el-tag>
+          <el-tag v-else-if="scope.row.financeAuditStatus === '3'" type="danger" size="small">已驳回</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="核销状态" min-width="90" align="center">
+        <template #default="scope">
+          <el-tag v-if="scope.row.stockOutType === '5'" :type="writeoffTagType(scope.row.writeoffStatus)">{{ writeoffLabel(scope.row.writeoffStatus) }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="来源标识" min-width="100" align="center">
         <template #default="scope">
-          <span v-if="scope.row.prepareId">备货出库</span>
-          <span v-else-if="scope.row.planId">方案出货</span>
+          <span v-if="scope.row.planId">方案出货</span>
           <span v-else>手动创建</span>
         </template>
       </el-table-column>
@@ -86,15 +102,18 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" min-width="260" align="center">
+      <el-table-column label="操作" min-width="300" align="center" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-if="scope.row.status === '0' && !scope.row.prepareId" v-hasPermi="['wms:stockOut:edit']">修改</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-if="scope.row.status === '0' && (!scope.row.planId || scope.row.stockOutType === '5')" v-hasPermi="['wms:stockOut:edit']">修改</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-if="scope.row.status === '0'" v-hasPermi="['wms:stockOut:remove']">删除</el-button>
           <el-button link type="success" icon="Check" @click="handleConfirm(scope.row)" v-if="scope.row.status === '0'" v-hasPermi="['wms:stockOut:confirm']">确认出库</el-button>
-          <el-button link type="warning" icon="RefreshLeft" @click="handleCancelConfirm(scope.row)" v-if="scope.row.status === '1'" v-hasPermi="['wms:stockOut:confirm']">取消确认</el-button>
-          <el-button link type="primary" icon="Van" @click="handleShip(scope.row)" v-if="scope.row.status === '1'" v-hasPermi="['wms:stockOut:ship']">发货</el-button>
+          <el-button link type="success" icon="CircleCheck" @click="handleFinanceAudit(scope.row, 'pass')" v-if="scope.row.status === '0' && scope.row.financeAuditStatus === '1'" v-hasPermi="['wms:stockOut:financeAudit']">财务通过</el-button>
+          <el-button link type="danger" icon="Close" @click="handleFinanceAudit(scope.row, 'reject')" v-if="scope.row.status === '0' && scope.row.financeAuditStatus === '1'" v-hasPermi="['wms:stockOut:financeAudit']">财务驳回</el-button>
+          <el-button link type="warning" icon="RefreshLeft" @click="handleCancelConfirm(scope.row)" v-if="scope.row.status === '1' || (scope.row.status === '3' && String(scope.row.shipType) === '0')" v-hasPermi="['wms:stockOut:confirm']">取消确认</el-button>
+          <el-button link type="primary" icon="Van" @click="handleShip(scope.row)" v-if="scope.row.status === '1' && scope.row.stockOutType !== '5'" v-hasPermi="['wms:stockOut:ship']">发货</el-button>
           <el-button link type="success" icon="CircleCheck" @click="handleConfirmReceipt(scope.row)" v-if="scope.row.status === '2'" v-hasPermi="['wms:stockOut:receipt']">确认收货</el-button>
+          <el-button link type="warning" icon="Finished" @click="handleWriteOff(scope.row)" v-if="scope.row.stockOutType === '5' && scope.row.status !== '0'" v-hasPermi="['wms:stockOut:confirm']">核销</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -106,7 +125,7 @@
         <el-row :gutter="0">
           <el-col :span="6">
             <el-form-item label="出库类型" prop="stockOutType">
-              <el-select v-model="form.stockOutType" placeholder="请选择" :disabled="isView" style="width: 100%">
+              <el-select v-model="form.stockOutType" placeholder="请选择" :disabled="isView" style="width: 100%" @change="onStockOutTypeChange">
                 <el-option v-for="dict in biz_stock_out_type" :key="dict.value" :label="dict.label" :value="dict.value" />
               </el-select>
             </el-form-item>
@@ -160,6 +179,14 @@
               <el-input v-else :model-value="form.enterpriseName || '-'" disabled />
             </el-form-item>
           </el-col>
+          <el-col :span="6" v-if="form.stockOutType === '5'">
+            <el-form-item label="关联方案">
+              <el-select v-if="!isView" v-model="form.planId" placeholder="搜索方案(可选)" clearable filterable remote :remote-method="searchPlanList" :loading="planLoading" style="width: 100%" @visible-change="onPlanSelectVisible">
+                <el-option v-for="item in planOptions" :key="item.planId" :label="(item.planNo || '') + ' ' + (item.planName || '')" :value="item.planId" />
+              </el-select>
+              <el-input v-else :model-value="form.planName || '-'" disabled />
+            </el-form-item>
+          </el-col>
           <el-col :span="6">
             <el-form-item label="发货方式" prop="shipType">
               <el-select v-if="!isView" v-model="form.shipType" placeholder="请选择" style="width: 100%">
@@ -182,6 +209,23 @@
           </el-col>
         </el-row>
 
+        <el-row v-if="isView && form.shipType == 2 && (form.contactPerson || form.contactPhone || form.shippingAddress)">
+          <el-col :span="6">
+            <el-form-item label="收货人">
+              <el-input :model-value="form.contactPerson || '-'" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="联系电话">
+              <el-input :model-value="form.contactPhone || '-'" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="收货地址">
+              <el-input :model-value="form.shippingAddress || '-'" disabled />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row v-if="isView && form.shipType == 2 && (form.logisticsCompany || form.logisticsNo || form.shipmentDate || form.receiptDate)">
           <el-col :span="6">
             <el-form-item label="物流公司">
@@ -248,13 +292,13 @@
           </el-table-column>
           <el-table-column label="数量" min-width="100" align="center" header-align="center">
             <template #default="scope">
-              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" @change="calcAmount(scope.$index)" style="width: 100%" />
+              <el-input-number v-if="!isView" v-model="scope.row.quantity" :min="1" :precision="scope.row.unitType === '2' ? 0 : 1" @change="calcAmount(scope.$index)" style="width: 100%" />
               <span v-else>{{ scope.row.originalQuantity || scope.row.quantity || 0 }}</span>
             </template>
           </el-table-column>
           <el-table-column label="规格" min-width="60" align="center" header-align="center">
             <template #default="scope">
-              <span>{{ scope.row.unitType === '1' ? getUnitLabel(scope.row.unit) : getSpecLabel(scope.row.spec) }}</span>
+              <span>{{ scope.row.unitType === '1' ? getUnitLabel(scope.row.unit) : (getSpecLabel(scope.row.spec) || scope.row.spec || '-') }}</span>
             </template>
           </el-table-column>
           <el-table-column label="出货单价" min-width="110" align="center" header-align="center">
@@ -265,6 +309,9 @@
           </el-table-column>
           <el-table-column label="金额" min-width="80" align="center" header-align="center">
             <template #default="scope"><span>{{ scope.row.amount }}</span></template>
+          </el-table-column>
+          <el-table-column v-if="isView && form.stockOutType === '5'" label="核销数量" min-width="90" align="center" header-align="center">
+            <template #default="scope"><span>{{ scope.row.writeoffQuantity || 0 }}</span></template>
           </el-table-column>
           <el-table-column label="操作" width="60" align="center" header-align="center" v-if="!isView">
             <template #default="scope"><el-button link type="danger" icon="Delete" @click="removeItem(scope.$index)" /></template>
@@ -291,6 +338,20 @@
           </el-radio-group>
         </el-form-item>
         <template v-if="shipForm.shipType === '2'">
+          <el-form-item label="选择发货地址">
+            <el-select v-model="shipForm.addressId" placeholder="选择企业收货地址" clearable filterable style="width: 100%" @change="onShipAddressSelect">
+              <el-option v-for="a in shipAddressOptions" :key="a.addressId" :label="(a.receiverName || '') + ' ' + (a.receiverPhone || '') + ' ' + (a.receiverAddress || '')" :value="a.addressId" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="收货人">
+            <el-input v-model="shipForm.contactPerson" placeholder="请输入收货人" />
+          </el-form-item>
+          <el-form-item label="联系电话">
+            <el-input v-model="shipForm.contactPhone" placeholder="请输入联系电话" />
+          </el-form-item>
+          <el-form-item label="收货地址">
+            <el-input v-model="shipForm.shippingAddress" placeholder="请输入收货地址" />
+          </el-form-item>
           <el-form-item label="物流公司" prop="logisticsCompany">
             <el-select v-model="shipForm.logisticsCompany" placeholder="请选择物流公司" filterable style="width: 100%">
               <el-option v-for="item in logistics_company" :key="item.value" :label="item.label" :value="item.value" />
@@ -312,6 +373,25 @@
       <template #footer>
         <el-button type="primary" @click="submitShip">确 定</el-button>
         <el-button @click="shipDialogOpen = false">取 消</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog title="服务出库核销" v-model="writeoffDialogOpen" width="720px" append-to-body>
+      <el-table :data="writeoffRows" border style="width: 100%">
+        <el-table-column label="货品" prop="productName" min-width="160" />
+        <el-table-column label="出库数量" prop="quantity" width="100" align="center" />
+        <el-table-column label="已核销数量" width="180" align="center">
+          <template #default="scope">
+            <el-input-number v-model="scope.row.writeoffQuantity" :min="0" :max="scope.row.quantity" :precision="0" style="width: 140px" />
+          </template>
+        </el-table-column>
+        <el-table-column label="核销人" width="110" align="center">
+          <template #default="scope">{{ scope.row.writeoffBy || '-' }}</template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <el-button type="primary" @click="submitWriteOff">提 交</el-button>
+        <el-button @click="writeoffDialogOpen = false">取 消</el-button>
       </template>
     </el-dialog>
 
@@ -378,6 +458,9 @@
       <img :src="previewUrl" style="width: 100%" />
     </el-dialog>
 
+    <!-- 从方案出货：选择本次出货数量（可分批），提交后生成「方案出库」出库单 -->
+    <PlanShipDialog v-model:open="planShipOpen" :plan-id="planShipPlanId" show-plan-select @success="onPlanShipSuccess" />
+
     <!-- 出库仓库选择对话框 -->
     <el-dialog title="选择出库仓库" v-model="confirmWarehouseDialogVisible" width="400px" append-to-body>
       <el-form label-width="80px">
@@ -396,11 +479,15 @@
 </template>
 
 <script setup name="WmsStockOut">
-import { listStockOut, getStockOut, delStockOut, addStockOut, updateStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceiptStockOut } from "@/api/wms/stockOut"
+import { listStockOut, getStockOut, delStockOut, addStockOut, updateStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceiptStockOut, writeOffStockOut, financeAuditStockOut } from "@/api/wms/stockOut"
+import { listPlan } from "@/api/business/plan"
 import { ElMessageBox } from 'element-plus'
+import PlanShipDialog from "@/components/PlanShipDialog/index.vue"
 import { Plus } from '@element-plus/icons-vue'
+import { useRoute } from 'vue-router'
 import { getToken } from '@/utils/auth'
 import { searchProduct } from "@/api/wms/product"
+import { listAddress } from "@/api/business/address"
 import { searchEnterprise } from "@/api/business/enterprise"
 import { searchEmployee } from "@/api/business/employeeConfig"
 import { listWarehouse } from '@/api/wms/warehouse'
@@ -408,6 +495,7 @@ import WarehouseSelector from '@/components/WarehouseSelector/index.vue'
 import { useWarehouse } from '@/composables/useWarehouse'
 
 const { proxy } = getCurrentInstance()
+const route = useRoute()
 const { currentWarehouseId, warehouseList, loadWarehouses } = useWarehouse()
 const { biz_stock_out_type, biz_product_unit, biz_product_spec, logistics_company } = useDict("biz_stock_out_type", "biz_product_unit", "biz_product_spec", "logistics_company")
 
@@ -439,10 +527,22 @@ const confirmWarehouseId = ref(null)
 const confirmWarehouseOptions = ref([])
 const confirmingStockOutId = ref(null)
 
+// 从方案出货：弹窗组件内完成数量选择，提交后生成「方案出库」出库单
+const planShipOpen = ref(false)
+const planShipPlanId = ref(undefined)
+
+// 服务出库：关联方案（可选）与明细核销
+const planOptions = ref([])
+const planLoading = ref(false)
+const writeoffDialogOpen = ref(false)
+const writeoffRows = ref([])
+const currentWriteoffRow = ref(null)
+
 const uploadUrl = import.meta.env.VITE_APP_BASE_API + '/common/upload'
 const uploadHeaders = { Authorization: 'Bearer ' + getToken() }
 
-const shipForm = ref({ shipType: '2', logisticsCompany: '', logisticsNo: '', shipmentImages: '', remark: '' })
+const shipForm = ref({ shipType: '2', logisticsCompany: '', logisticsNo: '', shipmentImages: '', remark: '', contactPerson: '', contactPhone: '', shippingAddress: '', addressId: '' })
+const shipAddressOptions = ref([])
 const shipRules = {
   shipType: [{ required: true, message: "请选择发货方式", trigger: "change" }],
   logisticsCompany: [{ required: true, message: "请选择物流公司", trigger: "change" }],
@@ -471,6 +571,62 @@ function statusTagType(status) {
 function shipTypeLabel(shipType) {
   const map = { '0': '无需发货', '1': '自提', '2': '物流' }
   return map[shipType] || '-'
+}
+function writeoffLabel(status) {
+  const map = { '0': '未核销', '1': '部分核销', '2': '已核销' }
+  return map[status] || '未核销'
+}
+function writeoffTagType(status) {
+  const map = { '0': 'info', '1': 'warning', '2': 'success' }
+  return map[status] || 'info'
+}
+
+// 服务出库类型切换：默认无需发货（出库确认即完成，无发货/收货流转）
+function onStockOutTypeChange(val) {
+  if (val === '5') {
+    form.value.shipType = '0'
+    if (planOptions.value.length === 0) searchPlanList('')
+  }
+}
+
+// 关联方案下拉：按企业过滤（可选），默认拉取已审核方案
+function searchPlanList(query) {
+  planLoading.value = true
+  const params = { pageNum: 1, pageSize: 20, auditStatus: '2' }
+  if (query) params.planName = query
+  if (form.value.enterpriseId) params.enterpriseId = form.value.enterpriseId
+  listPlan(params).then(res => {
+    planOptions.value = res.rows || res.data || []
+    planLoading.value = false
+  }).catch(() => { planLoading.value = false })
+}
+function onPlanSelectVisible(visible) {
+  if (visible && planOptions.value.length === 0) searchPlanList('')
+}
+
+// 服务出库明细手动核销
+function handleWriteOff(row) {
+  currentWriteoffRow.value = row
+  getStockOut(row.stockOutId).then(response => {
+    const data = response.data || response
+    writeoffRows.value = (data.items || []).map(item => ({
+      itemId: item.itemId,
+      productName: item.productName,
+      quantity: item.quantity,
+      originalQuantity: item.originalQuantity,
+      writeoffQuantity: item.writeoffQuantity || 0,
+      writeoffBy: item.writeoffBy
+    }))
+    writeoffDialogOpen.value = true
+  })
+}
+function submitWriteOff() {
+  const items = writeoffRows.value.map(r => ({ itemId: r.itemId, writeoffQuantity: Number(r.writeoffQuantity) || 0 }))
+  writeOffStockOut(currentWriteoffRow.value.stockOutId, items).then(() => {
+    proxy.$modal.msgSuccess('核销成功')
+    writeoffDialogOpen.value = false
+    getList()
+  })
 }
 
 function getUnitLabel(value) { if (!value) return ''; const dict = biz_product_unit.value?.find(d => d.value === String(value)); return dict ? dict.label : '' }
@@ -614,16 +770,25 @@ function handleWarehouseChange(warehouseId) {
 }
 
 function reset() {
-  form.value = { stockOutId: undefined, stockOutType: "1", outTargetType: "1", shipType: "2", warehouseId: currentWarehouseId.value, enterpriseId: undefined, enterpriseName: undefined, contactEmployeeId: undefined, contactEmployeeName: undefined, responsibleId: undefined, responsibleName: undefined, stockOutDate: new Date().toISOString().slice(0, 10), remark: undefined, items: [] }
-  enterpriseOptions.value = []; employeeOptions.value = []; productOptions.value = []
+  form.value = { stockOutId: undefined, stockOutType: "1", outTargetType: "1", shipType: "2", warehouseId: currentWarehouseId.value, enterpriseId: undefined, enterpriseName: undefined, contactEmployeeId: undefined, contactEmployeeName: undefined, responsibleId: undefined, responsibleName: undefined, planId: undefined, planName: undefined, stockOutDate: new Date().toISOString().slice(0, 10), remark: undefined, items: [] }
+  enterpriseOptions.value = []; employeeOptions.value = []; productOptions.value = []; planOptions.value = []
   proxy.resetForm("stockOutRef")
 }
 
 function handleAdd() { reset(); isView.value = false; dialogTitle.value = "新增出库单"; open.value = true }
-function handleUpdate(row) { reset(); getStockOut(row.stockOutId).then(response => { const data = response.data || response; form.value = data; if (!form.value.items) form.value.items = []; form.value.shipType = String(form.value.shipType ?? '2'); form.value.items.forEach(item => { if (item.originalQuantity != null) { item.quantity = item.originalQuantity } if (item.unitType === '1' && item.packQty > 1) { item._mainPrice = Math.round(parseFloat(item.salePrice) * item.packQty * 100) / 100; item.salePrice = item._mainPrice; } else { item._mainPrice = parseFloat(item.salePrice) || 0; } }); if (data.enterpriseId && data.enterpriseName) { enterpriseOptions.value = [{ enterpriseId: data.enterpriseId, enterpriseName: data.enterpriseName }] } if (data.contactEmployeeId && data.contactEmployeeName) { employeeOptions.value = [{ userId: data.contactEmployeeId, userName: data.contactEmployeeName }] } if (data.responsibleId && data.responsibleName) { if (!employeeOptions.value.find(e => e.userId === data.responsibleId)) { employeeOptions.value.push({ userId: data.responsibleId, userName: data.responsibleName }) } } form.value.items.forEach(item => { if (item.productId && item.productName && !productOptions.value.find(p => p.productId === item.productId)) { productOptions.value.push({ productId: item.productId, productName: item.productName, productCode: item.productCode || '' }) } }); isView.value = false; dialogTitle.value = "修改出库单"; open.value = true }) }
+function handleUpdate(row) { reset(); getStockOut(row.stockOutId).then(response => { const data = response.data || response; form.value = data; if (!form.value.items) form.value.items = []; form.value.shipType = String(form.value.shipType ?? '2'); form.value.items.forEach(item => { if (item.originalQuantity != null) { item.quantity = item.originalQuantity } if (item.unitType === '1' && item.packQty > 1) { item._mainPrice = Math.round(parseFloat(item.salePrice) * item.packQty * 100) / 100; item.salePrice = item._mainPrice; } else { item._mainPrice = Math.round((parseFloat(item.salePrice) || 0) * (item.packQty > 0 ? item.packQty : 1) * 100) / 100; } item._prevUnitType = item.unitType; }); if (data.enterpriseId && data.enterpriseName) { enterpriseOptions.value = [{ enterpriseId: data.enterpriseId, enterpriseName: data.enterpriseName }] } if (data.contactEmployeeId && data.contactEmployeeName) { employeeOptions.value = [{ userId: data.contactEmployeeId, userName: data.contactEmployeeName }] } if (data.responsibleId && data.responsibleName) { if (!employeeOptions.value.find(e => e.userId === data.responsibleId)) { employeeOptions.value.push({ userId: data.responsibleId, userName: data.responsibleName }) } } form.value.items.forEach(item => { if (item.productId && item.productName && !productOptions.value.find(p => p.productId === item.productId)) { productOptions.value.push({ productId: item.productId, productName: item.productName, productCode: item.productCode || '' }) } }); if (data.planId && !planOptions.value.find(p => p.planId === data.planId)) { planOptions.value.push({ planId: data.planId, planNo: data.planNo || '', planName: data.planName || '' }) } isView.value = false; dialogTitle.value = "修改出库单"; open.value = true }) }
 function handleView(row) { reset(); getStockOut(row.stockOutId).then(response => { const data = response.data || response; form.value = data; if (!form.value.items) form.value.items = []; isView.value = true; dialogTitle.value = "查看出库单"; open.value = true }) }
 
 function handleConfirm(row) {
+  // 超预付款出货单须财务审核通过后方可确认出库
+  if (String(row.financeAuditStatus) === '1') {
+    proxy.$modal.msgWarning('该出货单出货金额超出预付款金额，需财务审核通过后才能确认出库')
+    return
+  }
+  if (String(row.financeAuditStatus) === '3') {
+    proxy.$modal.msgWarning('该出货单财务审核已驳回，请修改后重新提交审核')
+    return
+  }
   if (!row.warehouseId) {
     // 出库单未指定仓库，弹出仓库选择
     confirmingStockOutId.value = row.stockOutId
@@ -638,6 +803,16 @@ function handleConfirm(row) {
     return confirmStockOut(row.stockOutId)
   }).then(() => {
     proxy.$modal.msgSuccess("出库确认成功")
+    getList()
+  }).catch(() => {})
+}
+
+function handleFinanceAudit(row, action) {
+  const tip = action === 'pass' ? '确认财务审核通过该出货单？通过后方可确认出库。' : '确认驳回该出货单？驳回后修改出货单将自动重新进入待审核。'
+  proxy.$modal.confirm(tip).then(() => {
+    return financeAuditStockOut(row.stockOutId, { action })
+  }).then(() => {
+    proxy.$modal.msgSuccess(action === 'pass' ? '财务审核通过，可确认出库' : '已驳回')
     getList()
   }).catch(() => {})
 }
@@ -667,10 +842,51 @@ function handleCancelConfirm(row) {
 
 function handleShip(row) {
   currentShipRow.value = row
-  shipForm.value = { shipType: '2', logisticsCompany: '', logisticsNo: '', shipmentImages: '', remark: '' }
+  shipForm.value = {
+    shipType: String(row.shipType) === '1' ? '1' : '2',
+    logisticsCompany: '', logisticsNo: '', shipmentImages: '', remark: '',
+    // 收货信息直接带出出库单快照（统一出货时选择/填写），可微调
+    contactPerson: row.contactPerson || '',
+    contactPhone: row.contactPhone || '',
+    shippingAddress: row.shippingAddress || '',
+    addressId: ''
+  }
   shipFileList.value = []
   shipDialogOpen.value = true
+  loadShipAddresses(row)
   nextTick(() => { shipFormRef.value?.clearValidate() })
+}
+
+// 加载企业收货地址池：优先匹配出库单快照地址，否则默认选中企业默认地址
+function loadShipAddresses(row) {
+  shipAddressOptions.value = []
+  if (!row || !row.enterpriseId) return
+  listAddress({ enterpriseId: row.enterpriseId, pageNum: 1, pageSize: 100 }).then(res => {
+    shipAddressOptions.value = res.rows || []
+    const snapshot = shipForm.value
+    const matched = shipAddressOptions.value.find(a =>
+      (a.receiverName || '') === (snapshot.contactPerson || '') &&
+      (a.receiverPhone || '') === (snapshot.contactPhone || '') &&
+      (a.receiverAddress || '') === (snapshot.shippingAddress || ''))
+    const def = shipAddressOptions.value.find(a => a.isDefault === '1')
+    const target = matched || def
+    if (target) {
+      shipForm.value.addressId = target.addressId
+    }
+    // 快照为空时用默认地址带出收货信息；已有快照则保留（可在下拉中手动改选）
+    if (!matched && def && !snapshot.contactPerson && !snapshot.contactPhone && !snapshot.shippingAddress) {
+      onShipAddressSelect(def.addressId)
+    }
+  })
+}
+
+function onShipAddressSelect(addressId) {
+  const a = shipAddressOptions.value.find(x => String(x.addressId) === String(addressId))
+  if (a) {
+    shipForm.value.contactPerson = a.receiverName || ''
+    shipForm.value.contactPhone = a.receiverPhone || ''
+    shipForm.value.shippingAddress = a.receiverAddress || ''
+  }
 }
 
 function handleShipUploadSuccess(response, file, fileList) {
@@ -718,6 +934,10 @@ function submitShip() {
         data.logisticsCompany = shipForm.value.logisticsCompany
         data.logisticsNo = shipForm.value.logisticsNo
       }
+      // 保存收货信息（发货时可微调，随出库单留痕）
+      data.contactPerson = shipForm.value.contactPerson || ''
+      data.contactPhone = shipForm.value.contactPhone || ''
+      data.shippingAddress = shipForm.value.shippingAddress || ''
       if (shipForm.value.shipmentImages) data.shipmentImages = shipForm.value.shipmentImages
       if (shipForm.value.remark) data.remark = shipForm.value.remark
       shipStockOut(currentShipRow.value.stockOutId, data).then(() => {
@@ -755,16 +975,32 @@ function onProductSelect(index) {
     form.value.items[index].salePriceSpec = product.salePriceSpec || product.salePrice || 0
     form.value.items[index].inventoryQty = product.inventoryQty
     form.value.items[index].unitType = '1'
+    form.value.items[index]._prevUnitType = '1'
     calcAmount(index)
   }
 }
 
 function onUnitTypeChange(index) {
-  // 单位类型切换仅切换显示状态，数值换算统一由后端处理
+  const item = form.value.items[index]
+  const packQty = item.packQty > 0 ? item.packQty : 1
+  const prevType = item._prevUnitType ?? item.unitType ?? '1'
+  // 数量与单价等值随动：整→拆 数量×packQty、单价÷packQty；拆→整 反之
+  if (prevType !== item.unitType) {
+    const q = Number(item.quantity) || 0
+    const price = Number(item.salePrice) || 0
+    if (item.unitType === '1') {
+      item.quantity = Math.round(q / packQty * 10000) / 10000
+      item.salePrice = Math.round(price * packQty * 100) / 100
+    } else {
+      item.quantity = Math.round(q * packQty * 10000) / 10000
+      item.salePrice = Math.round(price / packQty * 100) / 100
+    }
+    item._prevUnitType = item.unitType
+  }
   calcAmount(index)
 }
 
-function calcAmount(index) { const item = form.value.items[index]; item.amount = (item.quantity * item.salePrice).toFixed(2) }
+function calcAmount(index) { const item = form.value.items[index]; const packQty = item.packQty > 0 ? item.packQty : 1; item._mainPrice = Math.round((Number(item.salePrice) || 0) * (item.unitType === '1' ? 1 : packQty) * 100) / 100; item.amount = (item.quantity * item.salePrice).toFixed(2) }
 function onEnterpriseSelect(val) { const ent = enterpriseOptions.value.find(e => e.enterpriseId === val); if (ent) form.value.enterpriseName = ent.enterpriseName }
 function onEmployeeSelect(val) { const emp = employeeOptions.value.find(e => e.userId === val); if (emp) form.value.responsibleName = emp.userName }
 function onContactEmployeeSelect(val) { const emp = employeeOptions.value.find(e => e.userId === val); if (emp) form.value.contactEmployeeName = emp.userName }
@@ -772,6 +1008,18 @@ function onTargetTypeChange(val) { form.value.enterpriseId = undefined; form.val
 function searchEnterpriseList(keyword) { enterpriseLoading.value = true; searchEnterprise(keyword).then(res => { enterpriseOptions.value = res.data || []; enterpriseLoading.value = false }) }
 function searchEmployeeList(keyword) { employeeLoading.value = true; searchEmployee(keyword).then(res => { employeeOptions.value = res.data || []; employeeLoading.value = false }) }
 function searchProductList(keyword) { productLoading.value = true; searchProduct(keyword).then(res => { productOptions.value = res.data || []; productLoading.value = false }) }
+
+/* ---------------- 从方案出货（弹窗内选择本次出货数量，可分批） ---------------- */
+function handlePlanShip() {
+  planShipPlanId.value = undefined
+  planShipOpen.value = true
+}
+
+// 出货单已生成：本页仅需完成 确认出库→发货→收货
+function onPlanShipSuccess(stockOut) {
+  proxy.$modal.msgSuccess((stockOut?.stockOutNo ? '出货单 ' + stockOut.stockOutNo + ' 已生成' : '出货成功') + '，请继续完成确认出库、发货、收货')
+  getList()
+}
 
 function submitForm() {
   proxy.$refs["stockOutRef"].validate(valid => {
@@ -782,6 +1030,8 @@ function submitForm() {
       delete submitData.code
       delete submitData.msg
       submitData.outTargetType = form.value.outTargetType || '1'
+      // 关联方案仅服务出库（stockOutType='5'）生效，其他类型不落方案关联
+      submitData.planId = form.value.stockOutType === '5' ? (form.value.planId || null) : null
       submitData.enterpriseId = form.value.enterpriseId || null
       submitData.enterpriseName = form.value.enterpriseName || null
       submitData.contactEmployeeId = form.value.contactEmployeeId || null
@@ -827,9 +1077,27 @@ function handleExport() {
 
 function cancel() { open.value = false; reset() }
 
+// 方案管理"出货"入口跳转（/wms/stockOut?planId=xx）：自动打开方案出货弹窗并带入方案
+// keep-alive 缓存下 onMounted 不会重复触发，须在 onActivated 中同步处理，同一方案不重复弹窗
+let handledShipPlanId = null
+function openShipFromRoute() {
+  const planId = route.query.planId
+  if (!planId || String(planId) === String(handledShipPlanId)) return
+  handledShipPlanId = planId
+  planShipPlanId.value = planId
+  planShipOpen.value = true
+}
+
 onMounted(async () => {
   await loadWarehouses()
   getList()
+  openShipFromRoute()
+})
+
+onActivated(() => {
+  // 从方案管理切回时刷新列表，确保能看到新生成的方案出库单
+  getList()
+  openShipFromRoute()
 })
 </script>
 

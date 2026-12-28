@@ -41,3 +41,16 @@ export function getStatsOverview() {
     method: 'get'
   })
 }
+
+/**
+ * 销售排行（部门TOP/个人TOP，按成交金额降序，复用业绩统计均摊口径）
+ * @param {object} params { startDate, endDate, limit }
+ * @returns {Promise<object>} { deptTop: [], userTop: [] }
+ */
+export function getPerformanceTop(params) {
+  return request({
+    url: '/home/performanceTop',
+    method: 'get',
+    params
+  })
+}

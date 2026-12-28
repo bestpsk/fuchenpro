@@ -61,7 +61,7 @@
               </view>
               <view class="info-item">
                 <text class="info-label">出货价</text>
-                <text class="info-value price">¥{{ formatAmount(item.sellingPrice) }}</text>
+                <text class="info-value price">¥{{ formatAmount(item.salePrice) }}</text>
               </view>
             </view>
           </view>

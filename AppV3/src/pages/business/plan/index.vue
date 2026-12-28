@@ -60,6 +60,7 @@
           <view class="card-header">
             <view class="header-left">
               <text class="plan-no">{{ item.planNo || '-' }}</text>
+              <view class="plan-type-tag" :class="item.planType === '2' ? 'order' : 'prepaid'">{{ item.planType === '2' ? '订单方案' : '预付方案' }}</view>
             </view>
             <view class="status-tag" :class="'status-' + item.auditStatus">{{ getAuditStatusLabel(item.auditStatus) }}</view>
           </view>
@@ -77,7 +78,14 @@
               <view class="info-item"><text class="label">分成</text><text class="value">{{ item.commissionRate || 0 }}%</text></view>
             </view>
             <view class="info-row">
+              <view class="info-item"><text class="label">发货消耗</text><text class="value">¥{{ formatAmount(item.shippedAmount) }}</text></view>
+              <view class="info-item"><text class="label">操作消耗</text><text class="value">¥{{ formatAmount(item.operationConsumedAmount) }}</text></view>
+            </view>
+            <view class="info-row">
               <view class="info-item"><text class="label">有效期</text><text class="value">{{ formatDateRange(item.effectiveDate, item.expiryDate) }}</text></view>
+            </view>
+            <view class="info-row" v-if="item.deptName || item.salespersonNames">
+              <view class="info-item"><text class="label">归属</text><text class="value">{{ item.deptName || '-' }}{{ item.salespersonNames ? ' · ' + item.salespersonNames : '' }}</text></view>
             </view>
           </view>
           <view class="card-footer" v-if="item.auditStatus === '0' || item.auditStatus === '4'">
@@ -87,6 +95,10 @@
             </view>
           </view>
           <view class="card-footer" v-if="item.auditStatus === '2' && parseFloat(item.remainingAmount) > 0">
+            <view v-if="item.canShip || checkPermi('wms:stockOut:add')" class="ship-btn" @click.stop="handleShip(item)">
+              <u-icon name="car" size="17" color="#FFFFFF"></u-icon>
+              <text style="font-size: 28rpx; color: #FFFFFF; font-weight: 600;">出货</text>
+            </view>
             <view class="remaining-btn" @click.stop="handleRemaining(item)">
               <u-icon name="rmb-circle" size="14" color="#FF7D00"></u-icon>
               <text style="font-size: 24rpx; color: #FF7D00;">剩余处理</text>
@@ -105,7 +117,7 @@
         <view class="remaining-info">
           <view class="remaining-row"><text class="label">方案</text><text class="value">{{ remainingForm.planName }}</text></view>
           <view class="remaining-row"><text class="label">剩余额度</text><text class="value amount">¥{{ remainingForm.remainingAmount }}</text></view>
-          <view class="remaining-row"><text class="label">剩余预付款</text><text class="value">¥{{ remainingForm.remainingPrepaid }}（{{ remainingForm.commissionRate }}%折扣）</text></view>
+          <view class="remaining-row" v-if="remainingForm.planType === '1'"><text class="label">剩余预付款</text><text class="value">¥{{ remainingForm.remainingPrepaid }}（{{ remainingForm.commissionRate }}%折扣）</text></view>
         </view>
         <view class="form-item">
           <view class="form-label">处理方式</view>
@@ -125,9 +137,11 @@
       </view>
     </u-popup>
 
-    <view class="fab-btn" v-if="checkPermi('business:plan:add')" @click="handleAdd">
+    <view class="fab-btn" v-if="checkPermi('business:plan:add')" @click="showAddAction = true">
       <u-icon name="plus" size="28" color="#fff"></u-icon>
     </view>
+
+    <u-action-sheet :show="showAddAction" :actions="addActions" title="选择方案类型" round="16" @select="onAddActionSelect" @close="showAddAction = false"></u-action-sheet>
   </view>
 </template>
 
@@ -148,7 +162,7 @@ const showFilter = ref(false)
 const remainingOpen = ref(false)
 const remainingSubmitting = ref(false)
 const remainingForm = reactive({
-  planId: null, planName: '', remainingAmount: '0.00', remainingPrepaid: '0.00',
+  planId: null, planName: '', planType: '', remainingAmount: '0.00', remainingPrepaid: '0.00',
   commissionRate: 0, refundAmount: '0.00', action: 'REFUND', remark: ''
 })
 
@@ -158,13 +172,20 @@ function handleRemaining(item) {
   const remaining = parseFloat(item.remainingAmount) || 0
   remainingForm.planId = item.planId
   remainingForm.planName = item.planName
+  remainingForm.planType = String(item.planType ?? '')
   remainingForm.remainingAmount = remaining.toFixed(2)
   remainingForm.remainingPrepaid = (remaining * rate / 100).toFixed(2)
   remainingForm.commissionRate = rate
-  remainingForm.refundAmount = (remaining * rate / 100).toFixed(2)
+  // 预付方案退款=剩余预付款（额度×回款比例）；订单方案回款比例仅登记，按剩余额度全额退
+  remainingForm.refundAmount = remainingForm.planType === '1' ? (remaining * rate / 100).toFixed(2) : remaining.toFixed(2)
   remainingForm.action = 'REFUND'
   remainingForm.remark = ''
   remainingOpen.value = true
+}
+
+/** 出货：进入方案出货页（方案分批直出，与方案详情出货入口一致） */
+function handleShip(item) {
+  uni.navigateTo({ url: `/pages/business/plan/prepare?planId=${item.planId}` })
 }
 
 /** 提交剩余额度处理 */
@@ -172,7 +193,9 @@ function submitRemaining() {
   const isRefund = remainingForm.action === 'REFUND'
   const content = isRefund
     ? `确认退款完结？退款金额 ¥${remainingForm.refundAmount}，方案将标记为已完成`
-    : '确认核销完结？剩余额度将作废（对应预付款不退回），方案标记为已完成'
+    : remainingForm.planType === '1'
+      ? '确认核销完结？剩余额度将作废（对应预付款不退回），方案标记为已完成'
+      : '确认核销完结？剩余额度将作废，方案标记为已完成'
   uni.showModal({
     title: '提示',
     content,
@@ -289,8 +312,14 @@ function handleDelete(item) {
   })
 }
 
-function handleAdd() {
-  uni.navigateTo({ url: '/pages/business/plan/form?mode=add' })
+// 新增入口：预付方案 / 订单方案
+const showAddAction = ref(false)
+const addActions = [
+  { name: '新增预付方案（预付款开方案）', mode: 'add' },
+  { name: '新增订单方案（从销售订单生成）', mode: 'order' }
+]
+function onAddActionSelect(item) {
+  uni.navigateTo({ url: '/pages/business/plan/form?mode=' + item.mode })
 }
 
 onShow(() => { getList(true) })
@@ -340,6 +369,10 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
 .header-left { display: flex; align-items: center; gap: 12rpx; flex: 1; min-width: 0;
   .plan-no { font-size: 28rpx; font-weight: 600; color: #1D2129; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plan-type-tag { padding: 4rpx 12rpx; border-radius: 6rpx; font-size: 20rpx; flex-shrink: 0;
+    &.prepaid { background: #E8F0FE; color: #3D6DF7; }
+    &.order { background: #FFF7E8; color: #FF8C00; }
+  }
 }
 .status-tag { padding: 6rpx 16rpx; border-radius: 6rpx; font-size: 22rpx; font-weight: 500; flex-shrink: 0;
   &.status-0 { background: #F2F3F5; color: #86909C; }
@@ -350,9 +383,10 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 }
 
 .card-body { padding: 20rpx 0; border-top: 1rpx solid #F2F3F5; }
-.card-footer { display: flex; justify-content: flex-end; padding-top: 16rpx; margin-top: 12rpx; border-top: 1rpx solid #F2F3F5; }
+.card-footer { display: flex; justify-content: flex-end; gap: 16rpx; padding-top: 16rpx; margin-top: 12rpx; border-top: 1rpx solid #F2F3F5; }
 .delete-btn { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; }
 .remaining-btn { display: flex; align-items: center; gap: 6rpx; padding: 8rpx 20rpx; background: #FFF7E8; border-radius: 24rpx; }
+.ship-btn { display: flex; align-items: center; gap: 8rpx; padding: 14rpx 34rpx; background: #3D6DF7; border-radius: 28rpx; box-shadow: 0 4rpx 12rpx rgba(61, 109, 247, 0.3); }
 .remaining-info { background: #F7F8FA; border-radius: 12rpx; padding: 20rpx; margin-bottom: 24rpx; }
 .remaining-row { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 0;
   .label { font-size: 26rpx; color: #86909C; }

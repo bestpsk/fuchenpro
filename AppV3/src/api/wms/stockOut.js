@@ -12,6 +12,11 @@ export function addStockOut(data) {
   return request({ url: '/wms/stockOut', method: 'post', data })
 }
 
+// 从方案直出创建出货单（出货单直接挂方案明细，可分批出货）
+export function createStockOutFromPlan(data) {
+  return request({ url: '/wms/stockOut/createFromPlan', method: 'post', data })
+}
+
 export function updateStockOut(data) {
   return request({ url: '/wms/stockOut', method: 'put', data })
 }
@@ -22,6 +27,11 @@ export function delStockOut(ids) {
 
 export function confirmStockOut(id, warehouseId) {
   return request({ url: '/wms/stockOut/confirm/' + id, method: 'put', data: { warehouseId } })
+}
+
+/** 出货财务审核（预付方案累计出货超预付款的出货单）：action=pass 通过 / reject 驳回 */
+export function financeAuditStockOut(id, data) {
+  return request({ url: '/wms/stockOut/financeAudit/' + id, method: 'put', data })
 }
 
 export function cancelConfirmStockOut(id) {

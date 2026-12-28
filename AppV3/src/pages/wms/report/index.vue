@@ -396,7 +396,9 @@ function formatQty(qty, row) {
     const mainQtyStr = Number.isInteger(mainQty) ? mainQty : mainQty.toFixed(1).replace(/\.0$/, '')
     return mainQtyStr + unitLabel + '（' + qty + specLabel + '）'
   } else if (unitLabel) {
-    return qty + unitLabel
+    // spec 缺失但 packQty>1 时：拆数量换算成主单位数量显示，避免拆数量错配主单位名
+    const displayQty = packQty > 1 ? Math.round(qty / packQty * 100) / 100 : qty
+    return displayQty + unitLabel
   } else {
     return String(qty)
   }

@@ -110,7 +110,7 @@
           </el-table-column>
           <el-table-column label="实际数量" min-width="150" align="center">
             <template #default="scope">
-              <el-input-number v-if="!isView" v-model="scope.row.actualQuantity" :min="0" :step="1" @change="calcDiff(scope.$index)" style="width: 100%" />
+              <el-input-number v-if="!isView" v-model="scope.row.actualQuantity" :min="0" :step="1" :precision="scope.row.unitType === '2' ? 0 : 1" @change="calcDiff(scope.$index)" style="width: 100%" />
               <span v-else>{{ formatItemQuantity(scope.row, scope.row.actualQuantity) }}</span>
             </template>
           </el-table-column>
@@ -204,7 +204,7 @@ function formatItemQuantity(item, qty) {
   const packQty = item.packQty || 1
   const unitLabel = getUnitLabel(item.unit)
   const specLabel = getSpecLabel(item.spec)
-  const unitType = item.unitType || '2'
+  const unitType = item.unitType || '1'
   qty = qty || 0
   if (unitType === '1') {
     if (packQty > 1 && specLabel) {
@@ -235,7 +235,7 @@ function formatDiffQuantity(item) {
   const packQty = item.packQty || 1
   const unitLabel = getUnitLabel(item.unit)
   const specLabel = getSpecLabel(item.spec)
-  const unitType = item.unitType || '2'
+  const unitType = item.unitType || '1'
   if (packQty > 1 && specLabel) {
     if (unitType === '1') {
       // diff是主单位数量
@@ -301,14 +301,25 @@ function reset() {
 function handleAdd() {
   reset()
   loadInventoryData(form.value.warehouseId || currentWarehouseId.value).then(res => {
-    form.value.items = (res.data || []).map(item => ({ ...item, unitType: item.unitType || '2', _prevUnitType: item.unitType || '2', _rawSystemQty: item.systemQuantity, _rawActualQty: item.systemQuantity, actualQuantity: item.systemQuantity, diffQuantity: 0 }))
+    // 库存快照为拆值，新行默认主单位(整)，显示按 ÷packQty 反换算，_raw 备份保持拆值
+    form.value.items = (res.data || []).map(item => {
+      const packQty = item.packQty > 0 ? item.packQty : 1
+      const sysQty = Number(item.systemQuantity) || 0
+      const showQty = Math.round(sysQty / packQty * 100) / 100
+      return { ...item, unitType: '1', _prevUnitType: '1', _rawSystemQty: sysQty, _rawActualQty: sysQty, systemQuantity: showQty, actualQuantity: showQty, diffQuantity: 0 }
+    })
     isView.value = false; dialogTitle.value = "新增盘点单"; open.value = true
   })
 }
 
 function onDialogWarehouseChange(warehouseId) {
   loadInventoryData(warehouseId).then(res => {
-    form.value.items = (res.data || []).map(item => ({ ...item, unitType: item.unitType || '2', _prevUnitType: item.unitType || '2', _rawSystemQty: item.systemQuantity, _rawActualQty: item.systemQuantity, actualQuantity: item.systemQuantity, diffQuantity: 0 }))
+    form.value.items = (res.data || []).map(item => {
+      const packQty = item.packQty > 0 ? item.packQty : 1
+      const sysQty = Number(item.systemQuantity) || 0
+      const showQty = Math.round(sysQty / packQty * 100) / 100
+      return { ...item, unitType: '1', _prevUnitType: '1', _rawSystemQty: sysQty, _rawActualQty: sysQty, systemQuantity: showQty, actualQuantity: showQty, diffQuantity: 0 }
+    })
   })
 }
 
@@ -317,7 +328,19 @@ function handleUpdate(row) {
   getStockCheck(row.stockCheckId).then(response => {
     form.value = response.data
     if (!form.value.items) form.value.items = []
-    form.value.items.forEach(item => { item._prevUnitType = item.unitType || '2'; item._rawSystemQty = item.systemQuantity; item._rawActualQty = item.actualQuantity })
+    // 存储恒为拆值：_raw 备份保持拆值，显示按 unitType '1' 反换算（÷packQty），提交 ×packQty 闭环还原
+    form.value.items.forEach(item => {
+      const packQty = item.packQty > 0 ? item.packQty : 1
+      item.unitType = item.unitType || '1'
+      item._prevUnitType = item.unitType
+      item._rawSystemQty = item.systemQuantity
+      item._rawActualQty = item.actualQuantity
+      if (item.unitType === '1') {
+        item.systemQuantity = Math.round((Number(item.systemQuantity) || 0) / packQty * 100) / 100
+        item.actualQuantity = Math.round((Number(item.actualQuantity) || 0) / packQty * 100) / 100
+      }
+      item.diffQuantity = (Number(item.actualQuantity) || 0) - (Number(item.systemQuantity) || 0)
+    })
     isView.value = false; dialogTitle.value = "修改盘点单"; open.value = true
   })
 }
@@ -327,7 +350,16 @@ function handleView(row) {
   getStockCheck(row.stockCheckId).then(response => {
     form.value = response.data
     if (!form.value.items) form.value.items = []
-    form.value.items.forEach(item => { item._prevUnitType = item.unitType || '2' })
+    form.value.items.forEach(item => {
+      const packQty = item.packQty > 0 ? item.packQty : 1
+      item.unitType = item.unitType || '1'
+      item._prevUnitType = item.unitType
+      if (item.unitType === '1') {
+        item.systemQuantity = Math.round((Number(item.systemQuantity) || 0) / packQty * 100) / 100
+        item.actualQuantity = Math.round((Number(item.actualQuantity) || 0) / packQty * 100) / 100
+      }
+      item.diffQuantity = (Number(item.actualQuantity) || 0) - (Number(item.systemQuantity) || 0)
+    })
     isView.value = true; dialogTitle.value = "查看盘点单"; open.value = true
   })
 }
@@ -373,7 +405,7 @@ function onUnitTypeChange(index) {
 
 function convertToMinUnit(item) {
   const qty = item.actualQuantity || 0
-  const unitType = item.unitType || '2'
+  const unitType = item.unitType || '1'
   const packQty = item.packQty || 1
   if (unitType === '1' && packQty > 1) {
     return Math.round(qty * packQty)
@@ -383,7 +415,7 @@ function convertToMinUnit(item) {
 
 function convertSystemQtyToMinUnit(item) {
   const qty = item.systemQuantity || 0
-  const unitType = item.unitType || '2'
+  const unitType = item.unitType || '1'
   const packQty = item.packQty || 1
   if (unitType === '1' && packQty > 1) {
     return Math.round(qty * packQty)

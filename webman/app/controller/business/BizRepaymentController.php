@@ -81,7 +81,15 @@ class BizRepaymentController
         $data['create_by'] = $request->loginUser->user->user_name ?? '';
         $data['creator_user_id'] = $request->loginUser->user->user_id ?? 0;
         $data['creator_user_name'] = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
-        
+
+        // 归属字段兜底：优先沿用欠款订单的部门/销售人/管理人（还款默认关联原订单，可修改），其次登录人
+        $sourceOrderId = $data['order_id'] ?? 0;
+        if (empty($sourceOrderId) && !empty($data['package_id'])) {
+            $sourceOrderId = \app\model\BizCustomerPackage::where('package_id', $data['package_id'])->value('order_id');
+        }
+        $sourceOrder = !empty($sourceOrderId) ? \app\model\BizSalesOrder::find($sourceOrderId) : null;
+        \app\common\AttributionDefaults::fill($data, $request->loginUser, $sourceOrder);
+
         $service = new BizRepaymentService();
         
         $autoAudit = !empty($data['auto_audit']) || !empty($data['autoAudit']);

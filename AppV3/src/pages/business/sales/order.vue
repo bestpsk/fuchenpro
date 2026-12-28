@@ -15,24 +15,25 @@
     <u-tabs :list="tabList" :current="currentTab" @click="onTabChange" :activeStyle="{ color: '#3D6DF7', fontWeight: 'bold' }" :lineColor="'#3D6DF7'" :scrollable="false"></u-tabs>
 
     <view class="tab-content">
-      <view v-if="currentTab === 0" class="tab-panel">
-        <view class="package-name-section">
-          <view class="section-title-row">
-            <u-icon name="gift-fill" size="16" color="#3D6DF7"></u-icon>
-            <text class="section-label">套餐名称</text>
+      <view v-if="currentTab === 0" class="tab-panel panel-order">
+        <view class="package-name-section base-info-row">
+          <view class="base-info-col">
+            <view class="section-title-row">
+              <u-icon name="gift-fill" size="16" color="#3D6DF7"></u-icon>
+              <text class="section-label">套餐名称</text>
+            </view>
+            <input class="package-name-input" type="text" v-model="orderPackageName" placeholder="请输入（选填）" />
           </view>
-          <input class="package-name-input" type="text" v-model="orderPackageName" placeholder="请输入套餐名称" />
-        </view>
-
-        <view class="package-name-section">
-          <view class="section-title-row">
-            <u-icon name="clock" size="16" color="#3D6DF7"></u-icon>
-            <text class="section-label">开单时间</text>
-          </view>
-          <view class="time-picker-row" :class="{ 'time-disabled': !allowTimeModify }" @click="allowTimeModify && (showTimePicker = true)">
-            <text class="time-display">{{ orderTime || '点击选择时间' }}</text>
-            <u-icon name="lock" size="14" color="#86909C" v-if="!allowTimeModify"></u-icon>
-            <u-icon name="arrow-right" size="14" color="#86909C" v-else></u-icon>
+          <view class="base-info-col">
+            <view class="section-title-row">
+              <u-icon name="clock" size="16" color="#3D6DF7"></u-icon>
+              <text class="section-label">开单时间</text>
+            </view>
+            <view class="time-picker-row" :class="{ 'time-disabled': !allowTimeModify }" @click="allowTimeModify && (showTimePicker = true)">
+              <text class="time-display">{{ orderTime ? orderTime.substring(0, 16) : '点击选择时间' }}</text>
+              <u-icon name="lock" size="14" color="#86909C" v-if="!allowTimeModify"></u-icon>
+              <u-icon name="arrow-right" size="14" color="#86909C" v-else></u-icon>
+            </view>
           </view>
         </view>
         <u-datetime-picker v-model="orderTimeValue" :show="showTimePicker" mode="datetime" @confirm="onTimeConfirm" @cancel="showTimePicker = false" />
@@ -67,21 +68,23 @@
                 <u-icon name="search" size="16" color="#86909C" @click="openCardItemSearch(index)"></u-icon>
               </view>
               <view class="form-row payment-details-section">
-                <text class="form-label">付款方式</text>
-                <view class="payment-details-list">
-                  <view v-for="(detail, dIdx) in item.paymentDetails" :key="dIdx" class="payment-detail-item">
-                    <view class="detail-method-tag" :class="'tag-' + detail.method">
-                      <text>{{ getPaymentMethodName(detail.method) }}</text>
-                    </view>
-                    <input class="detail-amount-input" type="digit" v-model="detail.amount" placeholder="0.00" @input="calcItemAuto(index)" />
-                    <view class="detail-delete" @click="item.paymentDetails.splice(dIdx, 1); calcItemAuto(index)" v-if="item.paymentDetails.length > 1">
-                      <u-icon name="close" size="12" color="#F56C6C"></u-icon>
-                    </view>
-                  </view>
+                <view class="payment-details-header">
+                  <text class="form-label">付款方式</text>
                   <view class="add-detail-row" v-if="getAvailableMethods(item).length > 0">
                     <view class="add-detail-btn" v-for="m in getAvailableMethods(item)" :key="m.value" @click="addPaymentMethod(index, m.value)">
                       <u-icon name="plus-circle" size="11" color="#3D6DF7"></u-icon>
                       <text class="add-detail-text">{{ m.label }}</text>
+                    </view>
+                  </view>
+                </view>
+                <view class="payment-details-list">
+                  <view v-for="(detail, dIdx) in item.paymentDetails" :key="dIdx" class="payment-detail-item">
+                    <view class="detail-method-tag" :class="'tag-' + detail.method">
+                      <text>{{ getPaymentDetailLabel(detail) }}</text>
+                    </view>
+                    <input class="detail-amount-input" type="digit" v-model="detail.amount" placeholder="0.00" @focus="onAmountFocus" @input="calcItemAuto(index)" />
+                    <view class="detail-delete" @click="item.paymentDetails.splice(dIdx, 1); calcItemAuto(index)" v-if="item.paymentDetails.length > 1">
+                      <u-icon name="close" size="12" color="#F56C6C"></u-icon>
                     </view>
                   </view>
                 </view>
@@ -110,55 +113,65 @@
           </view>
         </view>
 
-        <view class="summary-section">
-          <view class="summary-title-row">
-            <u-icon name="red-packet-fill" size="16" color="#FF6B35"></u-icon>
-            <text class="summary-title">费用合计</text>
-          </view>
-          <view class="summary-body">
-            <view class="summary-item">
-              <text class="summary-label">成交</text>
-              <text class="summary-value">¥{{ totalDealAmount.toFixed(2) }}</text>
+        <view class="more-section">
+          <view class="more-header" @click="showMoreFields = !showMoreFields">
+            <view class="more-title-wrap">
+              <u-icon name="home" size="16" color="#3D6DF7"></u-icon>
+              <text class="section-label">归属与备注</text>
             </view>
-            <view class="summary-divider"></view>
-            <view class="summary-item">
-              <text class="summary-label">实付</text>
-              <text class="summary-value paid">¥{{ totalPaidAmount.toFixed(2) }}</text>
+            <text class="more-summary" v-if="!showMoreFields">{{ moreSummaryText }}</text>
+            <u-icon :name="showMoreFields ? 'arrow-up' : 'arrow-down'" size="14" color="#86909C"></u-icon>
+          </view>
+          <view v-if="showMoreFields" class="more-body">
+            <view class="more-row" @click="openDeptSelect('order')">
+              <text class="more-label">所属部门</text>
+              <text class="more-value" :style="orderDeptId ? '' : 'color: #86909C'">{{ getDeptNameById(orderDeptId) || '搜索选择部门' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
             </view>
-            <view class="summary-divider" v-if="totalOwedAmount > 0"></view>
-            <view class="summary-item" v-if="totalOwedAmount > 0">
-              <text class="summary-label">欠款</text>
-              <text class="summary-value owed">¥{{ totalOwedAmount.toFixed(2) }}</text>
+            <view class="more-row" @click="openEmployeeSelect('salesperson')">
+              <text class="more-label">销售人</text>
+              <text class="more-value" :style="orderSalespersonIds.length ? '' : 'color: #86909C'">{{ getSelectedEmployeeNames('salesperson') || '搜索选择销售人' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
+            </view>
+            <view class="more-row" @click="openEmployeeSelect('manager')">
+              <text class="more-label">管理人</text>
+              <text class="more-value" :style="orderManagerIds.length ? '' : 'color: #86909C'">{{ getSelectedEmployeeNames('manager') || '搜索选择管理人（选填）' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
+            </view>
+            <view class="more-row">
+              <text class="more-label">门店成交人</text>
+              <input class="more-input" type="text" v-model="orderStoreDealer" placeholder="请输入（选填）" />
+            </view>
+            <view class="more-block">
+              <text class="more-label">顾客反馈</text>
+              <u-textarea v-model="orderCustomerFeedback" placeholder="请输入顾客反馈（选填）" count :maxlength="500" height="70" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
+            </view>
+            <view class="more-block">
+              <text class="more-label">备注</text>
+              <u-textarea v-model="orderRemark" placeholder="请输入备注（选填）" count :maxlength="500" height="70" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
             </view>
           </view>
         </view>
 
-        <view class="dealer-section">
-          <view class="section-title-row">
-            <u-icon name="account" size="16" color="#3D6DF7"></u-icon>
-            <text class="section-label">门店成交人</text>
-          </view>
-          <input class="dealer-input" type="text" v-model="orderStoreDealer" placeholder="请输入门店成交人（选填）" />
-        </view>
-
-        <view class="remark-section">
-          <view class="section-title-row">
-            <u-icon name="chat" size="16" color="#86909C"></u-icon>
-            <text class="section-label">顾客反馈</text>
-          </view>
-          <u-textarea v-model="orderCustomerFeedback" placeholder="请输入顾客反馈（选填）" count :maxlength="500" height="70" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
-        </view>
-
-        <view class="remark-section">
-          <view class="section-title-row">
-            <u-icon name="edit-pen" size="16" color="#86909C"></u-icon>
-            <text class="section-label">备注</text>
-          </view>
-          <u-textarea v-model="orderRemark" placeholder="请输入备注（选填）" count :maxlength="500" height="80" :customStyle="{ background: '#F7F8FA', borderRadius: '8rpx', fontSize: '26rpx' }"></u-textarea>
-        </view>
-
+        <!-- 开单底部固定操作条：费用合计 + 提交订单 -->
         <view class="submit-bar">
-          <u-button v-if="checkPermi('business:sales:add')" type="primary" text="提交订单" :loading="submitting" @click="submitOrder" :customStyle="{ borderRadius: '12rpx', height: '84rpx' }"></u-button>
+          <view class="submit-summary">
+            <view class="ss-item">
+              <text class="ss-label">成交</text>
+              <text class="ss-value">¥{{ totalDealAmount.toFixed(2) }}</text>
+            </view>
+            <view class="ss-item">
+              <text class="ss-label">实付</text>
+              <text class="ss-value paid">¥{{ totalPaidAmount.toFixed(2) }}</text>
+            </view>
+            <view class="ss-item" v-if="totalOwedAmount > 0">
+              <text class="ss-label">欠款</text>
+              <text class="ss-value owed">¥{{ totalOwedAmount.toFixed(2) }}</text>
+            </view>
+          </view>
+          <view class="submit-btn-wrap">
+            <u-button v-if="checkPermi('business:sales:add')" type="primary" text="提交订单" :loading="submitting" @click="submitOrder" :customStyle="{ borderRadius: '12rpx', height: '76rpx', padding: '0 24rpx' }"></u-button>
+          </view>
         </view>
       </view>
 
@@ -343,6 +356,73 @@
       </view>
     </u-popup>
 
+    <!-- 销售人/管理人多选员工弹窗（zIndex 高于还款弹窗，避免被还款弹窗遮挡） -->
+    <u-popup :show="showEmployeeSelect" mode="bottom" round="16" :zIndex="10090" @close="showEmployeeSelect = false">
+      <view class="card-item-search-popup">
+        <view class="popup-header">
+          <text class="popup-title">{{ employeeSelectTitle }}</text>
+          <view class="popup-close" @click="showEmployeeSelect = false">
+            <u-icon name="close" size="20" color="#86909C"></u-icon>
+          </view>
+        </view>
+        <view class="popup-body" @touchmove.stop>
+          <view class="search-bar">
+            <u-search v-model="employeeKeyword" placeholder="搜索员工姓名" :showAction="false"></u-search>
+          </view>
+          <scroll-view scroll-y class="card-item-list list-scroll">
+            <view
+              v-for="u in filteredEmployeeOptions"
+              :key="u.userId"
+              class="card-item-option"
+              @click="toggleEmployee(u)"
+            >
+              <view class="card-item-info">
+                <text class="card-item-name">{{ u.nick_name || u.nickName || u.userName || '未设置姓名' }}</text>
+              </view>
+              <u-icon v-if="isEmployeeSelected(u.userId)" name="checkmark-circle-fill" size="22" color="#3D6DF7"></u-icon>
+              <view v-else class="radio-empty"></view>
+            </view>
+            <u-empty v-if="filteredEmployeeOptions.length === 0" mode="search" text="未找到员工" :marginTop="20"></u-empty>
+          </scroll-view>
+          <view style="padding: 20rpx 30rpx 40rpx;">
+            <u-button type="primary" text="确定" @click="confirmEmployeeSelect" :customStyle="{ borderRadius: '12rpx', height: '84rpx' }"></u-button>
+          </view>
+        </view>
+      </view>
+    </u-popup>
+
+    <!-- 所属部门选择弹窗（支持搜索；zIndex 高于还款弹窗，避免被还款弹窗遮挡） -->
+    <u-popup :show="showDeptSelect" mode="bottom" round="16" :zIndex="10090" @close="showDeptSelect = false">
+      <view class="card-item-search-popup">
+        <view class="popup-header">
+          <text class="popup-title">选择所属部门</text>
+          <view class="popup-close" @click="showDeptSelect = false">
+            <u-icon name="close" size="20" color="#86909C"></u-icon>
+          </view>
+        </view>
+        <view class="popup-body" @touchmove.stop>
+          <view class="search-bar">
+            <u-search v-model="deptKeyword" placeholder="搜索部门名称" :showAction="false"></u-search>
+          </view>
+          <scroll-view scroll-y class="card-item-list list-scroll">
+            <view
+              v-for="d in filteredDeptOptions"
+              :key="d.deptId"
+              class="card-item-option"
+              @click="selectDept(d)"
+            >
+              <view class="card-item-info">
+                <text class="card-item-name">{{ d.deptName }}</text>
+              </view>
+              <u-icon v-if="(deptSelectTarget === 'repay' ? repayDeptId : orderDeptId) === d.deptId" name="checkmark-circle-fill" size="22" color="#3D6DF7"></u-icon>
+              <view v-else class="radio-empty"></view>
+            </view>
+            <u-empty v-if="filteredDeptOptions.length === 0" mode="search" text="未找到部门" :marginTop="20"></u-empty>
+          </scroll-view>
+        </view>
+      </view>
+    </u-popup>
+
     <u-popup :show="showRepayPopup" mode="bottom" round="16" @close="closeRepayPopup">
       <view class="repay-popup">
         <view class="popup-header">
@@ -351,7 +431,8 @@
             <u-icon name="close" size="20" color="#86909C"></u-icon>
           </view>
         </view>
-        <view class="popup-body">
+        <view class="popup-body" @touchmove.stop>
+          <scroll-view scroll-y class="popup-scroll">
           <view class="repay-info-row">
             <text class="repay-label">套餐名称</text>
             <text class="repay-value">{{ selectedPackage?.packageName || '-' }}</text>
@@ -375,10 +456,32 @@
               </view>
             </view>
           </view>
+          <view class="repay-info-row" @click="openDeptSelect('repay')">
+            <text class="repay-label">所属部门</text>
+            <view class="repay-picker-row">
+              <text class="repay-value" :style="repayDeptName ? '' : 'color: #86909C'">{{ repayDeptName || '搜索选择部门' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
+            </view>
+          </view>
+          <view class="repay-info-row" @click="openEmployeeSelect('repaySalesperson')">
+            <text class="repay-label">销售人</text>
+            <view class="repay-picker-row">
+              <text class="repay-value" :style="repaySalespersonIds.length ? '' : 'color: #86909C'">{{ getEmployeeNamesByIds(repaySalespersonIds) || '搜索选择销售人' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
+            </view>
+          </view>
+          <view class="repay-info-row" @click="openEmployeeSelect('repayManager')">
+            <text class="repay-label">管理人</text>
+            <view class="repay-picker-row">
+              <text class="repay-value" :style="repayManagerIds.length ? '' : 'color: #86909C'">{{ getEmployeeNamesByIds(repayManagerIds) || '搜索选择管理人（选填）' }}</text>
+              <u-icon name="arrow-right" size="14" color="#86909C"></u-icon>
+            </view>
+          </view>
           <view class="repay-info-row">
             <text class="repay-label">备注</text>
             <u-textarea v-model="repayRemark" placeholder="请输入备注" :maxlength="200" height="60"></u-textarea>
           </view>
+          </scroll-view>
         </view>
         <view class="popup-actions">
           <u-button v-if="checkPermi('business:sales:repayment')" type="primary" text="确认还款" :loading="repaySubmitting" @click="submitRepay"></u-button>
@@ -394,7 +497,8 @@
             <u-icon name="close" size="20" color="#86909C"></u-icon>
           </view>
         </view>
-        <view class="popup-body">
+        <view class="popup-body" @touchmove.stop>
+          <scroll-view scroll-y class="popup-scroll">
           <view class="repay-info-row">
             <text class="repay-label">还款金额</text>
             <text class="repay-value" style="color: #3D6DF7; font-weight: 700;">¥{{ Number(repayDetail?.repaymentAmount || 0).toFixed(2) }}</text>
@@ -431,6 +535,7 @@
             <text class="repay-label">备注</text>
             <text class="repay-value">{{ repayDetail.remark }}</text>
           </view>
+          </scroll-view>
         </view>
         <view class="popup-actions" v-if="repayDetail?.status === '0' && checkPermi('business:sales:repaymentAudit')">
           <view class="detail-action-row">
@@ -473,6 +578,8 @@ import { addSalesOrder, listSalesOrder } from '@/api/business/salesOrder'
 import { getOwedPackages, addRepayment, listRepayment, auditRepayment, cancelRepayment } from '@/api/business/repayment'
 import { searchCardItem, listCardItem } from '@/api/business/cardItem'
 import { getConfigKey } from '@/api/system/config'
+import { listUser, deptTreeSelect } from '@/api/system/user'
+import { useUserStore } from '@/store/modules/user'
 import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import { checkPermi } from '@/utils/permission'
 
@@ -495,14 +602,181 @@ const enterpriseName = ref('')
 
 const orderPackageName = ref('')
 const orderItems = ref([
-  { cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: 0 }] }
+  { cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: '' }] }
 ])
 const orderRemark = ref('')
 const orderCustomerFeedback = ref('')
 const orderStoreDealer = ref('')
+// 归属与备注折叠面板（默认收起，摘要行展示已填状态）
+const showMoreFields = ref(false)
 const orderTime = ref('')
 const orderTimeValue = ref(Date.now())
 const showTimePicker = ref(false)
+
+// 销售人/管理人（多选员工）
+const orderSalespersonIds = ref([])
+const orderManagerIds = ref([])
+const employeeOptions = ref([])
+const showEmployeeSelect = ref(false)
+const employeeSelectTarget = ref('salesperson')
+const employeeKeyword = ref('')
+
+// 所属部门（支持搜索，换部门清理不匹配人员）
+const orderDeptId = ref('')
+const deptOptions = ref([])
+const showDeptSelect = ref(false)
+const deptSelectTarget = ref('order') // 'order' | 'repay'
+const deptKeyword = ref('')
+
+// 还款归属（默认带出原欠款订单数据，可修改）
+const repayDeptId = ref('')
+const repayDeptName = ref('')
+const repaySalespersonIds = ref([])
+const repayManagerIds = ref([])
+
+const employeeSelectTitle = computed(() => {
+  const map = { salesperson: '选择销售人', manager: '选择管理人', repaySalesperson: '选择销售人', repayManager: '选择管理人' }
+  return map[employeeSelectTarget.value] || '选择员工'
+})
+
+// 当前员工弹窗对应的部门与已选列表
+const currentTargetDeptId = computed(() => {
+  return employeeSelectTarget.value === 'repaySalesperson' || employeeSelectTarget.value === 'repayManager'
+    ? repayDeptId.value : orderDeptId.value
+})
+
+function currentTargetList() {
+  switch (employeeSelectTarget.value) {
+    case 'manager': return orderManagerIds
+    case 'repaySalesperson': return repaySalespersonIds
+    case 'repayManager': return repayManagerIds
+    default: return orderSalespersonIds
+  }
+}
+
+// 员工多选按部门过滤：非当前部门的隐藏（已选中的保留）
+const filteredEmployeeOptions = computed(() => {
+  const kw = employeeKeyword.value.trim()
+  const deptId = currentTargetDeptId.value
+  const selected = currentTargetList().value || []
+  return employeeOptions.value.filter(u => {
+    const du = u.deptId ?? (u.dept ? u.dept.deptId : undefined)
+    const deptOk = !deptId || selected.includes(u.userId) || du === undefined || du === null || du === '' || String(du) === String(deptId)
+    const kwOk = !kw || (u.nick_name || u.nickName || u.userName || '').includes(kw)
+    return deptOk && kwOk
+  })
+})
+
+// 部门选项（搜索过滤）
+const filteredDeptOptions = computed(() => {
+  const kw = deptKeyword.value.trim()
+  if (!kw) return deptOptions.value
+  return deptOptions.value.filter(d => (d.deptName || '').includes(kw))
+})
+
+function loadDeptList() {
+  deptTreeSelect().then(res => {
+    deptOptions.value = flattenDeptTree(res.data || [])
+    // 所属部门默认登录用户部门（按部门名匹配，匹配不到留空由后端按登录人补）
+    if (!orderDeptId.value && userStore.deptName) {
+      const d = deptOptions.value.find(x => x.deptName === userStore.deptName)
+      if (d) orderDeptId.value = d.deptId
+    }
+  }).catch(() => {})
+}
+
+function flattenDeptTree(nodes, out = []) {
+  (nodes || []).forEach(n => {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  })
+  return out
+}
+
+function getDeptNameById(deptId) {
+  const d = deptOptions.value.find(x => String(x.deptId) === String(deptId))
+  return d ? d.deptName : ''
+}
+
+function openDeptSelect(target) {
+  deptSelectTarget.value = target
+  deptKeyword.value = ''
+  showDeptSelect.value = true
+}
+
+// 换部门时清掉不属于该部门的销售人/管理人（部门未知的保留）
+function filterByDept(ids, deptId) {
+  if (!deptId) return ids || []
+  return (ids || []).filter(id => {
+    const u = employeeOptions.value.find(x => x.userId === id)
+    const du = u ? (u.deptId ?? (u.dept ? u.dept.deptId : undefined)) : undefined
+    return du === undefined || du === null || du === '' || String(du) === String(deptId)
+  })
+}
+
+function selectDept(d) {
+  if (deptSelectTarget.value === 'repay') {
+    repayDeptId.value = d.deptId
+    repayDeptName.value = d.deptName
+    repaySalespersonIds.value = filterByDept(repaySalespersonIds.value, d.deptId)
+    repayManagerIds.value = filterByDept(repayManagerIds.value, d.deptId)
+  } else {
+    orderDeptId.value = d.deptId
+    orderSalespersonIds.value = filterByDept(orderSalespersonIds.value, d.deptId)
+    orderManagerIds.value = filterByDept(orderManagerIds.value, d.deptId)
+  }
+  showDeptSelect.value = false
+}
+
+function loadEmployeeList() {
+  listUser({ pageSize: 200 }).then(res => {
+    employeeOptions.value = res.rows || []
+    // 销售人默认当前登录用户（补进选项保证回显）
+    const uid = userStore.id
+    if (uid) {
+      if (!employeeOptions.value.some(u => u.userId === uid)) {
+        employeeOptions.value.unshift({ userId: uid, nickName: userStore.nickName || '', userName: '' })
+      }
+      orderSalespersonIds.value = [uid]
+    }
+  }).catch(() => {})
+}
+
+function openEmployeeSelect(target) {
+  employeeSelectTarget.value = target
+  employeeKeyword.value = ''
+  showEmployeeSelect.value = true
+}
+
+function isEmployeeSelected(userId) {
+  return (currentTargetList().value || []).includes(userId)
+}
+
+function toggleEmployee(u) {
+  const list = currentTargetList()
+  const idx = list.value.indexOf(u.userId)
+  if (idx >= 0) list.value.splice(idx, 1)
+  else list.value.push(u.userId)
+}
+
+function confirmEmployeeSelect() {
+  showEmployeeSelect.value = false
+}
+
+// 按ID列表取员工姓名，逗号拼接
+function getEmployeeNamesByIds(userIds) {
+  return (userIds || [])
+    .map(id => {
+      const u = employeeOptions.value.find(x => x.userId === id)
+      return u ? (u.nick_name || u.nickName || u.userName || '') : ''
+    })
+    .filter(Boolean)
+    .join(',')
+}
+
+function getSelectedEmployeeNames(target) {
+  return getEmployeeNamesByIds(target === 'salesperson' ? orderSalespersonIds.value : orderManagerIds.value)
+}
 
 const packageQuantityEditable = ref(true)
 const packageDealAmountEditable = ref(true)
@@ -547,6 +821,19 @@ const totalPaidAmount = computed(() => orderItems.value.reduce((sum, item) => su
 /** 所有品项欠款金额合计（成交-实付） */
 const totalOwedAmount = computed(() => totalDealAmount.value - totalPaidAmount.value)
 
+/** 归属与备注收起时的摘要文本（部门·销售人·管理人·已填标记） */
+const moreSummaryText = computed(() => {
+  const parts = [getDeptNameById(orderDeptId.value) || '未选部门', getSelectedEmployeeNames('salesperson') || '未选销售人']
+  const mgr = getSelectedEmployeeNames('manager')
+  if (mgr) parts.push(mgr)
+  const tags = []
+  if (orderStoreDealer.value) tags.push('成交人')
+  if (orderCustomerFeedback.value) tags.push('反馈')
+  if (orderRemark.value) tags.push('备注')
+  if (tags.length) parts.push(tags.join('/') + '已填')
+  return parts.join(' · ')
+})
+
 /** 计算品项单次价：成交金额÷次数 */
 function calcUnitPrice(item) {
   const qty = parseInt(item.quantity) || 0
@@ -561,7 +848,7 @@ function calcItemAuto(index) {
 
 /** 添加一个空白品项行 */
 function addOrderItemRow() {
-  orderItems.value.push({ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentMethod: 'cash', paymentDetails: [{ method: 'cash', amount: 0 }] })
+  orderItems.value.push({ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentMethod: 'cash', paymentDetails: [{ method: 'cash', amount: '' }] })
 }
 
 async function openCardItemSearch(index) {
@@ -618,11 +905,12 @@ function selectCardItem(cardItem) {
     item.productName = cardItem.cardItemName
     item.quantity = cardItem.defaultQuantity || 1
     item.dealAmount = cardItem.suggestedPrice || 0
-    // 选卡项后同步默认现金付款金额=成交金额
+    // 选卡项后同步默认现金付款金额=成交金额（无金额时留空，避免显示0需手动删除）
+    const autoAmount = parseFloat(item.dealAmount) > 0 ? parseFloat(item.dealAmount) : ''
     if (item.paymentDetails && item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
-      item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+      item.paymentDetails[0].amount = autoAmount
     } else {
-      item.paymentDetails = [{ method: 'cash', amount: parseFloat(item.dealAmount) || 0 }]
+      item.paymentDetails = [{ method: 'cash', amount: autoAmount }]
     }
   }
   // 记录使用频次
@@ -637,6 +925,7 @@ function removeOrderItem(index) {
 
 /** 支付方式选项：统一从字典 biz_payment_method 加载（与 Web 端一致），还款抽屉与开单品项共用 */
 const { paymentMethods, loadPaymentMethods, getPaymentMethodName: dictPaymentMethodName } = usePaymentMethod()
+const userStore = useUserStore()
 const selectedPaymentMethod = ref('cash')
 const orderPaymentMethods = paymentMethods
 
@@ -801,7 +1090,26 @@ function openRepayPopup(pkg) {
   repayAmount.value = ''
   selectedPaymentMethod.value = paymentMethods.value[0]?.value || 'cash'
   repayRemark.value = ''
+  // 默认带出原欠款订单的部门/销售人/管理人，可修改；缺失时回退登录人
+  const splitIds = s => (s ? String(s).split(',').filter(Boolean).map(Number) : [])
+  repayDeptId.value = pkg.deptId ?? ''
+  repayDeptName.value = pkg.deptName || getDeptNameById(repayDeptId.value) || ''
+  const spIds = splitIds(pkg.salespersonIds)
+  repaySalespersonIds.value = spIds.length ? spIds : (userStore.id ? [userStore.id] : [])
+  repayManagerIds.value = splitIds(pkg.managerIds)
+  // 原单人员可能不在员工列表中，按ids/names配对补进选项保证回显
+  mergeEmployeeOptions(repaySalespersonIds.value, pkg.salespersonNames)
+  mergeEmployeeOptions(repayManagerIds.value, pkg.managerNames)
   showRepayPopup.value = true
+}
+
+function mergeEmployeeOptions(ids, namesStr) {
+  const names = String(namesStr ?? '').split(',')
+  ;(ids || []).forEach((id, idx) => {
+    if (!employeeOptions.value.some(u => u.userId === id)) {
+      employeeOptions.value.push({ userId: id, nickName: names[idx] || ('员工' + id) })
+    }
+  })
 }
 
 /** 关闭还款弹窗并清空选中套餐 */
@@ -833,6 +1141,12 @@ async function submitRepay() {
       packageName: selectedPackage.value.packageName,
       orderId: selectedPackage.value.orderId,
       orderNo: selectedPackage.value.orderNo,
+      deptId: repayDeptId.value,
+      deptName: repayDeptName.value || getDeptNameById(repayDeptId.value),
+      salespersonIds: repaySalespersonIds.value.join(','),
+      salespersonNames: getEmployeeNamesByIds(repaySalespersonIds.value),
+      managerIds: repayManagerIds.value.join(','),
+      managerNames: getEmployeeNamesByIds(repayManagerIds.value),
       repaymentAmount: amount,
       repaymentType: '1',
       paymentMethod: selectedPaymentMethod.value,
@@ -854,13 +1168,8 @@ async function submitRepay() {
   }
 }
 
-/** 提交销售订单，校验套餐名称和品项后调用接口，成功后提示欠款金额并重置表单 */
+/** 提交销售订单，校验品项后调用接口，成功后提示欠款金额并重置表单（套餐名称选填） */
 async function submitOrder() {
-  if (!orderPackageName.value) {
-    uni.showToast({ title: '请输入套餐名称', icon: 'none' })
-    return
-  }
-
   const validItems = orderItems.value.filter(i => i.productName)
   if (validItems.length === 0) {
     uni.showToast({ title: '请选择品项', icon: 'none' })
@@ -893,6 +1202,12 @@ async function submitOrder() {
       orderStatus: '0',
       packageName: orderPackageName.value,
       storeDealer: orderStoreDealer.value,
+      deptId: orderDeptId.value,
+      deptName: getDeptNameById(orderDeptId.value),
+      salespersonIds: orderSalespersonIds.value.join(','),
+      salespersonNames: getEmployeeNamesByIds(orderSalespersonIds.value),
+      managerIds: orderManagerIds.value.join(','),
+      managerNames: getEmployeeNamesByIds(orderManagerIds.value),
       orderTime: orderTime.value || '',
       remark: orderRemark.value,
       customerFeedback: orderCustomerFeedback.value,
@@ -915,11 +1230,14 @@ async function submitOrder() {
     }
 
     orderPackageName.value = ''
-    orderItems.value = [{ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: 0 }] }]
+    orderItems.value = [{ cardItemId: null, productName: '', quantity: 1, dealAmount: 0, paymentDetails: [{ method: 'cash', amount: '' }] }]
     orderRemark.value = ''
     orderCustomerFeedback.value = ''
     orderStoreDealer.value = ''
-    orderTime.value = ''
+    orderManagerIds.value = []
+    orderSalespersonIds.value = userStore.id ? [userStore.id] : []
+    orderDeptId.value = (deptOptions.value.find(x => x.deptName === userStore.deptName) || {}).deptId || ''
+    setCurrentTime()
   } catch (e) {
     console.error('开单失败:', e)
     uni.showToast({ title: '开单失败: ' + (e.message || '未知错误'), icon: 'none' })
@@ -955,12 +1273,19 @@ onMounted(() => {
   loadCustomer()
   loadSalesConfig()
   loadPaymentMethods()
+  loadEmployeeList()
+  loadDeptList()
   // 设置默认开单时间为当前时间
+  setCurrentTime()
+})
+
+// 设置开单时间为当前时间（页面初始化与开单成功后重置共用）
+function setCurrentTime() {
   const now = new Date()
   const pad = n => String(n).padStart(2, '0')
   orderTime.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
   orderTimeValue.value = now.getTime()
-})
+}
 
 async function loadSalesConfig() {
   try {
@@ -997,23 +1322,51 @@ function getDetailOwedAmount(item) {
 }
 
 function getAvailableMethods(item) {
-  const selectedMethods = (item.paymentDetails || []).map(d => d.method)
-  return (orderPaymentMethods.value || []).filter(m => !selectedMethods.includes(m.value))
+  const details = item.paymentDetails || []
+  const cardCount = details.filter(d => d.method === 'card').length
+  // 耗卡最多3个（固定槽位1-3，对应合作门店不同卡种的消耗）；现金、赠送各限一行
+  return (orderPaymentMethods.value || []).filter(m => {
+    if (m.value === 'card') return cardCount < 3
+    return !details.some(d => d.method === m.value)
+  })
 }
 
 function addPaymentMethod(index, method) {
   if (!orderItems.value[index].paymentDetails) {
     orderItems.value[index].paymentDetails = []
   }
-  orderItems.value[index].paymentDetails.push({ method, amount: 0 })
+  const details = orderItems.value[index].paymentDetails
+  const entry = { method, amount: '' }
+  if (method === 'card') {
+    // 固定槽位：优先占用最小空闲槽位，删除行后槽位释放可再补（导出按槽位对列）
+    const used = details.filter(d => d.method === 'card').map(d => Number(d.slot))
+    let slot = 1
+    while (used.includes(slot)) slot++
+    entry.slot = slot
+  }
+  details.push(entry)
+}
+
+// 付款明细行标签：耗卡按固定槽位显示耗卡1/耗卡2/耗卡3，与导出列一一对应
+function getPaymentDetailLabel(detail) {
+  if (detail.method === 'card') return '耗卡' + (detail.slot || '')
+  return getPaymentMethodName(detail.method)
 }
 
 function onDealAmountInput(index) {
   const item = orderItems.value[index]
   if (item.paymentDetails && item.paymentDetails.length === 1 && item.paymentDetails[0].method === 'cash') {
-    item.paymentDetails[0].amount = parseFloat(item.dealAmount) || 0
+    // 同步现金付款金额=成交金额（无金额时留空，避免显示0需手动删除）
+    item.paymentDetails[0].amount = parseFloat(item.dealAmount) > 0 ? parseFloat(item.dealAmount) : ''
   }
   calcItemAuto(index)
+}
+
+/** 付款金额输入框聚焦时全选内容，便于直接输入替换 */
+function onAmountFocus(e) {
+  try {
+    if (e && e.target && typeof e.target.select === 'function') e.target.select()
+  } catch (err) {}
 }
 </script>
 
@@ -1031,6 +1384,8 @@ page { background-color: #F5F6F8; }
 
 .tab-content { flex: 1; }
 .tab-panel { padding: 16rpx 24rpx 40rpx; }
+/* 开单面板预留底部固定操作条高度，避免遮挡最后一个卡片 */
+.panel-order { padding-bottom: 220rpx; }
 
 .package-name-section { background: #fff; border-radius: 10rpx; padding: 18rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
 .section-title-row { display: flex; align-items: center; gap: 8rpx; margin-bottom: 10rpx; }
@@ -1055,6 +1410,7 @@ page { background-color: #F5F6F8; }
 
 /* 付款明细拆分样式 */
 .payment-details-section { flex-direction: column; align-items: stretch; padding: 12rpx; }
+.payment-details-header { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-bottom: 8rpx; }
 .payment-details-list { flex: 1; }
 .payment-detail-item {
   display: flex; align-items: center; gap: 8rpx;
@@ -1064,7 +1420,7 @@ page { background-color: #F5F6F8; }
 .detail-method-tag {
   padding: 4rpx 14rpx; border-radius: 20rpx;
   font-size: 22rpx; font-weight: 500;
-  min-width: 60rpx; text-align: center;
+  width: 96rpx; text-align: center;
   background: #E8F0FE; color: #3D6DF7; /* 字典新增方式的默认配色 */
 }
 .detail-method-tag.tag-cash { background: #FFF7E8; color: #FF7D00; }
@@ -1081,7 +1437,7 @@ page { background-color: #F5F6F8; }
   background: #FFF1F0; border-radius: 50%;
 }
 .add-detail-row {
-  display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 4rpx;
+  display: flex; flex-wrap: wrap; gap: 12rpx; justify-content: flex-end;
 }
 .add-detail-btn {
   display: flex; align-items: center; gap: 4rpx;
@@ -1112,23 +1468,40 @@ page { background-color: #F5F6F8; }
 .form-value { flex: 1; font-size: 26rpx; color: #1D2129; font-weight: 500; text-align: right; display: flex; align-items: center; justify-content: flex-end; gap: 4rpx; }
 .auto-hint { color: #4E5969 !important; font-weight: 400; }
 
-.summary-section { background: #fff; border-radius: 10rpx; padding: 16rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
-.summary-title-row { display: flex; align-items: center; gap: 8rpx; margin-bottom: 12rpx; }
-.summary-title { font-size: 26rpx; font-weight: 600; color: #1D2129; }
-.summary-body { display: flex; align-items: center; gap: 0; }
-.summary-item { flex: 1; text-align: center; padding: 8rpx 0; }
-.summary-divider { width: 1rpx; height: 36rpx; background: #F2F3F5; }
-.summary-label { font-size: 22rpx; color: #86909C; display: block; margin-bottom: 4rpx; }
-.summary-value { font-size: 28rpx; font-weight: 700; color: #1D2129; display: block; }
-.summary-value.paid { color: #00B42A; }
-.summary-value.owed { color: #F53F3F; }
+/* 基础信息两列：套餐名称 + 开单时间 合并一行 */
+.base-info-row { display: flex; gap: 16rpx; }
+.base-info-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.base-info-col .time-picker-row { margin-top: 0; padding: 14rpx 16rpx; }
+.base-info-col .time-display { font-size: 24rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.dealer-section { background: #fff; border-radius: 10rpx; padding: 16rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
-.dealer-input { width: 100%; height: 60rpx; background: #F7F8FA; border-radius: 8rpx; padding: 0 18rpx; font-size: 27rpx; color: #1D2129; box-sizing: border-box; }
+/* 归属与备注可折叠卡片 */
+.more-section { background: #fff; border-radius: 10rpx; padding: 16rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
+.more-header { display: flex; align-items: center; gap: 8rpx; }
+.more-title-wrap { display: flex; align-items: center; gap: 8rpx; flex-shrink: 0; }
+.more-summary { flex: 1; text-align: right; font-size: 22rpx; color: #86909C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0 8rpx; }
+.more-body { margin-top: 6rpx; }
+.more-row { display: flex; align-items: center; gap: 12rpx; padding: 18rpx 4rpx; border-top: 1rpx solid #F5F6F7; }
+.more-label { width: 150rpx; min-width: 150rpx; font-size: 25rpx; color: #1D2129; }
+.more-value { flex: 1; text-align: right; font-size: 26rpx; color: #1D2129; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-input { flex: 1; height: 56rpx; background: #F7F8FA; border-radius: 6rpx; padding: 0 16rpx; font-size: 26rpx; color: #1D2129; text-align: right; box-sizing: border-box; }
+.more-block { padding: 18rpx 4rpx; border-top: 1rpx solid #F5F6F7; }
+.more-block .more-label { display: block; width: auto; margin-bottom: 10rpx; }
+
 .payment-section { background: #fff; border-radius: 10rpx; padding: 16rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
 .item-payment-methods { display: flex; flex-wrap: wrap; gap: 10rpx; flex: 1; }
-.remark-section { background: #fff; border-radius: 10rpx; padding: 16rpx 20rpx; margin-bottom: 14rpx; border: 1rpx solid #EDEEF2; }
-.submit-bar { margin-top: 16rpx; padding-bottom: env(safe-area-inset-bottom); }
+.submit-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: flex; align-items: center; gap: 16rpx;
+  padding: 16rpx 24rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: #fff; box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.06);
+}
+.submit-summary { flex: 1; display: flex; align-items: center; gap: 24rpx; overflow: hidden; }
+.ss-item { display: flex; flex-direction: column; }
+.ss-label { font-size: 20rpx; color: #86909C; line-height: 1.4; }
+.ss-value { font-size: 26rpx; font-weight: 700; color: #1D2129; }
+.ss-value.paid { color: #00B42A; }
+.ss-value.owed { color: #F53F3F; }
+.submit-btn-wrap { width: 220rpx; flex-shrink: 0; }
 
 .record-list { display: flex; flex-direction: column; gap: 16rpx; }
 
@@ -1186,6 +1559,9 @@ page { background-color: #F5F6F8; }
 }
 
 .repay-popup { background: #fff; border-radius: 20rpx 20rpx 0 0; max-height: 80vh; }
+/* 还款/还款详情弹窗：内容滚动交给内部 scroll-view（u-popup 内容层 catchtouchmove 会拦截普通 overflow 滚动） */
+.repay-popup .popup-body { max-height: none; overflow: visible; }
+.popup-scroll { max-height: 58vh; }
 .popup-header { display: flex; justify-content: space-between; align-items: center; padding: 28rpx; border-bottom: 1rpx solid #F2F3F5; }
 .popup-title { font-size: 30rpx; font-weight: 600; color: #1D2129; }
 .popup-close { padding: 8rpx; }
@@ -1196,6 +1572,7 @@ page { background-color: #F5F6F8; }
   &.owed { color: #F53F3F; }
 }
 .repay-input-wrap { display: flex; align-items: center; background: #F7F8FA; border-radius: 10rpx; padding: 0 20rpx; height: 80rpx; box-sizing: border-box; }
+.repay-picker-row { display: flex; align-items: center; justify-content: space-between; background: #F7F8FA; border-radius: 10rpx; padding: 16rpx 20rpx; }
 .currency { font-size: 30rpx; color: #1D2129; font-weight: 600; margin-right: 6rpx; }
 .repay-input { flex: 1; font-size: 30rpx; color: #1D2129; height: 80rpx; }
 .payment-methods { display: flex; flex-wrap: wrap; gap: 12rpx; }
@@ -1212,7 +1589,11 @@ page { background-color: #F5F6F8; }
 .card-item-search-popup .popup-body { padding: 20rpx 28rpx; max-height: 60vh; overflow-y: auto; }
 .search-bar { margin-bottom: 16rpx; }
 .card-item-list { display: flex; flex-direction: column; gap: 12rpx; }
+/* 部门/员工列表 scroll-view 限高，列表在抽屉内滚动（普通 overflow 滚动会被 u-popup 拦截） */
+.list-scroll { max-height: 40vh; }
 .card-item-option { display: flex; justify-content: space-between; align-items: center; padding: 20rpx 24rpx; background: #F7F8FA; border-radius: 12rpx; }
+/* 未选中圆圈：uview-plus 图标库无 circle 图标，用样式绘制，避免显示英文 */
+.radio-empty { width: 20px; height: 20px; border: 2px solid #C9CCD4; border-radius: 50%; box-sizing: border-box; flex-shrink: 0; }
 .card-item-info { display: flex; flex-direction: column; gap: 6rpx; flex: 1; }
 .card-item-name { font-size: 28rpx; font-weight: 600; color: #1D2129; }
 .card-item-meta { font-size: 24rpx; color: #86909C; }

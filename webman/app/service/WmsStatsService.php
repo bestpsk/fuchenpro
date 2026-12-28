@@ -23,14 +23,14 @@ class WmsStatsService
      */
     public static function getInventorySummary()
     {
-        // 查询各仓库库存数量和金额（数量×进货价）
+        // 查询各仓库库存数量和金额（quantity 为拆(最小单位)口径，purchase_price 为主单位价，故需除以 pack_qty 换算为拆价）
         $warehouseStats = BizInventory::join('biz_product', 'biz_inventory.product_id', '=', 'biz_product.product_id')
             ->join('biz_warehouse', 'biz_inventory.warehouse_id', '=', 'biz_warehouse.warehouse_id')
             ->selectRaw('
                 biz_inventory.warehouse_id,
                 biz_warehouse.warehouse_name,
                 SUM(biz_inventory.quantity) as total_qty,
-                SUM(biz_inventory.quantity * biz_product.purchase_price) as total_amount,
+                SUM(biz_inventory.quantity * biz_product.purchase_price / GREATEST(IFNULL(biz_product.pack_qty, 1), 1)) as total_amount,
                 COUNT(DISTINCT biz_inventory.product_id) as product_count
             ')
             ->groupBy('biz_inventory.warehouse_id', 'biz_warehouse.warehouse_name')
@@ -84,7 +84,7 @@ class WmsStatsService
                 biz_product.product_code,
                 biz_inventory.quantity,
                 biz_product.purchase_price,
-                (biz_inventory.quantity * biz_product.purchase_price) as stock_amount,
+                (biz_inventory.quantity * biz_product.purchase_price / GREATEST(IFNULL(biz_product.pack_qty, 1), 1)) as stock_amount,
                 biz_inventory.last_stock_out_time,
                 COALESCE(DATEDIFF(NOW(), biz_inventory.last_stock_out_time), DATEDIFF(NOW(), biz_inventory.create_time)) as days_no_out
             ')
@@ -104,6 +104,7 @@ class WmsStatsService
     public static function getInventoryWarnings()
     {
         // 优先使用 biz_inventory.warn_qty，为0时使用 biz_product.warn_qty
+        // 注：warn_qty 与 quantity 均为拆(最小单位)口径，直接比较
         $list = BizInventory::join('biz_product', 'biz_inventory.product_id', '=', 'biz_product.product_id')
             ->join('biz_warehouse', 'biz_inventory.warehouse_id', '=', 'biz_warehouse.warehouse_id')
             ->where(function ($query) {

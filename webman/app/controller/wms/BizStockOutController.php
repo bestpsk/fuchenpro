@@ -40,6 +40,43 @@ class BizStockOutController
         return AjaxResult::success($stockOut);
     }
 
+    // 创建方案出货出库单（对企业出货）
+    public function createFromPlan(Request $request)
+    {
+        // 出货权限：有出货权限，或为方案相关人（生成方案相关订单的销售人/管理人、企业服务人、方案归属销售人/管理人）即使无权限也可对企业出货
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:stockOut:add')) {
+            $planId = intval($request->post('planId', $request->post('plan_id', 0)));
+            $planService = new \app\service\BizPlanService();
+            if (!$planService->isPlanRelatedUser($request->loginUser, $planId)) {
+                return json(['code' => 403, 'msg' => '没有操作权限']);
+            }
+        }
+        try {
+            $data = convert_to_snake_case($request->post());
+            $items = $data['items'] ?? [];
+            if (isset($items)) {
+                $items = convert_to_snake_case($items);
+            }
+            $shipData = $data['ship_data'] ?? [];
+            if (isset($shipData)) {
+                $shipData = convert_to_snake_case($shipData);
+            }
+            $service = new BizStockOutService();
+            $result = $service->createFromPlan(
+                intval($data['plan_id'] ?? 0),
+                $items,
+                intval($data['warehouse_id'] ?? 0) ?: null,
+                $request->loginUser,
+                $shipData
+            );
+            if (!$result['success']) return AjaxResult::error($result['msg']);
+            return AjaxResult::success($result['data']);
+        } catch (\Throwable $e) {
+            \support\Log::error('方案出货失败: ' . $e->getMessage());
+            return AjaxResult::error($e->getMessage());
+        }
+    }
+
     // 新增出库单，含出库明细项，自动填充操作人信息
     public function add(Request $request)
     {
@@ -53,6 +90,8 @@ class BizStockOutController
             $data['create_by'] = $realName ?: $userName;
             $data['responsible_id'] = $request->loginUser->user->user_id;
             $data['responsible_name'] = $realName ?: $userName;
+            // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（方案直出的出库单在服务层按方案带入）
+            \app\common\AttributionDefaults::fill($data, $request->loginUser);
             $data['login_user'] = $request->loginUser;
             if (isset($data['items'])) {
                 $data['items'] = convert_to_snake_case($data['items']);
@@ -123,6 +162,24 @@ class BizStockOutController
         return AjaxResult::success($result['msg']);
     }
 
+    // 出货财务审核（预付方案累计出货超预付款的出货单）：action=pass 通过 / reject 驳回，通过后方可确认出库
+    public function financeAudit(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'wms:stockOut:financeAudit')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $parts = explode('/', $request->path());
+        $id = intval(end($parts));
+        $action = $request->post('action') ?: ($request->input('action') ?? '');
+        if (!in_array($action, ['pass', 'reject'], true)) {
+            return AjaxResult::error('参数错误');
+        }
+        $service = new BizStockOutService();
+        $result = $service->financeAuditStockOut($id, $action, $request->loginUser, $request->post('remark') ?: null);
+        if (!$result['success']) return AjaxResult::error($result['msg']);
+        return AjaxResult::success($result['msg']);
+    }
+
     // 取消确认出库，将已扣减的数量归还库存
     public function cancelConfirm(Request $request)
     {
@@ -173,6 +230,30 @@ class BizStockOutController
             return AjaxResult::success($result['msg']);
         } catch (\Throwable $e) {
             \support\Log::error('出库操作失败: ' . $e->getMessage());
+            return AjaxResult::error('操作失败，请稍后重试');
+        }
+    }
+
+    // 服务出库明细手动核销（登记各明细累计核销数量，重算整单核销状态）
+    public function writeOff(Request $request)
+    {
+        try {
+            if (PermissionService::lacksPermi($request->loginUser, 'wms:stockOut:confirm')) {
+                return json(['code' => 403, 'msg' => '没有操作权限']);
+            }
+            $parts = explode('/', $request->path());
+            $id = intval(end($parts));
+            $data = convert_to_snake_case($request->post());
+            $items = $data['items'] ?? [];
+            if (isset($items)) {
+                $items = convert_to_snake_case($items);
+            }
+            $service = new BizStockOutService();
+            $result = $service->writeOffStockOut($id, $items, $request->loginUser);
+            if (!$result['success']) return AjaxResult::error($result['msg']);
+            return AjaxResult::success($result['msg']);
+        } catch (\Throwable $e) {
+            \support\Log::error('服务出库核销失败: ' . $e->getMessage());
             return AjaxResult::error('操作失败，请稍后重试');
         }
     }

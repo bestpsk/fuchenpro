@@ -39,6 +39,7 @@
                   <view class="check-box"></view>
                 </label>
                 <text class="item-name">{{ item.productName }}</text>
+                <view class="item-svc-tag" :class="item.serviceType === '2' ? 'svc-out' : 'svc-store'">{{ item.serviceType === '2' ? '驻店操作' : '门店操作' }}</view>
                 <text class="item-price">¥{{ Number(item.unitPrice || 0).toFixed(2) }}</text>
                 <text class="item-remain">剩{{ item.remainingQuantity || 0 }}</text>
               </view>
@@ -145,6 +146,39 @@
                 <view class="fc-label"><u-icon name="account" size="14" color="#86909C"></u-icon><text>操作人</text></view>
                 <view class="fc-field" @click="showOperatorPicker = true">
                   <text :class="{ placeholder: !form.operatorName }">{{ form.operatorName || '选择操作人' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <view class="dd-section">
+            <view class="form-grid">
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="home" size="14" color="#86909C"></u-icon><text>所属部门</text></view>
+                <view class="fc-field" @click="openDeptSelect('form')">
+                  <text :class="{ placeholder: !form.deptId }">{{ getDeptNameById(form.deptId) || '搜索选择部门' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="account" size="14" color="#86909C"></u-icon><text>销售人</text></view>
+                <view class="fc-field" @click="openEmployeeSelect('formSalesperson')">
+                  <text :class="{ placeholder: !form.salespersonIds.length }">{{ getEmployeeNames(form.salespersonIds) || '搜索选择销售人' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="account-fill" size="14" color="#86909C"></u-icon><text>管理人</text></view>
+                <view class="fc-field" @click="openEmployeeSelect('formManager')">
+                  <text :class="{ placeholder: !form.managerIds.length }">{{ getEmployeeNames(form.managerIds) || '搜索选择管理人（选填）' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="order" size="14" color="#86909C"></u-icon><text>关联方案</text></view>
+                <view class="fc-field" @click="showPlanPicker = true">
+                  <text :class="{ placeholder: !form.planId }">{{ form.planName || '自动带出当前有效方案' }}</text>
                   <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
                 </view>
               </view>
@@ -276,6 +310,32 @@
           </view>
 
           <view class="dd-section">
+            <view class="form-grid">
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="home" size="14" color="#86909C"></u-icon><text>所属部门</text></view>
+                <view class="fc-field" @click="openDeptSelect('trial')">
+                  <text :class="{ placeholder: !trialForm.deptId }">{{ getDeptNameById(trialForm.deptId) || '搜索选择部门' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="account" size="14" color="#86909C"></u-icon><text>销售人</text></view>
+                <view class="fc-field" @click="openEmployeeSelect('trialSalesperson')">
+                  <text :class="{ placeholder: !trialForm.salespersonIds.length }">{{ getEmployeeNames(trialForm.salespersonIds) || '搜索选择销售人' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
+                <view class="fc-label"><u-icon name="account-fill" size="14" color="#86909C"></u-icon><text>管理人</text></view>
+                <view class="fc-field" @click="openEmployeeSelect('trialManager')">
+                  <text :class="{ placeholder: !trialForm.managerIds.length }">{{ getEmployeeNames(trialForm.managerIds) || '搜索选择管理人（选填）' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <view class="dd-section">
             <view class="satisfaction-card">
               <view class="sat-label"><u-icon name="star" size="14" color="#FF9900"></u-icon><text>满意度评价</text></view>
               <u-rate v-model="trialForm.satisfaction" :count="5" activeColor="#FF9900" inactiveColor="#E5E6EB" size="24" activeIcon="star-fill" inactiveIcon="star" :allowHalf="true"></u-rate>
@@ -356,6 +416,61 @@
       @select="onOperatorSelect"
       @close="showOperatorPicker = false"
     ></u-action-sheet>
+    <u-action-sheet
+      :show="showPlanPicker"
+      :actions="planActionList"
+      title="选择关联方案"
+      @select="onPlanSelect"
+      @close="showPlanPicker = false"
+    ></u-action-sheet>
+
+    <!-- 所属部门选择弹窗（支持搜索） -->
+    <u-popup :show="showDeptSelect" mode="bottom" round="16" @close="showDeptSelect = false">
+      <view class="op-select-popup">
+        <view class="osp-head">
+          <text class="osp-title">选择所属部门</text>
+          <view class="osp-close" @click="showDeptSelect = false"><u-icon name="close" size="20" color="#86909C"></u-icon></view>
+        </view>
+        <view class="osp-search">
+          <u-search v-model="deptKeyword" placeholder="搜索部门名称" :showAction="false"></u-search>
+        </view>
+        <scroll-view scroll-y class="osp-list">
+          <view v-for="d in filteredDeptOptions" :key="d.deptId" class="osp-option" @click="selectDept(d)">
+            <text class="osp-name">{{ d.deptName }}</text>
+            <u-icon v-if="currentDeptId === d.deptId" name="checkmark-circle-fill" size="22" color="#3D6DF7"></u-icon>
+            <view v-else class="radio-empty"></view>
+          </view>
+          <u-empty v-if="filteredDeptOptions.length === 0" mode="search" text="未找到部门" :marginTop="20"></u-empty>
+        </scroll-view>
+        <view class="osp-foot">
+          <u-button type="primary" text="确定" @click="showDeptSelect = false" :customStyle="{ borderRadius: '12rpx', height: '84rpx' }"></u-button>
+        </view>
+      </view>
+    </u-popup>
+
+    <!-- 销售人/管理人多选弹窗（按部门过滤） -->
+    <u-popup :show="showEmployeeSelect" mode="bottom" round="16" @close="showEmployeeSelect = false">
+      <view class="op-select-popup">
+        <view class="osp-head">
+          <text class="osp-title">{{ employeeSelectTitle }}</text>
+          <view class="osp-close" @click="showEmployeeSelect = false"><u-icon name="close" size="20" color="#86909C"></u-icon></view>
+        </view>
+        <view class="osp-search">
+          <u-search v-model="employeeKeyword" placeholder="搜索员工姓名" :showAction="false"></u-search>
+        </view>
+        <scroll-view scroll-y class="osp-list">
+          <view v-for="u in filteredEmployeeOptions" :key="u.userId" class="osp-option" @click="toggleEmployee(u)">
+            <text class="osp-name">{{ u.nick_name || u.nickName || u.userName || '未设置姓名' }}</text>
+            <u-icon v-if="isEmployeeSelected(u.userId)" name="checkmark-circle-fill" size="22" color="#3D6DF7"></u-icon>
+            <view v-else class="radio-empty"></view>
+          </view>
+          <u-empty v-if="filteredEmployeeOptions.length === 0" mode="search" text="未找到员工" :marginTop="20"></u-empty>
+        </scroll-view>
+        <view class="osp-foot">
+          <u-button type="primary" text="确定" @click="showEmployeeSelect = false" :customStyle="{ borderRadius: '12rpx', height: '84rpx' }"></u-button>
+        </view>
+      </view>
+    </u-popup>
   </view>
 </template>
 
@@ -366,11 +481,13 @@
  * 操作前后照片上传、操作记录查看等功能；同时支持体验操作（operationType='1'），
  * 无需关联套餐/卡项，仅需录入项目名称、次数、体验价等信息
  */
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { getPackageByCustomer } from '@/api/business/customerPackage'
 import { listOperation, addOperation } from '@/api/business/operationRecord'
+import { listPlan } from '@/api/business/plan'
 import { getOwedPackages } from '@/api/business/repayment'
 import { listEmployeeConfig } from '@/api/business/employeeConfig'
+import { listUser, deptTreeSelect } from '@/api/system/user'
 import { useUserStore } from '@/store/modules/user'
 import { usePaymentMethod } from '@/composables/usePaymentMethod'
 import upload from '@/utils/upload'
@@ -422,6 +539,11 @@ const form = reactive({
   operationDate: '',
   operatorUserId: null,
   operatorName: '',
+  deptId: '',
+  salespersonIds: [],
+  managerIds: [],
+  planId: null,
+  planName: '',
   satisfaction: 5,
   customerFeedback: '',
   beforePhoto: [],
@@ -438,12 +560,140 @@ const trialForm = reactive({
   operationDate: '',
   operatorUserId: null,
   operatorName: '',
+  deptId: '',
+  salespersonIds: [],
+  managerIds: [],
   satisfaction: 5,
   customerFeedback: '',
   beforePhoto: [],
   afterPhoto: [],
   remark: ''
 })
+
+// ==================== 所属部门/销售人/管理人（支持搜索、按部门过滤员工） ====================
+const deptOptions = ref([])
+const showDeptSelect = ref(false)
+const deptSelectTarget = ref('form') // 'form'-持卡操作 / 'trial'-体验操作
+const deptKeyword = ref('')
+const employeeOptions = ref([])
+const showEmployeeSelect = ref(false)
+const employeeSelectTarget = ref('formSalesperson') // 'formSalesperson'|'formManager'|'trialSalesperson'|'trialManager'
+const employeeKeyword = ref('')
+
+const employeeSelectTitle = computed(() => {
+  const map = {
+    formSalesperson: '选择销售人', formManager: '选择管理人',
+    trialSalesperson: '选择销售人', trialManager: '选择管理人'
+  }
+  return map[employeeSelectTarget.value] || '选择员工'
+})
+
+const currentDeptId = computed(() => (deptSelectTarget.value === 'trial' ? trialForm.deptId : form.deptId))
+
+const filteredDeptOptions = computed(() => {
+  const kw = deptKeyword.value.trim()
+  if (!kw) return deptOptions.value
+  return deptOptions.value.filter(d => (d.deptName || '').includes(kw))
+})
+
+// 当前员工弹窗对应的表单与部门
+function currentTargetForm() {
+  return employeeSelectTarget.value.startsWith('trial') ? trialForm : form
+}
+
+function currentTargetList() {
+  const f = currentTargetForm()
+  return employeeSelectTarget.value.endsWith('Manager') ? f.managerIds : f.salespersonIds
+}
+
+// 员工多选按部门过滤：非当前部门的隐藏（已选中的保留）
+const filteredEmployeeOptions = computed(() => {
+  const kw = employeeKeyword.value.trim()
+  const deptId = currentTargetForm().deptId
+  const selected = currentTargetList() || []
+  return employeeOptions.value.filter(u => {
+    const du = u.deptId ?? (u.dept ? u.dept.deptId : undefined)
+    const deptOk = !deptId || selected.includes(u.userId) || du === undefined || du === null || du === '' || String(du) === String(deptId)
+    const kwOk = !kw || (u.nick_name || u.nickName || u.userName || '').includes(kw)
+    return deptOk && kwOk
+  })
+})
+
+function flattenDeptTree(nodes, out = []) {
+  (nodes || []).forEach(n => {
+    out.push({ deptId: n.id, deptName: n.label })
+    if (n.children && n.children.length) flattenDeptTree(n.children, out)
+  })
+  return out
+}
+
+function loadDeptOptions() {
+  deptTreeSelect().then(res => {
+    deptOptions.value = flattenDeptTree(res.data || [])
+  }).catch(() => {})
+}
+
+function loadEmployeeOptions() {
+  listUser({ pageSize: 200 }).then(res => {
+    employeeOptions.value = res.rows || []
+  }).catch(() => {})
+}
+
+function getDeptNameById(deptId) {
+  const d = deptOptions.value.find(x => String(x.deptId) === String(deptId))
+  return d ? d.deptName : ''
+}
+
+function getEmployeeNames(userIds) {
+  return (userIds || [])
+    .map(id => {
+      const u = employeeOptions.value.find(x => x.userId === id)
+      return u ? (u.nick_name || u.nickName || u.userName || '') : ''
+    })
+    .filter(Boolean)
+    .join(',')
+}
+
+function openDeptSelect(target) {
+  deptSelectTarget.value = target
+  deptKeyword.value = ''
+  showDeptSelect.value = true
+}
+
+// 换部门时清掉不属于该部门的销售人/管理人（部门未知的保留）
+function filterByDept(ids, deptId) {
+  if (!deptId) return ids || []
+  return (ids || []).filter(id => {
+    const u = employeeOptions.value.find(x => x.userId === id)
+    const du = u ? (u.deptId ?? (u.dept ? u.dept.deptId : undefined)) : undefined
+    return du === undefined || du === null || du === '' || String(du) === String(deptId)
+  })
+}
+
+function selectDept(d) {
+  const f = deptSelectTarget.value === 'trial' ? trialForm : form
+  f.deptId = d.deptId
+  f.salespersonIds = filterByDept(f.salespersonIds, d.deptId)
+  f.managerIds = filterByDept(f.managerIds, d.deptId)
+  showDeptSelect.value = false
+}
+
+function openEmployeeSelect(target) {
+  employeeSelectTarget.value = target
+  employeeKeyword.value = ''
+  showEmployeeSelect.value = true
+}
+
+function isEmployeeSelected(userId) {
+  return (currentTargetList() || []).includes(userId)
+}
+
+function toggleEmployee(u) {
+  const list = currentTargetList()
+  const idx = list.indexOf(u.userId)
+  if (idx >= 0) list.splice(idx, 1)
+  else list.push(u.userId)
+}
 
 /** 判断品项是否已被选中 */
 function isSelected(packageItemId) {
@@ -453,6 +703,7 @@ function isSelected(packageItemId) {
 /** 切换品项选中状态，选中时初始化数量为1并计算消耗金额，取消时移除 */
 function toggleItem(pkg, item, checked) {
   if (checked) {
+    if (item.remainingQuantity <= 0 || pkg.status === '2') return
     if (!isSelected(item.packageItemId)) {
       selectedItems.value.push({
         ...item,
@@ -499,6 +750,9 @@ function openDetailDrawer() {
   if (selectedItems.value.length === 0) return
   form.operationDate = new Date().toISOString().slice(0, 10)
   form.operatorName = userStore.nickName || userStore.name || ''
+  form.deptId = (deptOptions.value.find(x => x.deptName === userStore.deptName) || {}).deptId || ''
+  form.salespersonIds = userStore.id ? [userStore.id] : []
+  form.managerIds = []
   form.satisfaction = 5
   form.customerFeedback = ''
   form.beforePhoto = []
@@ -544,6 +798,47 @@ function onOperatorSelect(e) {
   showOperatorPicker.value = false
 }
 
+// ==================== 关联方案（企业余存归属）：自动带出当前有效方案，可改选 ====================
+const showPlanPicker = ref(false)
+const planOptions = ref([])
+
+const planActionList = computed(() => [
+  { name: '不关联方案', subname: '本次操作不扣减方案余存', planId: null },
+  ...planOptions.value.map(p => ({
+    name: p.planName || p.planNo || '未命名方案',
+    subname: '方案号 ' + (p.planNo || '-') + ' · 余存 ¥' + Number(p.remainingAmount || 0).toFixed(2) + '（发货/操作共享）',
+    planId: p.planId
+  }))
+])
+
+/** 加载企业当前有效方案（已审核/已完成、启用中、有效期内），默认带出第一个 */
+async function loadPlanOptions() {
+  if (!enterpriseId.value) return
+  try {
+    const res = await listPlan({ pageNum: 1, pageSize: 20, enterpriseId: enterpriseId.value, status: '0' })
+    const rows = res.rows || res.data || []
+    const today = new Date().toISOString().slice(0, 10)
+    planOptions.value = rows.filter(p =>
+      (p.auditStatus === '2' || p.auditStatus === '3')
+      && (!p.effectiveDate || p.effectiveDate <= today)
+      && (!p.expiryDate || p.expiryDate >= today)
+    )
+    if (planOptions.value.length > 0 && !form.planId) {
+      form.planId = planOptions.value[0].planId
+      form.planName = planOptions.value[0].planName || planOptions.value[0].planNo
+    }
+  } catch (e) {
+    console.error('加载关联方案失败:', e)
+  }
+}
+
+/** 选择关联方案（可选"不关联方案"，此时不落方案关联、不扣减余存） */
+function onPlanSelect(e) {
+  form.planId = e.planId || null
+  form.planName = e.planId ? e.name : ''
+  showPlanPicker.value = false
+}
+
 /** 计算已选品项合计消耗金额 */
 function getTotalConsume() {
   return selectedItems.value.reduce((sum, it) => sum + parseFloat(it.consumeAmount || 0), 0).toFixed(2)
@@ -570,13 +865,20 @@ async function submitOperation() {
         operationDate: form.operationDate,
         operatorUserId: form.operatorUserId,
         operatorUserName: form.operatorName,
+        deptId: form.deptId,
+        deptName: getDeptNameById(form.deptId),
+        salespersonIds: form.salespersonIds.join(','),
+        salespersonNames: getEmployeeNames(form.salespersonIds),
+        managerIds: form.managerIds.join(','),
+        managerNames: getEmployeeNames(form.managerIds),
         satisfaction: form.satisfaction,
         customerFeedback: form.customerFeedback,
         beforePhoto: form.beforePhoto.map(p => p.name).join(','),
         afterPhoto: form.afterPhoto.map(p => p.name).join(','),
         remark: form.remark,
         enterpriseId: enterpriseId.value,
-        storeId: storeId.value
+        storeId: storeId.value,
+        planId: form.planId || null
       })
     }
     uni.showToast({ title: '操作成功', icon: 'success' })
@@ -625,6 +927,9 @@ function openTrialDrawer() {
   trialForm.operationDate = new Date().toISOString().slice(0, 10)
   trialForm.operatorName = userStore.nickName || userStore.name || ''
   trialForm.operatorUserId = null
+  trialForm.deptId = (deptOptions.value.find(x => x.deptName === userStore.deptName) || {}).deptId || ''
+  trialForm.salespersonIds = userStore.id ? [userStore.id] : []
+  trialForm.managerIds = []
   trialForm.satisfaction = 5
   trialForm.customerFeedback = ''
   trialForm.beforePhoto = []
@@ -701,6 +1006,12 @@ async function submitTrialOperation() {
       operationDate: trialForm.operationDate,
       operatorUserId: trialForm.operatorUserId,
       operatorUserName: trialForm.operatorName,
+      deptId: trialForm.deptId,
+      deptName: getDeptNameById(trialForm.deptId),
+      salespersonIds: trialForm.salespersonIds.join(','),
+      salespersonNames: getEmployeeNames(trialForm.salespersonIds),
+      managerIds: trialForm.managerIds.join(','),
+      managerNames: getEmployeeNames(trialForm.managerIds),
       satisfaction: trialForm.satisfaction,
       customerFeedback: trialForm.customerFeedback,
       beforePhoto: trialForm.beforePhoto.map(p => p.name).join(','),
@@ -807,6 +1118,9 @@ uni.setNavigationBarTitle({ title: '选择操作项目' })
 
 loadPackages()
 loadPaymentMethods()
+loadDeptOptions()
+loadEmployeeOptions()
+loadPlanOptions()
 </script>
 
 <style lang="scss" scoped>
@@ -1033,6 +1347,20 @@ page { background-color: #F5F7FA; }
   font-weight: 600;
   min-width: 80rpx;
   text-align: right;
+}
+.item-svc-tag {
+  font-size: 20rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  font-weight: 600;
+}
+.item-svc-tag.svc-out {
+  color: #FF7D00;
+  background: #FFF3E8;
+}
+.item-svc-tag.svc-store {
+  color: #00B42A;
+  background: #E8FFEA;
 }
 .pkg-empty {
   font-size: 26rpx;
@@ -1852,4 +2180,17 @@ page { background-color: #F5F7FA; }
   color: #86909C;
   line-height: 1.5;
 }
+
+/* 部门/员工选择弹窗 */
+.op-select-popup { padding: 30rpx 30rpx 40rpx; }
+.osp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
+.osp-title { font-size: 32rpx; font-weight: 700; color: #1D2129; }
+.osp-close { padding: 8rpx; }
+.osp-search { margin-bottom: 16rpx; }
+.osp-list { max-height: 520rpx; }
+.osp-option { display: flex; align-items: center; justify-content: space-between; padding: 24rpx 12rpx; border-bottom: 1rpx solid #F2F3F5; }
+/* 未选中圆圈：uview-plus 图标库无 circle 图标，用样式绘制，避免显示英文 */
+.radio-empty { width: 20px; height: 20px; border: 2px solid #C9CCD4; border-radius: 50%; box-sizing: border-box; flex-shrink: 0; }
+.osp-name { font-size: 28rpx; color: #1D2129; }
+.osp-foot { padding-top: 24rpx; }
 </style>

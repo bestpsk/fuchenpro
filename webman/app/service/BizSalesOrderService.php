@@ -13,10 +13,8 @@ use app\model\BizRepaymentRecord;
 use app\model\BizOperationRecord;
 use app\model\BizOrderRefund;
 use app\model\BizOrderRefundItem;
-use app\model\BizStockPrepare;
-use app\model\BizStockPrepareOrder;
+use app\model\BizPlan;
 use app\service\BizCustomerArchiveService;
-use app\service\BizStockPrepareService;
 use app\service\BizRepaymentService;
 use app\service\DataScopeService;
 use app\service\SysConfigService;
@@ -37,7 +35,13 @@ class BizSalesOrderService
         if (!empty($params['enterprise_id'])) $query->where('enterprise_id', $params['enterprise_id']);
         if (!empty($params['store_id'])) $query->where('store_id', $params['store_id']);
         if (isset($params['order_status']) && $params['order_status'] !== '') $query->where('order_status', $params['order_status']);
+        if (isset($params['source_type']) && $params['source_type'] !== '') $query->where('source_type', $params['source_type']);
         if (!empty($params['creator_user_id'])) $query->where('creator_user_id', $params['creator_user_id']);
+        // 销售人筛选：支持多销售人单据（salesperson_ids 逗号分隔）
+        if (!empty($params['salesperson_id'])) $query->whereRaw('FIND_IN_SET(?, salesperson_ids)', [$params['salesperson_id']]);
+        // 管理人筛选：支持多管理人单据（manager_ids 逗号分隔）
+        if (!empty($params['manager_id'])) $query->whereRaw('FIND_IN_SET(?, manager_ids)', [$params['manager_id']]);
+        if (!empty($params['dept_id'])) $query->where('dept_id', $params['dept_id']);
         if (isset($params['enterprise_audit_status']) && $params['enterprise_audit_status'] !== '') $query->where('enterprise_audit_status', $params['enterprise_audit_status']);
         if (isset($params['finance_audit_status']) && $params['finance_audit_status'] !== '') $query->where('finance_audit_status', $params['finance_audit_status']);
         // 退单状态筛选：支持单值('1'/'2'/'3')与逗号分隔多值('1,2'=全部退单流程中)，供财务-退单审核视图使用
@@ -52,14 +56,27 @@ class BizSalesOrderService
         if (!empty($params['start_date'])) $query->where('create_time', '>=', $params['start_date'] . ' 00:00:00');
         if (!empty($params['end_date'])) $query->where('create_time', '<=', $params['end_date'] . ' 23:59:59');
         if (!empty($params['login_user']) && !$params['login_user']->isAdmin()) {
-            $visibleUserIds = DataScopeService::getVisibleUserIds($params['login_user']);
-            $query->whereIn('creator_user_id', $visibleUserIds);
+            DataScopeService::applyParticipantScope($query, $params['login_user'], 'creator_user_id', 'salesperson_ids', 'manager_ids');
         }
         $pageNum = intval($params['page_num'] ?? 1);
         $pageSize = intval($params['page_size'] ?? 10);
         $result = $query->with('items')->orderBy('order_id', 'desc')->paginate($pageSize, ['*'], 'page', $pageNum);
         // 追加 has_trace 标记：开单订单存在还款/操作关联时前端显示「退单」隐藏「取消」
         $this->appendHasTraceFlag($result->getCollection());
+        // 明细行补充卡项服务类型（门店操作/驻店操作）：混合订单前端展示分流标签
+        $this->appendItemServiceType($result->getCollection());
+        // 操作订单回填关联方案号/名称（审核与对账展示用）
+        $planIds = $result->getCollection()->pluck('plan_id')->filter()->unique();
+        if ($planIds->isNotEmpty()) {
+            $planMap = BizPlan::whereIn('plan_id', $planIds)->get()->keyBy('plan_id');
+            foreach ($result->getCollection() as $order) {
+                $plan = $order->plan_id ? $planMap->get($order->plan_id) : null;
+                if ($plan) {
+                    $order->plan_no = $plan->plan_no;
+                    $order->plan_name = $plan->plan_name;
+                }
+            }
+        }
         // 退单审核视图：筛选退单状态时附带每单最新一条退单记录（申请金额/申请人/申请时间），不影响订单管理页现有查询
         if (isset($params['refund_status']) && $params['refund_status'] !== '') {
             $orderIds = $result->getCollection()->pluck('order_id')->toArray();
@@ -84,7 +101,38 @@ class BizSalesOrderService
 
     public function selectOrderById($orderId)
     {
-        return BizSalesOrder::with('items')->find($orderId);
+        $order = BizSalesOrder::with('items')->find($orderId);
+        if ($order && $order->plan_id) {
+            $plan = BizPlan::find($order->plan_id);
+            if ($plan) {
+                $order->plan_no = $plan->plan_no;
+                $order->plan_name = $plan->plan_name;
+            }
+        }
+        if ($order) {
+            $this->appendItemServiceType([$order]);
+        }
+        return $order;
+    }
+
+    /**
+     * 明细行补充卡项服务类型 service_type（1=门店操作/空，2=驻店操作）：混合订单前端展示分流标签
+     */
+    private function appendItemServiceType($orders)
+    {
+        $cardItemIds = [];
+        foreach ($orders as $order) {
+            foreach ($order->items ?? [] as $item) {
+                if ($item->card_item_id) $cardItemIds[] = $item->card_item_id;
+            }
+        }
+        if (empty($cardItemIds)) return;
+        $serviceTypeMap = BizCardItem::whereIn('card_item_id', array_unique($cardItemIds))->pluck('service_type', 'card_item_id');
+        foreach ($orders as $order) {
+            foreach ($order->items ?? [] as $item) {
+                $item->service_type = $item->card_item_id ? ($serviceTypeMap[$item->card_item_id] ?? null) : null;
+            }
+        }
     }
 
     public function generateOrderNo()
@@ -191,16 +239,9 @@ class BizSalesOrderService
                 if (!empty($paymentDetails)) {
                     $details = is_string($paymentDetails) ? json_decode($paymentDetails, true) : $paymentDetails;
                     if (is_array($details)) {
-                        $detailSum = 0;
-                        $validDetails = [];
-                        foreach ($details as $d) {
-                            $method = $d['method'] ?? $d['paymentMethod'] ?? '';
-                            $amount = floatval($d['amount'] ?? 0);
-                            if ($method && $amount > 0) {
-                                $validDetails[] = ['method' => $method, 'amount' => $amount];
-                                $detailSum += $amount;
-                            }
-                        }
+                        // 归一化：耗卡固定槽位1-3、赠送最多1个（超限报错，旧数据按出现顺序补槽位）
+                        $validDetails = $this->normalizePaymentDetails($details);
+                        $detailSum = array_sum(array_column($validDetails, 'amount'));
                         $itemPaidAmount = $detailSum;
                         $itemOwedAmount = $itemDealAmount - $detailSum;
                         $paymentDetailsJson = json_encode($validDetails, JSON_UNESCAPED_UNICODE);
@@ -223,9 +264,13 @@ class BizSalesOrderService
                     }
                     $itemPaidAmount = floatval($item['paid_amount'] ?? $item['paidAmount'] ?? 0);
                     $itemOwedAmount = $itemDealAmount - $itemPaidAmount;
-                    // 构建单一付款方式的子表记录（amount>0 时才记录）
+                    // 构建单一付款方式的子表记录（amount>0 时才记录；耗卡记槽位1）
                     if ($itemPaymentMethod && $itemPaidAmount > 0) {
-                        $validDetails = [['method' => $itemPaymentMethod, 'amount' => $itemPaidAmount]];
+                        $entry = ['method' => $itemPaymentMethod, 'amount' => $itemPaidAmount];
+                        if ($itemPaymentMethod === 'card') {
+                            $entry['slot'] = 1;
+                        }
+                        $validDetails = [$entry];
                     }
                 }
 
@@ -329,10 +374,6 @@ class BizSalesOrderService
             if ($this->hasRepaymentOrOperationTrace($order)) {
                 throw new \Exception('订单存在还款/操作记录，不可修改，请通过退单后重新开单');
             }
-            // 已备货订单不可编辑（备货明细挂接订单品项，编辑会导致备货-出库数据错乱）
-            if ($this->hasActivePrepareOrder($order->order_id)) {
-                throw new \Exception('订单存在未取消的备货记录，请先处理备货后再修改订单');
-            }
             if (empty($items)) {
                 throw new \Exception('订单品项不能为空');
             }
@@ -393,16 +434,9 @@ class BizSalesOrderService
                     if (!empty($paymentDetails)) {
                         $details = is_string($paymentDetails) ? json_decode($paymentDetails, true) : $paymentDetails;
                         if (is_array($details)) {
-                            $detailSum = 0;
-                            $validDetails = [];
-                            foreach ($details as $d) {
-                                $method = $d['method'] ?? $d['paymentMethod'] ?? '';
-                                $amount = floatval($d['amount'] ?? 0);
-                                if ($method && $amount > 0) {
-                                    $validDetails[] = ['method' => $method, 'amount' => $amount];
-                                    $detailSum += $amount;
-                                }
-                            }
+                            // 归一化：耗卡固定槽位1-3、赠送最多1个（超限报错，旧数据按出现顺序补槽位）
+                            $validDetails = $this->normalizePaymentDetails($details);
+                            $detailSum = array_sum(array_column($validDetails, 'amount'));
                             $item['paid_amount'] = $detailSum;
                             $item['owed_amount'] = $itemDealAmount - $detailSum;
                             $item['payment_details'] = json_encode($validDetails, JSON_UNESCAPED_UNICODE);
@@ -420,9 +454,13 @@ class BizSalesOrderService
                         }
                         $item['paid_amount'] = floatval($item['paid_amount'] ?? 0);
                         $item['owed_amount'] = $itemDealAmount - $item['paid_amount'];
-                        // 构建单一付款方式的子表记录（amount>0 时才记录）
+                        // 构建单一付款方式的子表记录（amount>0 时才记录；耗卡记槽位1）
                         if ($itemPaymentMethod && $item['paid_amount'] > 0) {
-                            $validDetails = [['method' => $itemPaymentMethod, 'amount' => $item['paid_amount']]];
+                            $entry = ['method' => $itemPaymentMethod, 'amount' => $item['paid_amount']];
+                            if ($itemPaymentMethod === 'card') {
+                                $entry['slot'] = 1;
+                            }
+                            $validDetails = [$entry];
                             $item['_valid_details'] = $validDetails;
                         }
                     }
@@ -609,10 +647,6 @@ class BizSalesOrderService
                 if (in_array($order->refund_status, ['1', '2'])) {
                     throw new \Exception('订单退单审核中，不可取消财务审核');
                 }
-                // 已备货订单不可关闭财务审核（关审是编辑/取消的必经路径，须先处理备货）
-                if ($order->source_type === '0' && $this->hasActivePrepareOrder($orderId)) {
-                    throw new \Exception('订单存在未取消的备货记录，请先处理备货后再关闭财务审核');
-                }
                 $result = BizSalesOrder::where('order_id', $orderId)->update([
                     'finance_audit_status' => '0',
                     'finance_audit_by' => null,
@@ -632,7 +666,14 @@ class BizSalesOrderService
                         ]);
                     }
                 }
-                return $result;
+                // 操作订单：回滚关联方案的操作消耗（企业余存），与财务审核通过时的扣减对称
+                if ($order->source_type === '1' && !empty($order->plan_id)) {
+                    $consumeTotal = $this->operationPlanConsumeTotal($orderId);
+                    if ($consumeTotal > 0) {
+                        (new BizPlanService())->rollbackOperationAmount($order->plan_id, $consumeTotal);
+                    }
+                }
+                return ['result' => $result, 'msg' => null];
             }
 
             if ($order->enterprise_audit_status !== '1') throw new \Exception('订单未通过企业审核，无法财务审核');
@@ -667,9 +708,38 @@ class BizSalesOrderService
                     (new BizRepaymentService())->updatePackageOwedAmount($repayment->package_id, $repayment->repayment_amount);
                 }
             }
-            // 备货改为手动触发：用户在企业备货页选择订单创建备货
-            return $result;
+
+            // 操作订单：财务审核通过后扣减关联方案操作消耗（企业余存），允余存透支仅提示不拦截
+            $msg = null;
+            if ($order->source_type === '1' && !empty($order->plan_id)) {
+                $consumeTotal = $this->operationPlanConsumeTotal($orderId);
+                if ($consumeTotal > 0) {
+                    $consumeRet = (new BizPlanService())->consumeOperationAmount($order->plan_id, $consumeTotal, $orderId);
+                    if (!empty($consumeRet['overdraft'])) {
+                        $plan = BizPlan::find($order->plan_id);
+                        $msg = '财务审核通过，已扣减方案操作消耗 ' . $consumeTotal . ' 元；注意：方案【' . ($plan ? $plan->plan_name : $order->plan_id) . '】余存已透支，请关注';
+                    }
+                }
+            }
+            return ['result' => $result, 'msg' => $msg];
         });
+    }
+
+    /**
+     * 操作订单可扣方案服务额度的消耗合计（扣减与回滚共用，保证对称）：
+     * 仅驻店操作（service_type='2'）卡的持卡操作计入操作消耗；
+     * 门店操作卡货品已随出货消耗（走发货消耗轨道），再扣操作消耗即重复扣减，故不计
+     */
+    private function operationPlanConsumeTotal($orderId)
+    {
+        return round(floatval(BizOperationRecord::query()
+            ->from('biz_operation_record as r')
+            ->join('biz_package_item as pi', 'pi.package_item_id', '=', 'r.package_item_id')
+            ->join('biz_card_item as ci', 'ci.card_item_id', '=', 'pi.card_item_id')
+            ->where('r.order_id', $orderId)
+            ->where('r.operation_type', '0')
+            ->where('ci.service_type', '2')
+            ->sum('r.consume_amount')), 2);
     }
 
     /**
@@ -704,11 +774,6 @@ class BizSalesOrderService
             // 开单订单：存在还款记录（任何状态）或操作消耗痕迹时不可取消，须走退单流程
             if ($order->source_type !== '1' && $order->source_type !== '2' && $this->hasRepaymentOrOperationTrace($order)) {
                 throw new \Exception('订单存在还款/操作记录，不可取消，请通过退单后重新开单');
-            }
-
-            // 已备货订单不可取消（备货单仍可继续出库发货，会给已取消订单发货）
-            if ($order->source_type === '0' && $this->hasActivePrepareOrder($orderId)) {
-                throw new \Exception('订单存在未取消的备货记录，请先处理备货后再取消订单');
             }
 
             // 取消订单
@@ -758,12 +823,21 @@ class BizSalesOrderService
     }
 
     /**
-     * 回滚操作订单的全部影响：套餐消耗回滚、删除操作记录、按分组重建操作档案
+     * 回滚操作订单的全部影响：套餐消耗回滚、方案操作消耗回滚、删除操作记录、按分组重建操作档案
      * （取消订单与操作订单退单共用）
      */
     private function rollbackOperationOrderEffects($orderId)
     {
         $records = BizOperationRecord::where('order_id', $orderId)->get();
+        // 安全兜底：若级联发生在财务已审状态（扣减仍在生效），先回滚方案操作消耗再删记录，
+        // 避免操作记录删除后失去扣减凭证；正常取消路径要求双审已关，扣减已在关财务审核时回滚，此处不重复回滚
+        $order = BizSalesOrder::find($orderId);
+        if ($order && $order->source_type === '1' && $order->finance_audit_status === '1' && !empty($order->plan_id)) {
+            $consumeTotal = $this->operationPlanConsumeTotal($orderId);
+            if ($consumeTotal > 0) {
+                (new BizPlanService())->rollbackOperationAmount($order->plan_id, $consumeTotal);
+            }
+        }
         $archiveGroups = [];
         foreach ($records as $record) {
             if ($record->operation_type === '0' && !empty($record->package_item_id)) {
@@ -901,11 +975,72 @@ class BizSalesOrderService
     }
 
     /**
-     * 保存订单明细的付款方式子表记录
-     * @param int $itemId 订单明细ID
-     * @param array $validDetails 付款方式明细 [['method'=>'cash','amount'=>1000],...]
+     * 归一化付款拆分明细：耗卡固定槽位1-3（旧数据无slot按出现顺序补位），赠送最多1个、耗卡最多3个
+     * @param array $details 原始明细 [['method'=>'card','amount'=>500,'slot'=>1],...]
+     * @return array 归一化后的明细（耗卡行必带 slot，现金/赠送不带）
      */
-    private function saveItemPayments($itemId, $validDetails)
+    private function normalizePaymentDetails($details)
+    {
+        $valid = [];
+        foreach ($details as $d) {
+            $method = $d['method'] ?? $d['paymentMethod'] ?? '';
+            $amount = floatval($d['amount'] ?? 0);
+            if ($method && $amount > 0) {
+                $entry = ['method' => $method, 'amount' => $amount];
+                if ($method === 'card' && isset($d['slot']) && $d['slot'] !== '') {
+                    $entry['slot'] = intval($d['slot']);
+                }
+                $valid[] = $entry;
+            }
+        }
+
+        // 耗卡槽位校验：显式槽位必须唯一且在1-3内；缺失槽位按出现顺序补最小空闲位
+        $usedSlots = [];
+        foreach ($valid as $v) {
+            if ($v['method'] !== 'card' || !isset($v['slot'])) {
+                continue;
+            }
+            if ($v['slot'] < 1 || $v['slot'] > 3) {
+                throw new \Exception('耗卡槽位仅支持1-3，请检查付款明细');
+            }
+            if (isset($usedSlots[$v['slot']])) {
+                throw new \Exception('耗卡槽位重复，请检查付款明细');
+            }
+            $usedSlots[$v['slot']] = true;
+        }
+        foreach ($valid as $i => $v) {
+            if ($v['method'] === 'card' && !isset($v['slot'])) {
+                $next = 1;
+                while (isset($usedSlots[$next])) {
+                    $next++;
+                }
+                $valid[$i]['slot'] = $next;
+                $usedSlots[$next] = true;
+            }
+        }
+
+        // 数量上限：耗卡最多3个（不同卡种分槽位消耗）、赠送最多1个
+        $cardCount = 0;
+        $giftCount = 0;
+        foreach ($valid as $v) {
+            if ($v['method'] === 'card') $cardCount++;
+            elseif ($v['method'] === 'gift') $giftCount++;
+        }
+        if ($cardCount > 3) {
+            throw new \Exception('耗卡最多3个，请检查付款明细');
+        }
+        if ($giftCount > 1) {
+            throw new \Exception('赠送最多1个，请检查付款明细');
+        }
+        return $valid;
+    }
+
+    /**
+     * 保存订单明细的付款方式子表记录（订单服务内部与历史数据导入共用）
+     * @param int $itemId 订单明细ID
+     * @param array $validDetails 付款方式明细 [['method'=>'cash','amount'=>1000],...]（耗卡行可带 slot）
+     */
+    public function saveItemPayments($itemId, $validDetails)
     {
         if (empty($validDetails) || !is_array($validDetails)) {
             return;
@@ -919,6 +1054,7 @@ class BizSalesOrderService
                 $insertPayments[] = [
                     'item_id' => $itemId,
                     'method' => $method,
+                    'slot' => $method === 'card' ? (intval($d['slot'] ?? 0) ?: null) : null,
                     'amount' => $amount,
                     'create_time' => $now
                 ];
@@ -1125,6 +1261,12 @@ class BizSalesOrderService
                 'store_name' => $order->store_name,
                 'package_name' => $order->package_name,
                 'store_dealer' => $order->store_dealer,
+                'dept_id' => $order->dept_id,
+                'dept_name' => $order->dept_name,
+                'salesperson_ids' => $order->salesperson_ids,
+                'salesperson_names' => $order->salesperson_names,
+                'manager_ids' => $order->manager_ids,
+                'manager_names' => $order->manager_names,
                 'order_no' => $newOrderNo,
                 'based_return_id' => $refund->refund_id,
                 'remark' => '基于退单 ' . $refund->refund_id . ' 重新开单',
@@ -1208,17 +1350,6 @@ class BizSalesOrderService
     }
 
     /**
-     * 订单是否存在未取消的备货单（备货状态 0/1/2 均视为 active，3=已取消）
-     * 编辑/取消/关财务审核前统一拦截，避免订单与备货-出库流程脱钩
-     */
-    private function hasActivePrepareOrder($orderId)
-    {
-        $prepareIds = BizStockPrepareOrder::where('order_id', $orderId)->pluck('prepare_id')->toArray();
-        if (empty($prepareIds)) return false;
-        return BizStockPrepare::whereIn('prepare_id', $prepareIds)->where('status', '!=', '3')->exists();
-    }
-
-    /**
      * 申请退单：服务端重新换算（不信任前端金额），创建退单记录与明细快照，订单进入申请中
      */
     public function applyRefund($orderId, $data, $applyBy)
@@ -1259,15 +1390,6 @@ class BizSalesOrderService
             }
             if ($refundAmount > $calc['received_amount'] + 0.001) {
                 throw new \Exception('退款金额不能超过已收金额 ' . $calc['received_amount']);
-            }
-
-            // 开单订单：未取消的备货记录拦截（先处理备货）
-            $prepareIds = BizStockPrepareOrder::where('order_id', $orderId)->pluck('prepare_id')->toArray();
-            if (!empty($prepareIds)) {
-                $activePrepare = BizStockPrepare::whereIn('prepare_id', $prepareIds)->where('status', '!=', '3')->count();
-                if ($activePrepare > 0) {
-                    throw new \Exception('订单存在未取消的备货记录，请先处理备货后再申请退单');
-                }
             }
 
             $now = date('Y-m-d H:i:s');
@@ -1490,15 +1612,7 @@ class BizSalesOrderService
             'order_status' => '5',
             'refund_status' => '3',
             'refund_amount' => $refundAmount,
-            'prep_status' => '0',
             'update_time' => $now,
         ]);
-
-        // 退单联动备货单：订单快照标记已退单（备货发货时据此提示人工核对）
-        if ($order->source_type === '0') {
-            Db::table('biz_stock_prepare_order')->where('order_id', $orderId)->update([
-                'order_status_snapshot' => '5',
-            ]);
-        }
     }
 }

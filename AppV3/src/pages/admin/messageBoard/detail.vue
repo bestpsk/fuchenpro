@@ -43,7 +43,7 @@
     <view v-if="detail" class="reply-bar">
       <input class="reply-input" type="text" v-model="replyContent" placeholder="写下你的回复..." placeholder-class="reply-placeholder" :maxlength="1000" confirm-type="send" @confirm="submitReply" />
       <view class="reply-send" :class="{ disabled: !replyContent.trim() || replying }" @click="submitReply">
-        <u-icon name="push" size="18" color="#fff"></u-icon>
+        <u-icon name="arrow-upward" size="18" color="#fff"></u-icon>
       </view>
     </view>
   </view>

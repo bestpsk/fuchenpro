@@ -52,6 +52,7 @@ class BizInventoryController
         $inventory->product_code = $product ? $product->product_code : '';
         $inventory->product_name = $product ? $product->product_name : '';
         $inventory->category = $product ? $product->category : '';
+        // purchase_price/sale_price 为主单位(整)价（非拆价）
         $inventory->purchase_price = $product ? $product->purchase_price : '';
         $inventory->sale_price = $product ? $product->sale_price : '';
         $inventory->unit = $product ? $product->unit : '';
@@ -99,6 +100,7 @@ class BizInventoryController
             $item->product_code = $product ? $product->product_code : '';
             $item->product_name = $product ? $product->product_name : '';
             $item->category = $product ? $product->category : '';
+            // purchase_price/sale_price 为主单位(整)价（非拆价），导出列头已标注"(主单位价)"
             $item->purchase_price = $product ? $product->purchase_price : '';
             $item->sale_price = $product ? $product->sale_price : '';
 

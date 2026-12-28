@@ -101,9 +101,9 @@
                   <div class="form-tip">黑名单中的IP将无法登录系统，多个IP以分号(;)分隔</div>
                </el-form-item>
                <el-form-item label="Token有效期">
-                  <el-input-number v-model="securityForm.expireTime" :min="1" :max="1440" :step="1" controls-position="right" />
-                  <span class="unit">分钟</span>
-                  <div class="form-tip">修改后将影响Web端和APP端的新登录用户</div>
+                  <el-input-number v-model="securityForm.expireTime" :min="1" :step="1" controls-position="right" />
+                  <span class="unit">小时</span>
+                  <div class="form-tip">按小时配置，无上限（如 720 小时 = 30 天）；修改后将影响Web端和APP端的新登录用户</div>
                </el-form-item>
                <el-form-item label="令牌续期阈值">
                   <el-input-number v-model="securityForm.tokenRefreshThreshold" :min="1" :max="1440" controls-position="right" />
@@ -319,7 +319,7 @@ const securityForm = reactive({
    captchaEnabled: true,
    registerUser: false,
    blackIPList: '',
-   expireTime: 300,
+   expireTime: 24,
    tokenRefreshThreshold: 20,
    captchaExpire: 5,
    chrtype: 0,
@@ -361,7 +361,13 @@ const securityKeyMap = {
    'sys.account.captchaEnabled': { field: 'captchaEnabled', type: 'boolean' },
    'sys.account.registerUser': { field: 'registerUser', type: 'boolean' },
    'sys.login.blackIPList': { field: 'blackIPList', type: 'string' },
-   'sys.login.expireTime': { field: 'expireTime', type: 'number', label: '登录过期时间', remark: 'Token有效期（分钟），影响Web端和APP端' },
+   'sys.login.expireTime': {
+      field: 'expireTime', type: 'number', label: '登录过期时间',
+      remark: 'Token有效期（分钟），影响Web端和APP端（页面按小时配置）',
+      // 页面按小时配置，存储按分钟（后端 TokenService 口径）
+      fromStore: v => Math.round((Number(v) || 0) / 60),
+      toStore: v => Math.round((Number(v) || 0) * 60)
+   },
    'sys.login.tokenRefreshThreshold': { field: 'tokenRefreshThreshold', type: 'number', label: '令牌续期阈值', remark: '令牌剩余有效期低于此值时自动续期（分钟）' },
    'sys.account.captchaExpire': { field: 'captchaExpire', type: 'number', label: '验证码有效期', remark: '验证码有效期（分钟）' },
    // 密码策略
@@ -546,7 +552,8 @@ function loadConfig() {
       for (const [key, mapping] of Object.entries(securityKeyMap)) {
          const config = configMap.value[key]
          if (config) {
-            securityForm[mapping.field] = parseValue(config.configValue, mapping.type)
+            const parsed = parseValue(config.configValue, mapping.type)
+            securityForm[mapping.field] = mapping.fromStore ? mapping.fromStore(parsed) : parsed
          }
       }
       // 填充APP基础设定表单
@@ -578,13 +585,14 @@ async function saveConfigs(keyMap, form) {
    const promises = []
    for (const [key, mapping] of Object.entries(keyMap)) {
       const config = configMap.value[key]
+      const storeValue = mapping.toStore ? mapping.toStore(form[mapping.field]) : form[mapping.field]
       if (config) {
          // 已存在：更新
          const updateData = {
             configId: config.configId,
             configName: config.configName,
             configKey: config.configKey,
-            configValue: stringifyValue(form[mapping.field], mapping.type),
+            configValue: stringifyValue(storeValue, mapping.type),
             configType: config.configType,
             remark: config.remark
          }
@@ -594,7 +602,7 @@ async function saveConfigs(keyMap, form) {
          const addData = {
             configName: mapping.label || key,
             configKey: key,
-            configValue: stringifyValue(form[mapping.field], mapping.type),
+            configValue: stringifyValue(storeValue, mapping.type),
             configType: 'Y',
             remark: mapping.remark || ''
          }
