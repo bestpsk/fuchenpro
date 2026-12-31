@@ -105,14 +105,15 @@
       <el-table-column label="操作" min-width="300" align="center" fixed="right">
         <template #default="scope">
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-if="scope.row.status === '0' && (!scope.row.planId || scope.row.stockOutType === '5')" v-hasPermi="['wms:stockOut:edit']">修改</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-if="scope.row.status === '0' && (!scope.row.planId || scope.row.stockOutType === '5' || String(scope.row.financeAuditStatus) === '3')" v-hasPermi="['wms:stockOut:edit']">修改</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-if="scope.row.status === '0'" v-hasPermi="['wms:stockOut:remove']">删除</el-button>
-          <el-button link type="success" icon="Check" @click="handleConfirm(scope.row)" v-if="scope.row.status === '0'" v-hasPermi="['wms:stockOut:confirm']">确认出库</el-button>
+          <el-button link type="success" icon="Check" @click="handleConfirm(scope.row)" v-if="scope.row.status === '0' && !['1', '3'].includes(String(scope.row.financeAuditStatus))" v-hasPermi="['wms:stockOut:confirm']">确认出库</el-button>
           <el-button link type="success" icon="CircleCheck" @click="handleFinanceAudit(scope.row, 'pass')" v-if="scope.row.status === '0' && scope.row.financeAuditStatus === '1'" v-hasPermi="['wms:stockOut:financeAudit']">财务通过</el-button>
           <el-button link type="danger" icon="Close" @click="handleFinanceAudit(scope.row, 'reject')" v-if="scope.row.status === '0' && scope.row.financeAuditStatus === '1'" v-hasPermi="['wms:stockOut:financeAudit']">财务驳回</el-button>
           <el-button link type="warning" icon="RefreshLeft" @click="handleCancelConfirm(scope.row)" v-if="scope.row.status === '1' || (scope.row.status === '3' && String(scope.row.shipType) === '0')" v-hasPermi="['wms:stockOut:confirm']">取消确认</el-button>
           <el-button link type="primary" icon="Van" @click="handleShip(scope.row)" v-if="scope.row.status === '1' && scope.row.stockOutType !== '5'" v-hasPermi="['wms:stockOut:ship']">发货</el-button>
           <el-button link type="success" icon="CircleCheck" @click="handleConfirmReceipt(scope.row)" v-if="scope.row.status === '2'" v-hasPermi="['wms:stockOut:receipt']">确认收货</el-button>
+          <el-button link type="warning" icon="RefreshRight" @click="handleCancelShip(scope.row)" v-if="(scope.row.status === '2' || (scope.row.status === '3' && String(scope.row.shipType) === '1')) && scope.row.stockOutType !== '5'" v-hasPermi="['wms:stockOut:ship']">取消发货</el-button>
           <el-button link type="warning" icon="Finished" @click="handleWriteOff(scope.row)" v-if="scope.row.stockOutType === '5' && scope.row.status !== '0'" v-hasPermi="['wms:stockOut:confirm']">核销</el-button>
         </template>
       </el-table-column>
@@ -479,7 +480,7 @@
 </template>
 
 <script setup name="WmsStockOut">
-import { listStockOut, getStockOut, delStockOut, addStockOut, updateStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceiptStockOut, writeOffStockOut, financeAuditStockOut } from "@/api/wms/stockOut"
+import { listStockOut, getStockOut, delStockOut, addStockOut, updateStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, cancelShipStockOut, confirmReceiptStockOut, writeOffStockOut, financeAuditStockOut } from "@/api/wms/stockOut"
 import { listPlan } from "@/api/business/plan"
 import { ElMessageBox } from 'element-plus'
 import PlanShipDialog from "@/components/PlanShipDialog/index.vue"
@@ -740,22 +741,9 @@ function getList() {
   const params = { ...queryParams.value }
   if (dateRange.value && dateRange.value.length === 2) { params.stockOutDateStart = dateRange.value[0]; params.stockOutDateEnd = dateRange.value[1] }
   if (currentWarehouseId.value) params.warehouseId = currentWarehouseId.value
-  listStockOut(params).then(async response => {
-    const rows = response.rows || []
-    if (rows.length > 0) {
-      await Promise.all(rows.map(row => {
-        return getStockOut(row.stockOutId).then(res => {
-          const data = res.data
-          if (data && data.items && data.items.length > 0) {
-            const firstItem = data.items[0]
-            row.display_pack_qty = firstItem.packQty || 1
-            row.display_unit = firstItem.unit
-            row.display_spec = firstItem.spec
-          }
-        }).catch(() => {})
-      }))
-    }
-    stockOutList.value = rows
+  listStockOut(params).then(response => {
+    // 列表接口已下发 display_* 展示字段（首明细单位/包装/规格），无需逐行再取详情
+    stockOutList.value = response.rows || []
     total.value = response.total
     loading.value = false
   })
@@ -954,6 +942,15 @@ function handleConfirmReceipt(row) {
     return confirmReceiptStockOut(row.stockOutId)
   }).then(() => {
     proxy.$modal.msgSuccess('确认收货成功')
+    getList()
+  }).catch(() => {})
+}
+
+function handleCancelShip(row) {
+  proxy.$modal.confirm('确定要取消发货吗？取消后出库单回到待发货，物流与收货信息将被清空（库存不受影响）').then(() => {
+    return cancelShipStockOut(row.stockOutId)
+  }).then(() => {
+    proxy.$modal.msgSuccess('已取消发货')
     getList()
   }).catch(() => {})
 }

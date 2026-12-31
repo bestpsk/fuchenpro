@@ -175,11 +175,11 @@ const metricTypeOptions = [
   { value: '3', label: '出货金额' },
   { value: '4', label: '品项件数' },
   { value: '5', label: '品项金额' },
-  { value: '6', label: '到店客次' },
+  { value: '6', label: '到店客数' },
   { value: '7', label: '新客数' },
   { value: '8', label: '活跃门店数' }
 ]
-const unitMap = { 1: '元', 2: '元', 3: '元', 5: '元', 4: '件', 6: '人次', 7: '人次', 8: '家' }
+const unitMap = { 1: '元', 2: '元', 3: '元', 5: '元', 4: '件', 6: '人', 7: '人', 8: '家' }
 const quarterOptions = ['第1季度', '第2季度', '第3季度', '第4季度']
 
 const submitting = ref(false)

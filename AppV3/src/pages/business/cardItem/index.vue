@@ -101,7 +101,7 @@
         >
           <view class="card-header">
             <view class="card-item-name">
-              <u-icon name="coupon-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="tags" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="name-text">{{ item.cardItemName }}</text>
               <text class="service-tag" :class="item.serviceType === '2' ? 'service-out' : 'service-store'">{{ item.serviceType === '2' ? '驻店操作' : '门店操作' }}</text>
             </view>

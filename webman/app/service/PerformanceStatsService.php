@@ -56,7 +56,7 @@ class PerformanceStatsService
             ->groupBy('biz_sales_order.dept_id', 'p.method')
             ->get();
 
-        // 赠送次数统计 - 按单据所属部门分组
+        // 赠送金额统计 - 按单据所属部门分组
         $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
@@ -66,8 +66,8 @@ class PerformanceStatsService
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
         DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
-        $giftCountStats = $giftQuery
-            ->selectRaw('COALESCE(biz_sales_order.dept_id, 0) as dept_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+        $giftAmountStats = $giftQuery
+            ->selectRaw('COALESCE(biz_sales_order.dept_id, 0) as dept_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_sales_order.dept_id')
             ->get()
             ->keyBy('dept_id');
@@ -93,7 +93,7 @@ class PerformanceStatsService
                     'owed_amount' => 0,
                     'cash_amount' => 0,
                     'card_amount' => 0,
-                    'gift_count' => 0,
+                    'gift_amount' => 0.0,
                     'operation_customer_count' => 0,
                 ];
             }
@@ -118,9 +118,9 @@ class PerformanceStatsService
                 $deptData[$deptId]['card_amount'] += round((float)$ps->amount, 2);
             }
         }
-        foreach ($giftCountStats as $deptId => $gift) {
+        foreach ($giftAmountStats as $deptId => $gift) {
             $ensureDept($deptId);
-            $deptData[$deptId]['gift_count'] += (int)$gift->gift_count;
+            $deptData[$deptId]['gift_amount'] += (float)$gift->gift_amount;
         }
         foreach ($operationStats as $deptId => $op) {
             $ensureDept($deptId);
@@ -141,7 +141,7 @@ class PerformanceStatsService
                 'owedAmount' => round($data['owed_amount'], 2),
                 'cashAmount' => round($data['cash_amount'], 2),
                 'cardAmount' => round($data['card_amount'], 2),
-                'giftCount' => $data['gift_count'],
+                'giftAmount' => round($data['gift_amount'], 2),
                 'operationCustomerCount' => $data['operation_customer_count'],
             ];
         }
@@ -155,7 +155,7 @@ class PerformanceStatsService
 
     /**
      * 按个人统计业绩
-     * 金额类（成交/实收/欠款/现金/耗卡）按销售人均摊；计数类（成交客数/赠送次数/操作客数）按参与人（销售人+管理人）均摊；
+     * 金额类（成交/实收/欠款/现金/耗卡/赠送）按销售人均摊；计数类（成交客数/操作客数）按参与人（销售人+管理人）均摊；
      * 客数按「客户」维度均摊——该客户统计期内单据的参与人合并去重为 N 人，每人 1/N，保证任何维度求和=真实总数（不多出）
      */
     public static function getUserPerformance($loginUser, $startDate, $endDate)
@@ -194,7 +194,7 @@ class PerformanceStatsService
             ->groupBy('biz_sales_order.order_id', 'p.method')
             ->get();
 
-        // 赠送次数按订单聚合（每条赠送明细 1/N 均摊给参与人）
+        // 赠送金额按订单聚合（每条赠送明细金额 1/N 均摊给销售人）
         $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
@@ -205,7 +205,7 @@ class PerformanceStatsService
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
         DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
         $giftStats = $giftQuery
-            ->selectRaw('biz_sales_order.order_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+            ->selectRaw('biz_sales_order.order_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_sales_order.order_id')
             ->get();
 
@@ -230,7 +230,7 @@ class PerformanceStatsService
                     'owed_amount' => 0.0,
                     'cash_amount' => 0.0,
                     'card_amount' => 0.0,
-                    'gift_count' => 0.0,
+                    'gift_amount' => 0.0,
                     'operation_customer_count' => 0.0,
                 ];
             }
@@ -259,14 +259,14 @@ class PerformanceStatsService
             }
         }
 
-        // 赠送次数按参与人（销售人+管理人）均摊
+        // 赠送金额按销售人均摊（与现金/耗卡金额同口径，保证 现金+耗卡+赠送=实付）
         foreach ($giftStats as $gs) {
-            $parts = $participantMap[$gs->order_id] ?? [];
-            $n = count($parts);
+            $sp = $salesMap[$gs->order_id] ?? [];
+            $n = count($sp);
             if ($n === 0) continue;
-            foreach ($parts as $uid) {
+            foreach ($sp as $uid) {
                 $ensure($uid);
-                $stats[(int)$uid]['gift_count'] += (float)$gs->gift_count / $n;
+                $stats[(int)$uid]['gift_amount'] += (float)$gs->gift_amount / $n;
             }
         }
 
@@ -332,7 +332,7 @@ class PerformanceStatsService
                 'owedAmount' => round($s['owed_amount'], 2),
                 'cashAmount' => round($s['cash_amount'], 2),
                 'cardAmount' => round($s['card_amount'], 2),
-                'giftCount' => round($s['gift_count'], 2),
+                'giftAmount' => round($s['gift_amount'], 2),
                 'operationCustomerCount' => round($s['operation_customer_count'], 2),
             ];
         }
@@ -381,8 +381,8 @@ class PerformanceStatsService
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
         DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
-        $giftCountStats = $giftQuery
-            ->selectRaw('biz_sales_order.enterprise_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+        $giftAmountStats = $giftQuery
+            ->selectRaw('biz_sales_order.enterprise_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_sales_order.enterprise_id')
             ->get()
             ->keyBy('enterprise_id');
@@ -430,7 +430,7 @@ class PerformanceStatsService
             $op = $operationStats->get($eid);
             $enterprise = $enterprises->get($eid);
             $payment = $paymentByEnterprise[$eid] ?? ['cash' => 0, 'card' => 0];
-            $giftCountItem = $giftCountStats->get($eid);
+            $giftAmountItem = $giftAmountStats->get($eid);
 
             $result[] = [
                 'enterpriseId' => $eid,
@@ -441,7 +441,7 @@ class PerformanceStatsService
                 'owedAmount' => $deal ? round((float)$deal->owed_amount, 2) : 0,
                 'cashAmount' => $payment['cash'],
                 'cardAmount' => $payment['card'],
-                'giftCount' => $giftCountItem ? (int)$giftCountItem->gift_count : 0,
+                'giftAmount' => $giftAmountItem ? round((float)$giftAmountItem->gift_amount, 2) : 0,
                 'operationCustomerCount' => $op ? (int)$op->operation_customer_count : 0,
             ];
         }
@@ -489,8 +489,8 @@ class PerformanceStatsService
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59');
         DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
-        $giftCountStats = $giftQuery
-            ->selectRaw('biz_sales_order.store_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+        $giftAmountStats = $giftQuery
+            ->selectRaw('biz_sales_order.store_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_sales_order.store_id')
             ->get()
             ->keyBy('store_id');
@@ -565,7 +565,7 @@ class PerformanceStatsService
             $data = $storeData[$sid] ?? null;
             $store = $stores->get($sid);
             $payment = $paymentByStore[$sid] ?? ['cash' => 0, 'card' => 0];
-            $giftCount = $giftCountStats->get($sid);
+            $giftAmount = $giftAmountStats->get($sid);
             $op = $operationStats->get($sid);
 
             $result[] = [
@@ -578,7 +578,7 @@ class PerformanceStatsService
                 'owedAmount' => $data ? round($data['owed_amount'], 2) : 0,
                 'cashAmount' => $payment['cash'],
                 'cardAmount' => $payment['card'],
-                'giftCount' => $giftCount ? (int)$giftCount->gift_count : 0,
+                'giftAmount' => $giftAmount ? round((float)$giftAmount->gift_amount, 2) : 0,
                 'operationCustomerCount' => $op ? (int)$op->operation_customer_count : 0,
             ];
         }
@@ -626,7 +626,7 @@ class PerformanceStatsService
             ->groupBy('biz_order_item.card_item_id', 'p.method')
             ->get();
 
-        // 赠送次数统计 - 按卡项分组
+        // 赠送金额统计 - 按卡项分组
         $giftQuery = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
             ->whereIn('biz_sales_order.source_type', ['0', '2'])
@@ -638,8 +638,8 @@ class PerformanceStatsService
             ->whereNotNull('biz_order_item.card_item_id')
             ->where('biz_order_item.card_item_id', '>', 0);
         DataScopeService::applyParticipantScope($giftQuery, $loginUser, 'biz_sales_order.creator_user_id', 'biz_sales_order.salesperson_ids', 'biz_sales_order.manager_ids');
-        $giftCountStats = $giftQuery
-            ->selectRaw('biz_order_item.card_item_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+        $giftAmountStats = $giftQuery
+            ->selectRaw('biz_order_item.card_item_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_order_item.card_item_id')
             ->get()
             ->keyBy('card_item_id');
@@ -674,7 +674,7 @@ class PerformanceStatsService
             $deal = $dealStats->get($cid);
             $cardItem = $cardItems->get($cid);
             $payment = $paymentByCardItem[$cid] ?? ['cash' => 0, 'card' => 0];
-            $giftCount = $giftCountStats->get($cid);
+            $giftAmount = $giftAmountStats->get($cid);
 
             $result[] = [
                 'cardItemId' => $cid,
@@ -685,7 +685,7 @@ class PerformanceStatsService
                 'owedAmount' => $deal ? round((float)$deal->owed_amount, 2) : 0,
                 'cashAmount' => $payment['cash'],
                 'cardAmount' => $payment['card'],
-                'giftCount' => $giftCount ? (int)$giftCount->gift_count : 0,
+                'giftAmount' => $giftAmount ? round((float)$giftAmount->gift_amount, 2) : 0,
                 'operationCustomerCount' => 0, // 操作记录无 card_item_id 关联，设为0
             ];
         }

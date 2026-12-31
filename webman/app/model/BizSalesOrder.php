@@ -23,6 +23,7 @@ class BizSalesOrder extends Model
         'creator_user_id', 'creator_user_name', 'customer_feedback', 'remark',
         'refund_status', 'refund_amount',
         'based_return_id',
+        'plan_selectable',
         'create_by', 'create_time', 'update_by', 'update_time'
     ];
 

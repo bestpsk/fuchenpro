@@ -62,6 +62,7 @@
       </view>
       <view v-for="(item, index) in filteredRecordList" :key="index" class="record-item">
         <view class="record-date">
+          <u-icon name="clock-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
           <text class="date-main">{{ item.attendanceDate }}</text>
           <view class="date-tags">
             <view class="record-type-tag" :class="item.clockType === '1' ? 'tag-outside' : 'tag-office'">
@@ -80,8 +81,8 @@
             class="clock-detail-item"
           >
             <text class="clock-time">{{ formatTime(clock.clockTime) }}</text>
-            <text class="clock-type-tag" :class="getClockTagClass(idx)">
-              {{ getClockTagText(idx) }}
+            <text class="clock-type-tag" :class="getClockTagClass(clock)">
+              {{ getClockTagText(clock) }}
             </text>
             <text v-if="formatAddress(clock.address)" class="clock-address">
               {{ formatAddress(clock.address) }}
@@ -190,16 +191,13 @@ function formatTime(time) {
   return time.substring(11, 16)
 }
 
-function getClockTagText(index) {
-  if (index === 0) return '上班'
-  if (index === 1) return '下班'
-  return '补卡'
+/** 打卡流水标签：以后端 clockType 为准（0=上班/1=下班），与 web 端展示一致 */
+function getClockTagText(clock) {
+  return clock.clockType === '0' ? '上班' : '下班'
 }
 
-function getClockTagClass(index) {
-  if (index === 0) return 'type-in'
-  if (index === 1) return 'type-out'
-  return 'type-supplement'
+function getClockTagClass(clock) {
+  return clock.clockType === '0' ? 'type-in' : 'type-out'
 }
 
 function isCoordinateOnly(str) {

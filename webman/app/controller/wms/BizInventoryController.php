@@ -46,6 +46,11 @@ class BizInventoryController
         $service = new BizInventoryService();
         $inventory = $service->selectInventoryByProductId($productId, $warehouseId);
         if (!$inventory) return AjaxResult::error('库存记录不存在');
+        // 越权防护：非管理员只能查看授权仓库的库存
+        $authorizedWhIds = \app\service\BizWarehouseService::getAuthorizedWarehouseIds($request->loginUser);
+        if ($authorizedWhIds !== null && !in_array($inventory->warehouse_id, $authorizedWhIds)) {
+            return AjaxResult::error('库存记录不存在');
+        }
 
         // Flatten product fields to top level for frontend consumption
         $product = $inventory->product;

@@ -283,7 +283,7 @@ const metricTypeOptions = [
   { value: 3, label: '出货金额' },
   { value: 4, label: '品项件数' },
   { value: 5, label: '品项金额' },
-  { value: 6, label: '到店客次' },
+  { value: 6, label: '到店客数' },
   { value: 7, label: '新客数' },
   { value: 8, label: '活跃门店数' }
 ]
@@ -291,7 +291,7 @@ const metricTypeOptions = [
 const unitMap = {
   1: '元', 2: '元', 3: '元', 5: '元',
   4: '件',
-  6: '人次', 7: '人次',
+  6: '人', 7: '人',
   8: '家'
 }
 
@@ -328,8 +328,25 @@ const data = reactive({
     ownerType: [{ required: true, message: '请选择归属层级', trigger: 'change' }],
     ownerId: [{ required: true, message: '请选择归属对象', trigger: 'change' }],
     periodType: [{ required: true, message: '请选择周期', trigger: 'change' }],
+    dateRange: [{
+      validator: (rule, value, callback) => {
+        if (form.value.startDate && form.value.endDate) callback()
+        else callback(new Error('请选择起止日期'))
+      },
+      trigger: 'change'
+    }],
     metricType: [{ required: true, message: '请选择口径', trigger: 'change' }],
-    targetValue: [{ required: true, message: '目标值不能为空', trigger: 'blur' }]
+    targetValue: [{ required: true, message: '目标值不能为空', trigger: 'blur' }],
+    cardItemId: [{
+      validator: (rule, value, callback) => {
+        if ((form.value.metricType === 4 || form.value.metricType === 5) && !value) {
+          callback(new Error('品项口径请选择品项'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'change'
+    }]
   }
 })
 const { form, rules } = toRefs(data)

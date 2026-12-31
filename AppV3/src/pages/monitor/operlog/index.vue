@@ -121,7 +121,7 @@
         >
           <view class="card-header">
             <view class="module-name">
-              <u-icon name="file-text" size="16" color="#3D6DF7"></u-icon>
+              <u-icon name="edit-pen" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.title || '-' }}</text>
             </view>
             <view class="status-tag" :class="String(item.status) === '0' ? 'status-success' : 'status-fail'">

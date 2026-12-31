@@ -123,7 +123,7 @@
         >
           <view class="card-header">
             <view class="user-name">
-              <u-icon name="account-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="fingerprint" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.userName || '-' }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-success' : 'status-fail'">

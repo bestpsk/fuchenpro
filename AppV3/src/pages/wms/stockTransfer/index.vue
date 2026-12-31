@@ -36,6 +36,7 @@
         <view v-for="item in transferList" :key="item.transferId" class="transfer-card" @click="goDetail(item)">
           <view class="status-bar" :class="'status-' + String(item.status)"></view>
           <view class="card-header">
+            <u-icon name="arrow-right-double" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="transfer-no">{{ item.transferNo || '-' }}</text>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
           </view>

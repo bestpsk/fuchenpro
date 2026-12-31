@@ -204,7 +204,19 @@ const data = reactive({
   rules: {
     leaveTypeId: [{ required: true, message: "请选择休假类型", trigger: "change" }],
     startDate: [{ required: true, message: "开始日期不能为空", trigger: "change" }],
-    endDate: [{ required: true, message: "结束日期不能为空", trigger: "change" }],
+    endDate: [
+      { required: true, message: "结束日期不能为空", trigger: "change" },
+      {
+        validator: (rule, value, callback) => {
+          if (value && form.value.startDate && value < form.value.startDate) {
+            callback(new Error("结束日期不能早于开始日期"))
+          } else {
+            callback()
+          }
+        },
+        trigger: "change"
+      }
+    ],
     reason: [{ required: true, message: "事由不能为空", trigger: "blur" }]
   }
 })

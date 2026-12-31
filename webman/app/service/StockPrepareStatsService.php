@@ -3,6 +3,7 @@
 namespace app\service;
 
 use app\model\BizStockOut;
+use app\model\BizStockOutItem;
 use app\model\BizPlan;
 
 /**
@@ -34,7 +35,7 @@ class StockPrepareStatsService
                 biz_plan.gift_amount,
                 biz_plan.shipped_amount
             ')
-            ->where('biz_plan.audit_status', '2')
+            ->whereIn('biz_plan.audit_status', ['2', '3'])
             ->orderBy('biz_plan.create_time', 'desc')
             ->limit(50);
 
@@ -49,15 +50,19 @@ class StockPrepareStatsService
         $list = $query->get()->toArray();
 
         // 批量取在途出库金额（未确认出库单，按方案汇总）
+        // 口径与出货额度一致：消耗口径（实付分摊单价），服务出库不占方案额度故排除
         $inFlightMap = [];
         $planIds = array_values(array_filter(array_column($list, 'plan_id')));
         if (!empty($planIds)) {
-            $rows = BizStockOut::whereIn('plan_id', $planIds)->where('status', '0')
-                ->selectRaw('plan_id, SUM(total_amount) as amt')
-                ->groupBy('plan_id')
-                ->get();
-            foreach ($rows as $row) {
-                $inFlightMap[$row->plan_id] = floatval($row->amt);
+            $outService = new \app\service\BizStockOutService();
+            $rows = BizStockOutItem::query()
+                ->join('biz_stock_out as so', 'so.stock_out_id', '=', 'biz_stock_out_item.stock_out_id')
+                ->where('so.status', '0')
+                ->where('so.stock_out_type', '!=', '5')
+                ->whereIn('so.plan_id', $planIds)
+                ->get(['so.plan_id', 'biz_stock_out_item.plan_item_id', 'biz_stock_out_item.quantity', 'biz_stock_out_item.sale_price']);
+            foreach ($rows->groupBy('plan_id') as $pid => $group) {
+                $inFlightMap[$pid] = $outService->calcItemsConsumeAmount($group);
             }
         }
 
@@ -100,7 +105,7 @@ class StockPrepareStatsService
                 COALESCE(SUM(biz_plan.shipped_amount), 0) as shipped_amount,
                 COALESCE(SUM(biz_plan.remaining_amount), 0) as remaining_amount
             ')
-            ->where('biz_plan.audit_status', '2')
+            ->whereIn('biz_plan.audit_status', ['2', '3'])
             ->groupBy('biz_plan.enterprise_id', 'biz_enterprise.enterprise_name')
             ->orderBy('total_amount', 'desc');
 

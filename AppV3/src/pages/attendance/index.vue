@@ -36,7 +36,7 @@
         </view>
         <view class="loc-coord-row">
           <text class="loc-distance" v-if="clockType === '0' && formatDistance(distanceToWorkplace)">
-            <u-icon name="navigation" size="12" color="#52c41a" />
+            <u-icon name="map" size="12" color="#52c41a" />
             距考勤点{{ formatDistance(distanceToWorkplace) }}
           </text>
           <text class="loc-distance" v-if="clockType === '0' && userRule && userRule.workStartTime" style="color: #86909C;">
@@ -59,7 +59,7 @@
       <view v-else-if="!locationError && location.address && isCoordinateOnly(location.address)" class="location-pending">
         <view class="loc-indicator loc-indicator-pending"></view>
         <view class="loc-main">
-          <u-icon name="navigation" size="18" :color="geocodingLoading ? '#3D6DF7' : '#faad14'" />
+          <u-icon name="map" size="18" :color="geocodingLoading ? '#3D6DF7' : '#faad14'" />
           <view class="loc-detail">
             <text class="loc-address loc-pending-text">{{ geocodingLoading ? '正在解析地址...' : '地址解析中' }}</text>
             <text class="loc-coord-inline">{{ location.address }}</text>
@@ -137,9 +137,10 @@
       <view class="clock-list" v-if="clockList.length > 0">
         <view v-for="(clock, index) in clockList" :key="clock.clockId || index" class="clock-item">
           <view class="clock-item-left">
+            <u-icon name="clock-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="clock-time">{{ formatTime(clock.clockTime) }}</text>
-            <text class="clock-type-tag" :class="getClockTagClass(index)">
-              {{ getClockTagText(index) }}
+            <text class="clock-type-tag" :class="getClockTagClass(clock)">
+              {{ getClockTagText(clock) }}
             </text>
           </view>
           <text class="clock-address">{{ formatShortAddress(clock.address) || '未记录位置' }}</text>
@@ -405,11 +406,11 @@ function formatTime(time) {
   return time.substring(11, 16)
 }
 
-/** 计算弹性模式工时 */
+/** 计算弹性模式工时（iOS 不识别 "YYYY-MM-DD HH:mm:ss"，需转成斜杠格式解析） */
 function calcWorkHours(record) {
   if (!record || !record.clockInTime || !record.clockOutTime) return '0'
-  const start = new Date(record.clockInTime).getTime()
-  const end = new Date(record.clockOutTime).getTime()
+  const start = new Date(record.clockInTime.replace(/-/g, '/')).getTime()
+  const end = new Date(record.clockOutTime.replace(/-/g, '/')).getTime()
   const hours = (end - start) / 3600000
   return hours.toFixed(1)
 }
@@ -787,16 +788,13 @@ function goToMyRest() {
   uni.navigateTo({ url: '/pages/business/leave/myRest' })
 }
 
-function getClockTagText(index) {
-  if (index === 0) return '上班'
-  if (index === 1) return '下班'
-  return '补卡'
+/** 打卡流水标签：以后端 clockType 为准（0=上班/1=下班），与 web 端展示一致 */
+function getClockTagText(clock) {
+  return clock.clockType === '0' ? '上班' : '下班'
 }
 
-function getClockTagClass(index) {
-  if (index === 0) return 'type-in'
-  if (index === 1) return 'type-out'
-  return 'type-supplement'
+function getClockTagClass(clock) {
+  return clock.clockType === '0' ? 'type-in' : 'type-out'
 }
 
 /** 打卡按钮点击处理，校验不通过时提示具体原因，通过则执行打卡 */

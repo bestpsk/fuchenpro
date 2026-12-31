@@ -21,7 +21,7 @@
         >
           <view class="card-header">
             <view class="applicant-info">
-              <u-icon name="account-fill" size="16" color="#3D6DF7"></u-icon>
+              <u-icon name="clock" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="applicant-name">{{ item.userName || item.nickName || '未知' }}</text>
             </view>
             <view class="status-tag" :class="getStatusClass(item.status)">{{ getStatusName(item.status) }}</view>

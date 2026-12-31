@@ -46,9 +46,20 @@ class BizLeaveController
         }
         $data = convert_to_snake_case($request->post());
         $loginUser = $request->loginUser;
-        $data['user_id'] = $data['user_id'] ?? $loginUser->user->user_id;
-        $data['user_name'] = $loginUser->user->nick_name ?? $loginUser->user->user_name ?? '';
-        $data['dept_id'] = $loginUser->user->dept_id ?? null;
+        // 仅允许为自己提交；代他人提交需管理员/审批权限，且姓名、部门取自被代提人，避免 user_id 与姓名错位
+        $targetUserId = intval($data['user_id'] ?? 0) ?: $loginUser->user->user_id;
+        if ($targetUserId != $loginUser->user->user_id
+            && !$loginUser->isAdmin()
+            && PermissionService::lacksPermi($loginUser, 'business:leave:approve')) {
+            return json(['code' => 403, 'msg' => '没有操作权限']);
+        }
+        $targetUser = \app\model\SysUser::find($targetUserId);
+        if (!$targetUser) {
+            return AjaxResult::error('用户不存在');
+        }
+        $data['user_id'] = $targetUserId;
+        $data['user_name'] = $targetUser->nick_name ?? $targetUser->user_name ?? '';
+        $data['dept_id'] = $targetUser->dept_id ?? null;
         $data['create_by'] = $loginUser->user->user_name ?? '';
         try {
             $service = new BizLeaveService();

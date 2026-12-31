@@ -1,6 +1,14 @@
 <template>
   <view class="form-container">
-    <view class="form-section">
+    <!-- 出库信息 / 出库明细 双 tab，减少上下翻滚 -->
+    <view class="form-tabs-wrap">
+      <view class="form-tabs">
+        <view class="form-tab" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">出库信息</view>
+        <view class="form-tab" :class="{ active: activeTab === 'items' }" @click="activeTab = 'items'">出库明细 {{ form.items.length }}</view>
+      </view>
+    </view>
+
+    <view class="form-section" v-show="activeTab === 'info'">
       <view class="section-title">
         <u-icon name="list" size="16" color="#3D6DF7"></u-icon>
         <text>出库信息</text>
@@ -78,7 +86,7 @@
       </view>
     </view>
 
-    <view class="form-section">
+    <view class="form-section" v-show="activeTab === 'items'">
       <view class="section-header">
         <view class="section-title">
           <u-icon name="arrow-up" size="16" color="#3D6DF7"></u-icon>
@@ -220,7 +228,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { getStockOut, updateStockOut } from '@/api/wms/stockOut'
+import { getStockOut, addStockOut, updateStockOut } from '@/api/wms/stockOut'
 import { searchProduct } from '@/api/wms/product'
 import { searchEnterprise } from '@/api/business/enterprise'
 import { listUser } from '@/api/system/user'
@@ -230,6 +238,10 @@ const { currentWarehouseId, warehouseList, loadWarehouses } = useWarehouse()
 
 const submitting = ref(false)
 const stockOutId = ref(null)
+// 无 id 进入时为「新增出库」模式（出库管理右下角入口），默认值与 web 端新增出库单一致
+const isAdd = ref(false)
+// 出库信息 / 出库明细 双 tab
+const activeTab = ref('info')
 
 const showTypePicker = ref(false)
 const showWarehousePicker = ref(false)
@@ -581,18 +593,19 @@ async function loadDetail() {
 
 // --- Submit ---
 async function submitForm() {
-  if (!form.stockOutType) { uni.showToast({ title: '请选择出库类型', icon: 'none' }); return }
-  if (!form.warehouseId) { uni.showToast({ title: '请选择仓库', icon: 'none' }); return }
-  if (!form.outTargetType) { uni.showToast({ title: '请选择对象类型', icon: 'none' }); return }
-  if (form.outTargetType === '1' && !form.enterpriseId) { uni.showToast({ title: '请选择企业', icon: 'none' }); return }
-  if (form.outTargetType === '2' && !form.responsibleId) { uni.showToast({ title: '请选择员工', icon: 'none' }); return }
-  if (!form.shipType && form.shipType !== '0') { uni.showToast({ title: '请选择发货方式', icon: 'none' }); return }
-  if (!form.stockOutDate) { uni.showToast({ title: '请选择出库日期', icon: 'none' }); return }
-  if (!form.items || form.items.length === 0) { uni.showToast({ title: '请至少添加一条出库明细', icon: 'none' }); return }
+  // 校验失败自动切到出错的 tab，避免"提示报错但看不到出错项"
+  if (!form.stockOutType) { activeTab.value = 'info'; uni.showToast({ title: '请选择出库类型', icon: 'none' }); return }
+  if (!form.warehouseId) { activeTab.value = 'info'; uni.showToast({ title: '请选择仓库', icon: 'none' }); return }
+  if (!form.outTargetType) { activeTab.value = 'info'; uni.showToast({ title: '请选择对象类型', icon: 'none' }); return }
+  if (form.outTargetType === '1' && !form.enterpriseId) { activeTab.value = 'info'; uni.showToast({ title: '请选择企业', icon: 'none' }); return }
+  if (form.outTargetType === '2' && !form.responsibleId) { activeTab.value = 'info'; uni.showToast({ title: '请选择员工', icon: 'none' }); return }
+  if (!form.shipType && form.shipType !== '0') { activeTab.value = 'info'; uni.showToast({ title: '请选择发货方式', icon: 'none' }); return }
+  if (!form.stockOutDate) { activeTab.value = 'info'; uni.showToast({ title: '请选择出库日期', icon: 'none' }); return }
+  if (!form.items || form.items.length === 0) { activeTab.value = 'items'; uni.showToast({ title: '请至少添加一条出库明细', icon: 'none' }); return }
   const hasEmptyProduct = form.items.some(item => !item.productId)
-  if (hasEmptyProduct) { uni.showToast({ title: '请为每条明细选择货品', icon: 'none' }); return }
+  if (hasEmptyProduct) { activeTab.value = 'items'; uni.showToast({ title: '请为每条明细选择货品', icon: 'none' }); return }
   const hasZeroQty = form.items.some(item => !item.quantity || item.quantity <= 0)
-  if (hasZeroQty) { uni.showToast({ title: '明细数量必须大于0', icon: 'none' }); return }
+  if (hasZeroQty) { activeTab.value = 'items'; uni.showToast({ title: '明细数量必须大于0', icon: 'none' }); return }
 
   submitting.value = true
   try {
@@ -631,8 +644,13 @@ async function submitForm() {
       })
     }
 
-    await updateStockOut(submitData)
-    uni.showToast({ title: '修改成功', icon: 'success' })
+    if (isAdd.value) {
+      await addStockOut(submitData)
+      uni.showToast({ title: '新增成功', icon: 'success' })
+    } else {
+      await updateStockOut(submitData)
+      uni.showToast({ title: '修改成功', icon: 'success' })
+    }
     setTimeout(() => goBack(), 1500)
   } catch (e) {
     console.error('提交失败:', e)
@@ -653,6 +671,22 @@ onMounted(async () => {
   const currentPage = pages[pages.length - 1]
   const options = currentPage.options || {}
   stockOutId.value = options.id ? parseInt(options.id) : null
+  isAdd.value = !stockOutId.value
+
+  if (isAdd.value) {
+    uni.setNavigationBarTitle({ title: '新增出库单' })
+    // 默认值与 web 端「新增出库单」一致：销售出库/企业出库/物流发货/今天/当前仓库
+    form.stockOutType = '1'
+    form.outTargetType = '1'
+    form.shipType = '2'
+    form.stockOutDate = new Date().toISOString().slice(0, 10)
+    if (currentWarehouseId.value) {
+      form.warehouseId = currentWarehouseId.value
+      const w = warehouseList.value.find(x => x.warehouseId === currentWarehouseId.value)
+      form.warehouseName = w ? w.warehouseName : ''
+    }
+    return
+  }
 
   uni.setNavigationBarTitle({ title: '编辑出库单' })
   loadDetail()
@@ -662,6 +696,13 @@ onMounted(async () => {
 <style lang="scss" scoped>
 page { background-color: #F5F7FA; }
 .form-container { min-height: 100vh; padding-bottom: 140rpx; }
+
+.form-tabs-wrap { margin: 24rpx 24rpx 0; }
+.form-tabs { display: flex; background: #F2F3F5; border-radius: 12rpx; padding: 4rpx;
+  .form-tab { flex: 1; height: 64rpx; line-height: 64rpx; text-align: center; font-size: 26rpx; color: #4E5969; border-radius: 8rpx; white-space: nowrap;
+    &.active { background: #fff; color: #3D6DF7; font-weight: 600; box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06); }
+  }
+}
 
 .form-section { margin: 24rpx; background: #fff; border-radius: 20rpx; padding: 32rpx; box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05); }
 .section-title { display: flex; align-items: center; gap: 8rpx; font-size: 30rpx; font-weight: 600; color: #1D2129; margin-bottom: 24rpx; }

@@ -76,7 +76,7 @@
         >
           <view class="card-header">
             <view class="config-name">
-              <u-icon name="setting-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="setting" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.configName }}</text>
             </view>
             <view class="status-tag" :class="item.configType === 'Y' ? 'status-yes' : 'status-no'">

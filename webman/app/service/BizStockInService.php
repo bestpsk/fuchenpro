@@ -26,7 +26,10 @@ class BizStockInService
             $query->where('stock_in_type', $params['stock_in_type']);
         }
         if (!empty($params['supplier_id'])) {
-            $query->where('supplier_id', $params['supplier_id']);
+            // 供货商只存于明细表 biz_stock_in_item（主表无 supplier_id 列），按明细子查询过滤
+            $query->whereIn('stock_in_id', function ($sub) use ($params) {
+                $sub->select('stock_in_id')->from('biz_stock_in_item')->where('supplier_id', $params['supplier_id']);
+            });
         }
         if (isset($params['status']) && $params['status'] !== '') {
             $query->where('status', $params['status']);
@@ -86,6 +89,11 @@ class BizStockInService
     {
         $stockIn = BizStockIn::find($stockInId);
         if ($stockIn) {
+            // 越权防护：非管理员只能查看授权仓库的单据
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+            if ($authorizedWhIds !== null && !in_array($stockIn->warehouse_id, $authorizedWhIds)) {
+                return null;
+            }
             $items = BizStockInItem::where('stock_in_id', $stockInId)->get()->toArray();
             $stockIn->items = array_map(function ($item) {
                 return [
@@ -142,12 +150,16 @@ class BizStockInService
     {
         $items = $data['items'] ?? [];
         unset($data['items']);
+        // 服务端管理字段防注入：状态固定待确认，单号/时间服务端生成
+        unset($data['status'], $data['stock_in_no'], $data['create_time']);
         $data['stock_in_no'] = $this->generateStockInNo();
         $data['create_time'] = date('Y-m-d H:i:s');
         $data['status'] = '0';
         $totalQuantity = 0;
         $totalAmount = 0;
         foreach ($items as &$item) {
+            // 明细服务端管理字段防注入：批次已出数量只能由出库/调拨/盘点流转
+            unset($item['shipped_quantity'], $item['item_id']);
             BizWmsHelper::convertUnitQuantity($item, 'purchase_price');
             $item['amount'] = bcmul($item['quantity'] ?? 0, $item['purchase_price'] ?? 0, 2);
             $totalQuantity += intval($item['quantity'] ?? 0);
@@ -173,19 +185,14 @@ class BizStockInService
     public function updateStockIn($data)
     {
         $stockInId = $data['stock_in_id'] ?? 0;
-        $stockIn = BizStockIn::find($stockInId);
-        if (!$stockIn) {
-            return false;
-        }
-        if ($stockIn->status === '1') {
-            return false;
-        }
         $items = $data['items'] ?? [];
         unset($data['items']);
         $data['update_time'] = date('Y-m-d H:i:s');
         $totalQuantity = 0;
         $totalAmount = 0;
         foreach ($items as &$item) {
+            // 明细服务端管理字段防注入
+            unset($item['shipped_quantity'], $item['item_id']);
             BizWmsHelper::convertUnitQuantity($item, 'purchase_price');
             $item['amount'] = bcmul($item['quantity'] ?? 0, $item['purchase_price'] ?? 0, 2);
             $totalQuantity += intval($item['quantity'] ?? 0);
@@ -197,53 +204,80 @@ class BizStockInService
         // 按 fillable 过滤，移除 login_user 等非数据库字段，避免触发 SQL 错误
         $fillable = (new BizStockIn())->getFillable();
         $filteredData = array_intersect_key($data, array_flip($fillable));
-        Db::transaction(function () use ($stockInId, $filteredData, $items) {
+        // 服务端管理字段防注入：状态只能由确认/取消流转，单号与创建时间不可改
+        unset($filteredData['status'], $filteredData['stock_in_no'], $filteredData['create_time']);
+        return Db::transaction(function () use ($stockInId, $filteredData, $items, $data) {
+            // 行锁重读并校验状态（事务内加锁，防止并发编辑/确认交错）
+            $stockIn = BizStockIn::where('stock_in_id', $stockInId)->lockForUpdate()->first();
+            if (!$stockIn || $stockIn->status !== '0') {
+                return false;
+            }
+            // 仓库权限校验：非管理员只能修改授权仓库的单据
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($data['login_user'] ?? null);
+            if ($authorizedWhIds !== null && !in_array($stockIn->warehouse_id, $authorizedWhIds)) {
+                throw new \Exception('您没有该仓库的操作权限，无法修改入库单');
+            }
             BizStockIn::where('stock_in_id', $stockInId)->update($filteredData);
             BizStockInItem::where('stock_in_id', $stockInId)->delete();
             foreach ($items as $item) {
                 $item['stock_in_id'] = $stockInId;
-                $item['warehouse_id'] = $filteredData['warehouse_id'] ?? null;
+                $item['warehouse_id'] = $filteredData['warehouse_id'] ?? $stockIn->warehouse_id;
                 BizStockInItem::create($item);
             }
+            return true;
         });
-        return true;
     }
 
     // 批量删除入库单
 
     public function deleteStockInByIds($stockInIds, $params = [])
     {
-        foreach ($stockInIds as $id) {
-            $stockIn = BizStockIn::find($id);
-            if ($stockIn && $stockIn->status === '1') {
-                return false;
-            }
+        try {
+            return Db::transaction(function () use ($stockInIds, $params) {
+                // 行锁重读并校验状态（事务内加锁，防止与并发确认交错）
+                $stockIns = BizStockIn::whereIn('stock_in_id', $stockInIds)->lockForUpdate()->get();
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                foreach ($stockIns as $stockIn) {
+                    if ($stockIn->status !== '0') {
+                        throw new \Exception('已确认的入库单不可删除');
+                    }
+                    if ($authorizedWhIds !== null && !in_array($stockIn->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法删除入库单');
+                    }
+                }
+                BizStockInItem::whereIn('stock_in_id', $stockInIds)->delete();
+                return BizStockIn::whereIn('stock_in_id', $stockInIds)->delete();
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return Db::transaction(function () use ($stockInIds) {
-            BizStockInItem::whereIn('stock_in_id', $stockInIds)->delete();
-            return BizStockIn::whereIn('stock_in_id', $stockInIds)->delete();
-        });
     }
 
     public function confirmStockIn($stockInId, $params = [])
     {
-        $stockIn = BizStockIn::find($stockInId);
-        if (!$stockIn) {
-            return ['success' => false, 'msg' => '入库单不存在'];
-        }
-        if ($stockIn->status === '1') {
-            return ['success' => false, 'msg' => '入库单已确认，请勿重复操作'];
-        }
-        $items = BizStockInItem::where('stock_in_id', $stockInId)->get();
-        if ($items->isEmpty()) {
-            return ['success' => false, 'msg' => '入库单明细为空'];
-        }
-        $warehouseId = $stockIn->warehouse_id;
-        if (empty($warehouseId)) {
-            return ['success' => false, 'msg' => '入库单未指定仓库'];
-        }
         try {
-            Db::transaction(function () use ($stockInId, $stockIn, $items, $warehouseId) {
+            return Db::transaction(function () use ($stockInId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双确认导致库存双累加）
+                $stockIn = BizStockIn::where('stock_in_id', $stockInId)->lockForUpdate()->first();
+                if (!$stockIn) {
+                    throw new \Exception('入库单不存在');
+                }
+                if ($stockIn->status !== '0') {
+                    throw new \Exception('入库单已确认，请勿重复操作');
+                }
+                $warehouseId = $stockIn->warehouse_id;
+                if (empty($warehouseId)) {
+                    throw new \Exception('入库单未指定仓库');
+                }
+                // 仓库权限校验：非管理员只能确认授权仓库的单据
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法确认入库');
+                }
+                $items = BizStockInItem::where('stock_in_id', $stockInId)->get();
+                if ($items->isEmpty()) {
+                    throw new \Exception('入库单明细为空');
+                }
                 foreach ($items as $item) {
                     // 自动计算有效期：如果 expiry_date 为空但有 production_date 和 shelf_life_days
                     if (empty($item->expiry_date) && !empty($item->production_date)) {
@@ -269,47 +303,44 @@ class BizStockInService
                     $inventory->quantity = intval($inventory->quantity) + $actualQty;
                     $inventory->last_stock_in_time = date('Y-m-d H:i:s');
                     $inventory->update_time = date('Y-m-d H:i:s');
-
-                    // 更新最早有效期
-                    $earliestExpiry = BizStockInItem::where('product_id', $item->product_id)
-                        ->where('warehouse_id', $warehouseId)
-                        ->whereRaw('quantity > shipped_quantity')
-                        ->whereNotNull('expiry_date')
-                        ->min('expiry_date');
-                    if ($earliestExpiry) {
-                        $inventory->earliest_expiry = $earliestExpiry;
-                    }
-
                     $inventory->save();
+
+                    // 更新最早有效期（无有效期批次时清空，避免残留旧值）
+                    BizWmsHelper::updateEarliestExpiry($item->product_id, $warehouseId);
                 }
                 BizStockIn::where('stock_in_id', $stockInId)->update([
                     'status' => '1',
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
+                return ['success' => true, 'msg' => '入库确认成功'];
             });
         } catch (\Throwable $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return ['success' => true, 'msg' => '入库确认成功'];
     }
 
     public function cancelConfirmStockIn($stockInId, $params = [])
     {
-        $stockIn = BizStockIn::find($stockInId);
-        if (!$stockIn) {
-            return ['success' => false, 'msg' => '入库单不存在'];
-        }
-        if ($stockIn->status === '0') {
-            return ['success' => false, 'msg' => '入库单未确认，无需取消'];
-        }
-
-        $items = BizStockInItem::where('stock_in_id', $stockInId)->get();
         try {
-            Db::transaction(function () use ($stockInId, $stockIn, $items) {
+            return Db::transaction(function () use ($stockInId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双取消导致库存双回退）
+                $stockIn = BizStockIn::where('stock_in_id', $stockInId)->lockForUpdate()->first();
+                if (!$stockIn) {
+                    throw new \Exception('入库单不存在');
+                }
+                if ($stockIn->status !== '1') {
+                    throw new \Exception('入库单未确认，无需取消');
+                }
                 $warehouseId = $stockIn->warehouse_id;
                 if (empty($warehouseId)) {
                     throw new \Exception('入库单未指定仓库');
                 }
+                // 仓库权限校验：非管理员只能取消确认授权仓库的单据
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法取消确认');
+                }
+                $items = BizStockInItem::where('stock_in_id', $stockInId)->get();
                 foreach ($items as $item) {
                     $actualQty = intval($item->quantity);
                     // 校验该入库批次是否已被出库消耗，避免取消后导致 shipped_quantity 残留与实际库存不符
@@ -329,16 +360,17 @@ class BizStockInService
                         'last_stock_in_time' => date('Y-m-d H:i:s'),
                         'update_time' => date('Y-m-d H:i:s'),
                     ]);
+                    // 取消入库后重算最早有效期（避免残留本次批次的旧值）
+                    BizWmsHelper::updateEarliestExpiry($item->product_id, $warehouseId);
                 }
                 BizStockIn::where('stock_in_id', $stockInId)->update([
                     'status' => '0',
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
+                return ['success' => true, 'msg' => '已取消确认'];
             });
         } catch (\Throwable $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         }
-
-        return ['success' => true, 'msg' => '已取消确认'];
     }
 }

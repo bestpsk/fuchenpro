@@ -76,7 +76,7 @@
         >
           <view class="card-header">
             <view class="post-name">
-              <u-icon name="coupon-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="list-dot" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.postName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

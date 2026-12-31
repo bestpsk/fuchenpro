@@ -79,6 +79,7 @@
         >
           <view class="card-header">
             <view class="header-left">
+              <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="plan-no">{{ item.planNo || '-' }}</text>
             </view>
             <view class="status-tag" :class="getStatusClass(item.auditStatus)">

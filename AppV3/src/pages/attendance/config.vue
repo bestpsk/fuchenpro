@@ -19,6 +19,7 @@
       </view>
       <view v-for="item in list" :key="item.configId" class="config-card" @click="handleEdit(item)">
         <view class="card-header">
+          <u-icon name="clock-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
           <text class="card-name">{{ item.configName }}</text>
           <view class="card-tags">
             <text class="type-tag" :class="item.configType === 1 ? 'tag-user' : 'tag-dept'">
@@ -61,7 +62,7 @@
         </view>
       </view>
       <view v-if="loading" class="loading-tip">
-        <u-icon name="loading" size="20" color="#3D6DF7" />
+        <u-loading-icon mode="circle" size="20" color="#3D6DF7" />
         <text>加载中...</text>
       </view>
     </scroll-view>

@@ -96,7 +96,7 @@
         <view v-for="item in storeList" :key="item.storeId" class="store-card" @click="goDetail(item)">
           <view class="card-header">
             <view class="store-name">
-              <u-icon name="home-fill" size="18" color="#FF6B35"></u-icon>
+              <u-icon name="home" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="name-text">{{ item.storeName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

@@ -64,6 +64,49 @@
       </view>
     </view>
 
+    <view v-if="customerId" class="card-balance-section">
+      <view class="section-title">
+        <u-icon name="coupon" size="18" color="#3D6DF7"></u-icon>
+        <text class="title-text">卡余信息</text>
+      </view>
+      <view class="balance-summary">
+        <view class="balance-item">
+          <text class="balance-value">{{ cardSummary.remainingCount || 0 }}次</text>
+          <text class="balance-label">剩余次数</text>
+        </view>
+        <view class="balance-divider"></view>
+        <view class="balance-item">
+          <text class="balance-value">¥{{ cardSummary.remainingAmount || 0 }}</text>
+          <text class="balance-label">剩余金额</text>
+        </view>
+      </view>
+
+      <view v-if="packageList.length" class="package-list">
+        <view v-for="pkg in packageList" :key="pkg.packageId" class="package-card">
+          <view class="package-header">
+            <text class="package-name">{{ pkg.packageName }}</text>
+            <text class="package-status" :class="pkg.status === '2' ? 'used-up' : (pkg.status === '1' ? 'using' : 'unused')">{{ packageStatusLabel(pkg.status) }}</text>
+          </view>
+          <view class="package-meta">
+            <text v-if="pkg.expireDate">到期：{{ pkg.expireDate }}</text>
+          </view>
+          <view
+            v-for="cardItem in (pkg.items || [])"
+            :key="cardItem.packageItemId"
+            class="package-item-row"
+            :class="{ exhausted: !(Number(cardItem.remainingQuantity) > 0) }"
+          >
+            <view class="item-info">
+              <text class="item-name">{{ cardItem.productName }}</text>
+              <text class="item-count">剩余 {{ cardItem.remainingQuantity || 0 }}/{{ cardItem.totalQuantity || 0 }}次</text>
+            </view>
+            <text class="item-amount">¥{{ formatItemRemaining(cardItem) }}</text>
+          </view>
+        </view>
+      </view>
+      <view v-else-if="!cardLoading" class="no-card-text">暂无持卡信息</view>
+    </view>
+
     <u-picker
       :show="showGenderPicker"
       :columns="[genderOptions]"
@@ -83,6 +126,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { getCustomer, addCustomer, updateCustomer } from '@/api/business/customer'
+import { getPackageByCustomer } from '@/api/business/customerPackage'
 import { getDicts } from '@/api/system/dictData'
 import config from '@/config'
 
@@ -91,6 +135,9 @@ const showGenderPicker = ref(false)
 const customerId = ref(null)
 const avatarPreview = ref('')
 const avatarTempFile = ref('')
+const cardLoading = ref(false)
+const packageList = ref([])
+const cardSummary = reactive({ remainingCount: 0, remainingAmount: 0 })
 
 const form = reactive({
   customerName: '',
@@ -160,11 +207,39 @@ async function loadDetail() {
     })
     const avatar = data.avatar || ''
     avatarPreview.value = getAvatarUrl(avatar)
+    cardSummary.remainingCount = data.remainingCount || 0
+    cardSummary.remainingAmount = data.remainingAmount || 0
   } catch (e) {
     console.error('加载客户详情失败:', e)
     uni.showToast({ title: '加载失败', icon: 'none' })
   } finally {
     uni.hideLoading()
+  }
+}
+
+/** 套餐状态文案 */
+function packageStatusLabel(status) {
+  const map = { '0': '未使用', '1': '使用中', '2': '已用完' }
+  return map[String(status)] || '-'
+}
+
+/** 卡项剩余金额（剩余次数×单次价折算） */
+function formatItemRemaining(item) {
+  const amount = Number(item.remainingQuantity || 0) * Number(item.unitPrice || 0)
+  return amount.toFixed(2)
+}
+
+/** 加载客户持卡套餐与卡余明细 */
+async function loadCardInfo() {
+  if (!customerId.value) return
+  cardLoading.value = true
+  try {
+    const response = await getPackageByCustomer(customerId.value, 'all')
+    packageList.value = response.data || response || []
+  } catch (e) {
+    console.error('加载持卡信息失败:', e)
+  } finally {
+    cardLoading.value = false
   }
 }
 
@@ -263,6 +338,7 @@ onMounted(() => {
   if (customerId.value) {
     uni.setNavigationBarTitle({ title: '客户信息' })
     loadDetail()
+    loadCardInfo()
   } else {
     uni.setNavigationBarTitle({ title: '新增客户' })
   }
@@ -399,5 +475,148 @@ page { background-color: #F5F7FA; }
   box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.06);
   display: flex;
   gap: 20rpx;
+}
+
+.card-balance-section {
+  margin: 24rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 32rpx;
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 24rpx;
+
+  .title-text {
+    font-size: 30rpx;
+    font-weight: 600;
+    color: #1D2129;
+  }
+}
+
+.balance-summary {
+  display: flex;
+  align-items: center;
+  background: #F7F8FA;
+  border-radius: 12rpx;
+  padding: 28rpx 0;
+}
+
+.balance-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8rpx;
+
+  .balance-value {
+    font-size: 36rpx;
+    font-weight: 600;
+    color: #FF6B35;
+  }
+
+  .balance-label {
+    font-size: 24rpx;
+    color: #86909C;
+  }
+}
+
+.balance-divider {
+  width: 1rpx;
+  height: 48rpx;
+  background: #E5E6EB;
+}
+
+.package-list {
+  margin-top: 24rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.package-card {
+  border: 1rpx solid #F2F3F5;
+  border-radius: 12rpx;
+  padding: 20rpx;
+}
+
+.package-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  .package-name {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #1D2129;
+    flex: 1;
+    margin-right: 16rpx;
+  }
+
+  .package-status {
+    font-size: 22rpx;
+    padding: 4rpx 14rpx;
+    border-radius: 6rpx;
+
+    &.using { color: #00B42A; background: #E8FFEA; }
+    &.unused { color: #3D6DF7; background: #E8F0FE; }
+    &.used-up { color: #86909C; background: #F2F3F5; }
+  }
+}
+
+.package-meta {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #86909C;
+}
+
+.package-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+  border-top: 1rpx solid #F5F6F7;
+
+  &.exhausted .item-name,
+  &.exhausted .item-count,
+  &.exhausted .item-amount {
+    color: #C9CDD4;
+  }
+
+  .item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4rpx;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .item-name {
+    font-size: 27rpx;
+    color: #1D2129;
+  }
+
+  .item-count {
+    font-size: 22rpx;
+    color: #86909C;
+  }
+
+  .item-amount {
+    font-size: 28rpx;
+    font-weight: 500;
+    color: #FF6B35;
+  }
+}
+
+.no-card-text {
+  margin-top: 24rpx;
+  text-align: center;
+  font-size: 26rpx;
+  color: #C9CDD4;
+  padding: 20rpx 0;
 }
 </style>

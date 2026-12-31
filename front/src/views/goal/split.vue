@@ -171,7 +171,7 @@ const metricTypeMap = {
   3: { label: '出货金额', tagType: 'warning' },
   4: { label: '品项件数', tagType: 'info' },
   5: { label: '品项金额', tagType: 'info' },
-  6: { label: '到店客次', tagType: 'warning' },
+  6: { label: '到店客数', tagType: 'warning' },
   7: { label: '新客数', tagType: 'success' },
   8: { label: '活跃门店数', tagType: 'info' }
 }

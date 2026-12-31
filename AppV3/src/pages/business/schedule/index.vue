@@ -99,7 +99,7 @@
         <view v-for="item in scheduleList" :key="item.scheduleIds[0]" class="schedule-card" @click="goDetail(item)">
           <view class="card-header">
             <view class="user-info">
-              <u-icon name="account-fill" size="16" color="#3D6DF7"></u-icon>
+              <u-icon name="calendar-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="user-name">{{ item.userName || '-' }}</text>
             </view>
             <view class="status-tag" :class="'status-' + item.status">{{ getStatusName(item.status) }}</view>
@@ -159,7 +159,7 @@
           <view v-for="(item, idx) in group.schedules" :key="idx" class="schedule-card enterprise-schedule-card">
             <view class="card-header">
               <view class="user-info">
-                <u-icon name="account-fill" size="16" color="#3D6DF7"></u-icon>
+                <u-icon name="calendar-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
                 <text class="user-name">{{ item.userName || '-' }}</text>
               </view>
               <view class="status-tag" :class="'status-' + item.status">{{ getStatusName(item.status) }}</view>

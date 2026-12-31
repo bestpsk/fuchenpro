@@ -63,7 +63,7 @@ class BizStockTransferController
             return AjaxResult::success();
         } catch (\Throwable $e) {
             \support\Log::error('新增调拨单失败: ' . $e->getMessage());
-            return AjaxResult::error('操作失败，请稍后重试');
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
         }
     }
 
@@ -86,7 +86,7 @@ class BizStockTransferController
             return AjaxResult::success();
         } catch (\Throwable $e) {
             \support\Log::error('修改调拨单失败: ' . $e->getMessage());
-            return AjaxResult::error('操作失败，请稍后重试');
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
         }
     }
 
@@ -105,6 +105,7 @@ class BizStockTransferController
             $params['login_user'] = $request->loginUser;
             $service = new BizStockTransferService();
             $result = $service->deleteTransferByIds($transferIds, $params);
+            if (is_array($result) && empty($result['success'])) return AjaxResult::error($result['msg'] ?? '删除失败');
             if (!$result) return AjaxResult::error('删除失败，已确认的调拨单不可删除');
             return AjaxResult::success();
         } catch (\Throwable $e) {

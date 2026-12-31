@@ -70,13 +70,14 @@
       <view v-if="list.length > 0">
         <view v-for="(item, index) in list" :key="item.visitId || index" class="visit-card" @click="handleDetail(item)">
           <view class="card-top">
+            <u-icon name="chat-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="enterprise-name">{{ item.enterpriseName }}</text>
             <view class="status-tag" :class="getStatusClass(item.visitStatus)">
               <text>{{ getStatusLabel(item.visitStatus) }}</text>
             </view>
           </view>
           <view v-if="item.storeName" class="card-sub">
-            <u-icon name="shop" size="14" color="#86909C"></u-icon>
+            <u-icon name="home" size="14" color="#86909C"></u-icon>
             <text class="sub-text">{{ item.storeName }}</text>
           </view>
           <view class="card-tags">
@@ -131,7 +132,7 @@
 
       <!-- 加载状态 -->
       <view v-if="loading" class="loading-more">
-        <u-icon name="loading" size="16" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="16" color="#3D6DF7"></u-loading-icon>
         <text class="loading-text">加载中...</text>
       </view>
       <view v-else-if="list.length > 0 && !hasMore" class="no-more">
@@ -541,7 +542,7 @@ page {
 .card-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 12rpx;
   gap: 12rpx;
 }

@@ -54,6 +54,11 @@ export function shipStockOut(id, data) {
   return request({ url: '/wms/stockOut/ship/' + id, method: 'put', data: data })
 }
 
+/** 取消发货，已发货/自提完成的出库单撤回到待发货（不动库存） */
+export function cancelShipStockOut(id) {
+  return request({ url: '/wms/stockOut/cancelShip/' + id, method: 'put' })
+}
+
 /** 确认收货 */
 export function confirmReceiptStockOut(id) {
   return request({ url: '/wms/stockOut/confirmReceipt/' + id, method: 'put' })

@@ -35,6 +35,7 @@
       <view v-if="stockCheckList.length > 0" class="card-list">
         <view v-for="item in stockCheckList" :key="item.stockCheckId" class="stockcheck-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="checkbox-mark" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="check-no">{{ item.stockCheckNo || '-' }}</text>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
           </view>

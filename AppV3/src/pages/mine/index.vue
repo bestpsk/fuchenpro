@@ -23,8 +23,8 @@
       <view class="quick-actions">
         <!-- #ifdef H5 -->
         <view class="action-item" @click="handleFullscreen">
-          <view class="action-icon" style="background-color: #EBF0FF">
-            <u-icon :name="fullscreenIcon" size="22" color="#3D6DF7" />
+          <view class="action-icon" :style="gradientIconStyle('#3D6DF7')">
+            <u-icon :name="fullscreenIcon" size="22" color="#fff" />
           </view>
           <text class="action-label">{{ fullscreenLabel }}</text>
         </view>
@@ -35,8 +35,8 @@
           class="action-item"
           @click="handleActionClick(item)"
         >
-          <view class="action-icon" :style="{ backgroundColor: item.bgColor || '#f5f5f5' }">
-            <u-icon :name="item.icon" size="22" :color="item.iconColor || '#666'" />
+          <view class="action-icon" :style="gradientIconStyle(item.color)">
+            <u-icon :name="item.icon" size="22" color="#fff" />
           </view>
           <text class="action-label">{{ item.title }}</text>
         </view>
@@ -50,8 +50,8 @@
           class="menu-item"
           @click="handleMenuClick(item)"
         >
-          <view class="menu-icon" :style="{ backgroundColor: item.bgColor || '#e8f2ff' }">
-            <u-icon :name="item.icon" size="18" :color="item.iconColor || '#3c96f3'" />
+          <view class="menu-icon" :style="gradientIconStyle(item.color, 0.22)">
+            <u-icon :name="item.icon" size="18" color="#fff" />
           </view>
           <text class="menu-text">{{ item.title }}</text>
           <u-icon name="arrow-right" size="14" color="#c0c4cc" />
@@ -66,6 +66,7 @@ import { computed } from 'vue'
 import { useUserStore } from '@/store/modules/user'
 import { useFullscreen } from '@/utils/fullscreen'
 import { checkPermi } from '@/utils/permission'
+import { gradientIconStyle } from '@/utils/color'
 
 const userStore = useUserStore()
 const { isFullscreen, toggleFullscreen } = useFullscreen()
@@ -83,19 +84,19 @@ const fullscreenIcon = computed(() => isFullscreen.value ? 'list' : 'grid')
 const fullscreenLabel = computed(() => isFullscreen.value ? '退出全屏' : '全屏模式')
 
 const actionList = [
-  { title: '留言板', icon: 'chat', path: '/pages/admin/messageBoard/index', iconColor: '#3D6DF7', bgColor: '#EBF0FF' },
-  { title: '问题反馈', icon: 'edit-pen', path: '/pages/admin/feedback/index', iconColor: '#5B8FF9', bgColor: '#EAF1FF' },
-  { title: '专业资料', icon: 'file-text', path: '/pages/train/index', iconColor: '#2DA8A8', bgColor: '#E6F7F7' },
-  { title: '企业小报', icon: 'home', path: '/pages/admin/about/index', iconColor: '#6C5CE7', bgColor: '#EDE8FF' }
+  { title: '留言板', icon: 'chat-fill', path: '/pages/admin/messageBoard/index', color: '#3D6DF7' },
+  { title: '问题反馈', icon: 'edit-pen-fill', path: '/pages/admin/feedback/index', color: '#5B8FF9' },
+  { title: '专业资料', icon: 'file-text-fill', path: '/pages/train/index', color: '#2DA8A8' },
+  { title: '企业小报', icon: 'home-fill', path: '/pages/admin/about/index', color: '#6C5CE7' }
 ]
 
 const menuList = [
-  { title: '编辑资料', icon: 'account', path: '/pages/mine/info/edit', iconColor: '#3D6DF7', bgColor: '#EBF0FF' },
-  { title: '常见问题', icon: 'question-circle', path: '/pages/mine/help/index', iconColor: '#5B8FF9', bgColor: '#EAF1FF' },
-  { title: '关于我们', icon: 'info-circle', path: '/pages/mine/about/index', iconColor: '#2DA8A8', bgColor: '#E6F7F7' },
-  { title: '应用设置', icon: 'setting', path: '/pages/mine/setting/index', iconColor: '#6C5CE7', bgColor: '#EDE8FF' },
-  { title: '登录日志', icon: 'file-text', path: '/pages/monitor/logininfor/index', iconColor: '#3D6DF7', bgColor: '#EBF0FF', permi: 'monitor:logininfor:list' },
-  { title: '操作日志', icon: 'edit-pen', path: '/pages/monitor/operlog/index', iconColor: '#5B8FF9', bgColor: '#EAF1FF', permi: 'monitor:operlog:list' }
+  { title: '编辑资料', icon: 'account-fill', path: '/pages/mine/info/edit', color: '#3D6DF7' },
+  { title: '常见问题', icon: 'question-circle-fill', path: '/pages/mine/help/index', color: '#5B8FF9' },
+  { title: '关于我们', icon: 'info-circle-fill', path: '/pages/mine/about/index', color: '#2DA8A8' },
+  { title: '应用设置', icon: 'setting-fill', path: '/pages/mine/setting/index', color: '#6C5CE7' },
+  { title: '登录日志', icon: 'fingerprint', path: '/pages/monitor/logininfor/index', color: '#3D6DF7', permi: 'monitor:logininfor:list' },
+  { title: '操作日志', icon: 'list-dot', path: '/pages/monitor/operlog/index', color: '#5B8FF9', permi: 'monitor:operlog:list' }
 ]
 
 function handleToInfo() {
@@ -229,7 +230,7 @@ page {
 .action-icon {
   width: 80rpx;
   height: 80rpx;
-  border-radius: 50%;
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -265,11 +266,12 @@ page {
 .menu-icon {
   width: 56rpx;
   height: 56rpx;
-  border-radius: 50%;
+  border-radius: 16rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-right: 20rpx;
+  flex-shrink: 0;
 }
 
 .menu-text {

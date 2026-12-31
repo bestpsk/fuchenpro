@@ -27,42 +27,66 @@
       </div>
     </el-card>
 
-    <el-card class="stats-card" shadow="hover" v-loading="statsLoading">
-      <template #header>
-        <div class="card-header">
-          <span class="card-title">数据概览</span>
-          <div class="date-filter">
-            <el-radio-group v-model="dateRange" size="small" @change="handleDateRangeChange">
-              <el-radio-button label="today">今日</el-radio-button>
-              <el-radio-button label="week">本周</el-radio-button>
-              <el-radio-button label="month">本月</el-radio-button>
-              <el-radio-button label="custom">自定义</el-radio-button>
-            </el-radio-group>
-            <el-date-picker
-              v-if="dateRange === 'custom'"
-              v-model="customDateRange"
-              type="daterange"
-              range-separator="~"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              value-format="YYYY-MM-DD"
-              size="small"
-              style="width: 220px"
-              @change="handleCustomDateChange"
-            />
+    <el-row :gutter="20" class="top-row">
+      <el-col :sm="24" :lg="8">
+        <el-card class="shortcut-card" shadow="hover">
+          <template #header>
+            <div class="card-header">
+              <span class="card-title">快捷入口</span>
+            </div>
+          </template>
+          <div class="shortcut-grid">
+            <div class="shortcut-item" v-for="item in shortcuts" :key="item.name" @click="goShortcut(item.path)">
+              <div class="shortcut-icon" :style="iconBoxStyle(item.base)">
+                <el-icon :size="21" color="#fff"><component :is="item.icon" /></el-icon>
+              </div>
+              <span class="shortcut-name">{{ item.name }}</span>
+            </div>
           </div>
-        </div>
-      </template>
-      <el-row :gutter="16">
-        <el-col :xs="12" :sm="8" :md="6" v-for="item in statsItems" :key="item.key">
-          <div class="stat-item">
-            <div class="stat-label">{{ item.label }}</div>
-            <div class="stat-value primary">{{ item.isAmount ? formatMoney(item.todayValue) : item.todayValue }}</div>
-            <div class="stat-sub">{{ item.subLabel }}: {{ item.isAmount ? formatMoney(item.monthValue) : item.monthValue }}</div>
+        </el-card>
+      </el-col>
+      <el-col :sm="24" :lg="16">
+        <el-card class="stats-card" shadow="hover" v-loading="statsLoading">
+          <template #header>
+            <div class="card-header">
+              <span class="card-title">数据概览</span>
+              <div class="date-filter">
+                <el-radio-group v-model="dateRange" size="small" @change="handleDateRangeChange">
+                  <el-radio-button label="today">今日</el-radio-button>
+                  <el-radio-button label="week">本周</el-radio-button>
+                  <el-radio-button label="month">本月</el-radio-button>
+                  <el-radio-button label="custom">自定义</el-radio-button>
+                </el-radio-group>
+                <el-date-picker
+                  v-if="dateRange === 'custom'"
+                  v-model="customDateRange"
+                  type="daterange"
+                  range-separator="~"
+                  start-placeholder="开始日期"
+                  end-placeholder="结束日期"
+                  value-format="YYYY-MM-DD"
+                  size="small"
+                  style="width: 220px"
+                  @change="handleCustomDateChange"
+                />
+              </div>
+            </div>
+          </template>
+          <div class="stat-cards-grid">
+            <div v-for="item in statsItems" :key="item.key" :class="['stat-card', item.color]">
+              <div class="stat-head">
+                <div class="stat-icon" :style="statIconStyle(item.color)">
+                  <el-icon :size="17" color="#fff"><component :is="item.icon" /></el-icon>
+                </div>
+                <div class="stat-label">{{ item.label }}</div>
+              </div>
+              <div class="stat-value">{{ item.isAmount ? formatMoney(item.todayValue) : item.todayValue }}</div>
+              <div class="stat-sub">{{ item.subLabel }}: {{ item.isAmount ? formatMoney(item.monthValue) : item.monthValue }}</div>
+            </div>
           </div>
-        </el-col>
-      </el-row>
-    </el-card>
+        </el-card>
+      </el-col>
+    </el-row>
 
     <el-row :gutter="20" class="todo-row">
       <el-col :sm="24" :lg="8">
@@ -86,19 +110,6 @@
         </el-card>
       </el-col>
       <el-col :sm="24" :lg="16">
-        <el-card class="trend-card" shadow="hover" v-loading="trendLoading">
-          <template #header>
-            <div class="card-header">
-              <span class="card-title">{{ trendCardTitle }}</span>
-            </div>
-          </template>
-          <div ref="trendChartRef" class="trend-chart"></div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="20" class="middle-row">
-      <el-col :sm="24" :lg="16">
         <el-card class="rank-card" shadow="hover">
           <template #header>
             <div class="card-header">
@@ -112,52 +123,49 @@
               </template>
             </el-table-column>
             <el-table-column prop="enterpriseName" label="企业名称" min-width="120" show-overflow-tooltip />
-            <el-table-column label="成交金额" min-width="100" align="right">
+            <el-table-column label="成交金额" min-width="110" align="right">
               <template #default="{ row }">
                 <span class="amount-blue">{{ formatMoney(row.dealAmount) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="实付金额" min-width="100" align="right">
+            <el-table-column label="实付金额" min-width="110" align="right">
               <template #default="{ row }">
                 <span class="amount-blue">{{ formatMoney(row.paidAmount) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="欠款金额" min-width="100" align="right">
+            <el-table-column label="欠款金额" min-width="110" align="right">
               <template #default="{ row }">
                 <span :class="row.owedAmount > 0 ? 'amount-red' : 'amount-gray'">{{ formatMoney(row.owedAmount) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="现金金额" min-width="100" align="right">
+            <el-table-column label="现金金额" min-width="110" align="right">
               <template #default="{ row }">
                 <span class="amount-blue">{{ formatMoney(row.cashAmount) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="耗卡金额" min-width="100" align="right">
+            <el-table-column label="耗卡金额" min-width="110" align="right">
               <template #default="{ row }">
                 <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="赠送金额" min-width="110" align="right">
+              <template #default="{ row }">
+                <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
               </template>
             </el-table-column>
           </el-table>
         </el-card>
       </el-col>
-      <el-col :sm="24" :lg="8">
-        <el-card class="shortcut-card" shadow="hover">
-          <template #header>
-            <div class="card-header">
-              <span class="card-title">快捷入口</span>
-            </div>
-          </template>
-          <div class="shortcut-grid">
-            <div class="shortcut-item" v-for="item in shortcuts" :key="item.name" @click="goShortcut(item.path)">
-              <div class="shortcut-icon" :style="{ background: item.bgColor }">
-                <el-icon :size="22" color="#fff"><component :is="item.icon" /></el-icon>
-              </div>
-              <span class="shortcut-name">{{ item.name }}</span>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
     </el-row>
+
+    <el-card class="trend-card" shadow="hover" v-loading="trendLoading">
+      <template #header>
+        <div class="card-header">
+          <span class="card-title">{{ trendCardTitle }}</span>
+        </div>
+      </template>
+      <div ref="trendChartRef" class="trend-chart"></div>
+    </el-card>
 
     <el-card class="recent-card" shadow="hover">
       <template #header>
@@ -223,16 +231,68 @@ const trendCardTitle = computed(() => {
   return titleMap[dateRange.value] || '销售趋势'
 })
 
+/** 与 AppV3 工作台菜单一致的明快渐变色板 */
+const SHORTCUT_PALETTE = ['#3D6DF7', '#2F9E6E', '#FF7D35', '#7C5CE7', '#2DA8A8']
+
 const shortcuts = [
-  { name: '销售开单', icon: 'DocumentAdd', bgColor: '#3D6DF7', path: '/business/sales' },
-  { name: '订单管理', icon: 'List', bgColor: '#5B85F9', path: '/business/order' },
-  { name: '企业管理', icon: 'OfficeBuilding', bgColor: '#3D6DF7', path: '/business/enterprise' },
-  { name: '行程安排', icon: 'MapLocation', bgColor: '#5B85F9', path: '/attendance/schedule' },
-  { name: '方案管理', icon: 'Tickets', bgColor: '#3D6DF7', path: '/business/plan' },
-  { name: '目标管理', icon: 'Aim', bgColor: '#5B85F9', path: '/goal/index' },
-  { name: '出库管理', icon: 'Sell', bgColor: '#5B85F9', path: '/wms/stockOut' },
-  { name: '考勤统计', icon: 'Clock', bgColor: '#3D6DF7', path: '/attendance/stats' }
-]
+  { name: '销售开单', icon: 'DocumentAdd', path: '/business/sales' },
+  { name: '订单管理', icon: 'List', path: '/business/order' },
+  { name: '企业管理', icon: 'OfficeBuilding', path: '/business/enterprise' },
+  { name: '行程安排', icon: 'MapLocation', path: '/attendance/schedule' },
+  { name: '方案管理', icon: 'Tickets', path: '/business/plan' },
+  { name: '目标管理', icon: 'Aim', path: '/goal/index' },
+  { name: '出库管理', icon: 'Sell', path: '/wms/stockOut' },
+  { name: '考勤统计', icon: 'Clock', path: '/attendance/stats' }
+].map((item, index) => ({ ...item, base: SHORTCUT_PALETTE[index % SHORTCUT_PALETTE.length] }))
+
+/** 数据概览指标图标（与指标键一一对应） */
+const STAT_ICON = {
+  dealCustomer: 'User',
+  dealAmount: 'Wallet',
+  paidAmount: 'CircleCheck',
+  owedAmount: 'Warning',
+  cashAmount: 'Coin',
+  cardAmount: 'CreditCard',
+  giftAmount: 'Present',
+  operationCustomer: 'UserFilled'
+}
+
+/** 指标配色 → 渐变基色（与 stat-card 文字配色同源） */
+const STAT_GRADIENT_BASE = { blue: '#3D6DF7', orange: '#FF7D00', purple: '#7C5CE7' }
+
+/** 将 #RRGGBB 按 ratio(0~1) 向白色提亮 */
+function lightenHex(hex, ratio) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  if (!m) return hex
+  const num = parseInt(m[1], 16)
+  const mix = (c) => Math.round(c + (255 - c) * ratio)
+  const r = mix((num >> 16) & 255)
+  const g = mix((num >> 8) & 255)
+  const b = mix(num & 255)
+  return `#${[r, g, b].map(c => c.toString(16).padStart(2, '0')).join('')}`
+}
+
+/** 将 #RRGGBB 转为 rgba() */
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
+  if (!m) return hex
+  const num = parseInt(m[1], 16)
+  return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`
+}
+
+/** 工作台风格图标盒：基色→135°浅深渐变 + 同色系柔影 */
+function iconBoxStyle(base) {
+  const color = base || '#3D6DF7'
+  return {
+    background: `linear-gradient(135deg, ${lightenHex(color, 0.22)} 0%, ${color} 100%)`,
+    boxShadow: `0 4px 10px ${hexToRgba(color, 0.28)}`
+  }
+}
+
+/** 数据概览指标图标样式（按指标配色取渐变基色） */
+function statIconStyle(color) {
+  return iconBoxStyle(STAT_GRADIENT_BASE[color] || STAT_GRADIENT_BASE.blue)
+}
 
 onMounted(() => {
   loadNoticeTop()
@@ -437,7 +497,7 @@ function loadStats() {
     const owedAmount = stats.owedAmount || {}
     const cashAmount = stats.cashAmount || {}
     const cardAmount = stats.cardAmount || {}
-    const giftCount = stats.giftCount || {}
+    const giftAmount = stats.giftAmount || {}
     const operationCustomer = stats.operationCustomerCount || {}
 
     // 主值来源：today 用 today，其他用 custom
@@ -446,15 +506,15 @@ function loadStats() {
     const subLabel = dateRange.value === 'month' ? '本年' : '本月'
 
     statsItems.value = [
-      { key: 'dealCustomer', label: '成交客数', subLabel, todayValue: dealCustomer[mainKey] ?? dealCustomer.today ?? 0, monthValue: dealCustomer[subKey] || 0, isAmount: false },
-      { key: 'dealAmount', label: '成交金额', subLabel, todayValue: dealAmount[mainKey] ?? dealAmount.today ?? 0, monthValue: dealAmount[subKey] || 0, isAmount: true },
-      { key: 'paidAmount', label: '实付金额', subLabel, todayValue: paidAmount[mainKey] ?? paidAmount.today ?? 0, monthValue: paidAmount[subKey] || 0, isAmount: true },
-      { key: 'owedAmount', label: '欠款金额', subLabel, todayValue: owedAmount[mainKey] ?? owedAmount.today ?? 0, monthValue: owedAmount[subKey] || 0, isAmount: true },
-      { key: 'cashAmount', label: '现金金额', subLabel, todayValue: cashAmount[mainKey] ?? cashAmount.today ?? 0, monthValue: cashAmount[subKey] || 0, isAmount: true },
-      { key: 'cardAmount', label: '耗卡金额', subLabel, todayValue: cardAmount[mainKey] ?? cardAmount.today ?? 0, monthValue: cardAmount[subKey] || 0, isAmount: true },
-      { key: 'giftCount', label: '赠送次数', subLabel, todayValue: giftCount[mainKey] ?? giftCount.today ?? 0, monthValue: giftCount[subKey] || 0, isAmount: false },
-      { key: 'operationCustomer', label: '操作客数', subLabel, todayValue: operationCustomer[mainKey] ?? operationCustomer.today ?? 0, monthValue: operationCustomer[subKey] || 0, isAmount: false }
-    ]
+      { key: 'dealCustomer', label: '成交客数', color: 'blue', subLabel, todayValue: dealCustomer[mainKey] ?? dealCustomer.today ?? 0, monthValue: dealCustomer[subKey] || 0, isAmount: false },
+      { key: 'dealAmount', label: '成交金额', color: 'blue', subLabel, todayValue: dealAmount[mainKey] ?? dealAmount.today ?? 0, monthValue: dealAmount[subKey] || 0, isAmount: true },
+      { key: 'paidAmount', label: '实付金额', color: 'blue', subLabel, todayValue: paidAmount[mainKey] ?? paidAmount.today ?? 0, monthValue: paidAmount[subKey] || 0, isAmount: true },
+      { key: 'owedAmount', label: '欠款金额', color: 'orange', subLabel, todayValue: owedAmount[mainKey] ?? owedAmount.today ?? 0, monthValue: owedAmount[subKey] || 0, isAmount: true },
+      { key: 'cashAmount', label: '现金金额', color: 'orange', subLabel, todayValue: cashAmount[mainKey] ?? cashAmount.today ?? 0, monthValue: cashAmount[subKey] || 0, isAmount: true },
+      { key: 'cardAmount', label: '耗卡金额', color: 'orange', subLabel, todayValue: cardAmount[mainKey] ?? cardAmount.today ?? 0, monthValue: cardAmount[subKey] || 0, isAmount: true },
+      { key: 'giftAmount', label: '赠送金额', color: 'purple', subLabel, todayValue: giftAmount[mainKey] ?? giftAmount.today ?? 0, monthValue: giftAmount[subKey] || 0, isAmount: true },
+      { key: 'operationCustomer', label: '操作客数', color: 'purple', subLabel, todayValue: operationCustomer[mainKey] ?? operationCustomer.today ?? 0, monthValue: operationCustomer[subKey] || 0, isAmount: false }
+    ].map(item => ({ ...item, icon: STAT_ICON[item.key] || 'DataLine' }))
   }).catch(() => {
     statsItems.value = []
   }).finally(() => {
@@ -598,6 +658,19 @@ function goShortcut(path) {
   font-weight: 600;
   color: #303133;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+
+  /* 与 AppV3 工作台卡片标题一致的蓝色渐变竖条 */
+  &::before {
+    content: '';
+    width: 4px;
+    height: 15px;
+    background: linear-gradient(180deg, #3D6DF7 0%, #5B8FF9 100%);
+    border-radius: 2px;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
 }
 .date-filter {
   display: flex;
@@ -605,56 +678,110 @@ function goShortcut(path) {
   flex-wrap: wrap;
   gap: 8px;
 }
-.stat-item {
-  padding: 16px 12px 16px 10px;
-  border-radius: 8px;
-  background: var(--el-bg-color);
-  margin-bottom: 12px;
-  border-left: 4px solid #3D6DF7;
-  transition: box-shadow 0.2s;
-  &:hover {
-    box-shadow: 0 2px 8px rgba(61, 109, 247, 0.12);
+.stat-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+@media (max-width: 992px) {
+  .stat-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
-.stat-label {
-  font-size: 13px;
-  color: #909399;
-  margin-bottom: 8px;
-}
-.stat-value {
-  font-size: 24px;
-  font-weight: 700;
-  margin-bottom: 4px;
-  &.primary { color: #3D6DF7; }
-}
-.stat-sub {
-  font-size: 12px;
-  color: #c0c4cc;
+.stat-card {
+  position: relative;
+  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid transparent;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(31, 41, 59, 0.10);
+  }
+  .stat-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .stat-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .stat-label {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 0;
+  }
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    white-space: nowrap;
+    letter-spacing: -0.2px;
+  }
+  .stat-sub {
+    font-size: 12px;
+  }
+  /* 主题色系：极浅渐变底 + 同色发丝描边 + 同色柔影，避免纯色块的生硬感 */
+  &.blue {
+    background: linear-gradient(135deg, #F6F9FF 0%, #EAF1FF 100%);
+    border-color: rgba(61, 109, 247, 0.12);
+    box-shadow: 0 2px 8px rgba(61, 109, 247, 0.06);
+    .stat-label { color: #4A66BC; }
+    .stat-value { color: #3D6DF7; }
+    .stat-sub { color: #7C93D9; }
+    &:hover { box-shadow: 0 8px 20px rgba(61, 109, 247, 0.16); }
+  }
+  &.orange {
+    background: linear-gradient(135deg, #FFFAF3 0%, #FFF2E3 100%);
+    border-color: rgba(255, 125, 0, 0.16);
+    box-shadow: 0 2px 8px rgba(255, 125, 0, 0.07);
+    .stat-label { color: #B27419; }
+    .stat-value { color: #FF7D00; }
+    .stat-sub { color: #C08D45; }
+    &:hover { box-shadow: 0 8px 20px rgba(255, 125, 0, 0.18); }
+  }
+  &.purple {
+    background: linear-gradient(135deg, #FAF8FF 0%, #F1EBFF 100%);
+    border-color: rgba(124, 92, 231, 0.16);
+    box-shadow: 0 2px 8px rgba(124, 92, 231, 0.07);
+    .stat-label { color: #7A48B8; }
+    .stat-value { color: #722ED1; }
+    .stat-sub { color: #9E76CE; }
+    &:hover { box-shadow: 0 8px 20px rgba(124, 92, 231, 0.18); }
+  }
 }
 
-.todo-row,
-.middle-row {
+.top-row,
+.todo-row {
   .el-col {
     display: flex;
   }
 }
 
+.stats-card,
 .todo-card,
-.trend-card,
 .rank-card,
 .shortcut-card {
   flex: 1;
-  min-height: 360px;
   display: flex;
   flex-direction: column;
-}
 
-.todo-card,
-.rank-card,
-.shortcut-card {
   :deep(.el-card__body) {
     flex: 1;
   }
+}
+
+.todo-card,
+.rank-card {
+  min-height: 360px;
 }
 
 .todo-card {
@@ -729,23 +856,23 @@ function goShortcut(path) {
 
 .shortcut-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  padding: 8px 0;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 4px;
+  padding: 4px 0;
 }
 .shortcut-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   &:hover .shortcut-icon {
-    transform: scale(1.08);
+    transform: translateY(-2px) scale(1.05);
   }
 }
 .shortcut-icon {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -753,8 +880,9 @@ function goShortcut(path) {
   transition: transform 0.2s;
 }
 .shortcut-name {
-  font-size: 13px;
+  font-size: 12px;
   color: #606266;
+  white-space: nowrap;
 }
 
 </style>

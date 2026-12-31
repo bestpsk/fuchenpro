@@ -17,6 +17,14 @@ const url = ref('')
 
 /** 页面加载时从路由参数获取URL并解码 */
 onLoad((options) => {
+  // 动态设置导航栏标题为链接标题（未配置时保留默认"浏览网页"）
+  if (options.title) {
+    try {
+      uni.setNavigationBarTitle({ title: decodeURIComponent(options.title) })
+    } catch (e) {
+      uni.setNavigationBarTitle({ title: options.title })
+    }
+  }
   if (options.url) {
     // URL 白名单校验
     const allowedProtocols = ['http://', 'https://']

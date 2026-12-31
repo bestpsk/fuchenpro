@@ -15,7 +15,7 @@ use app\model\SysUser;
  * 在引擎通用校验（必填/格式/字典/引用反查）之上，按行收集业务校验错误：
  *  1. 通用：日期不晚于今天、金额不能全为 0
  *  2. 勾稽：套餐金额 ≈ 单价×数量；现金+耗卡1+耗卡2+耗卡3+赠送+欠款 = 成交金额（容差 0.01）
- *  3. 支数换算：数量（支）≈ 数量 × 卡项默认次数（±1 支容差）
+ *  3. 支数换算：支数 = 数量 × 卡项默认次数（每套支数），自动换算并随行传递（表中无需填支数）
  *  4. 开单行：成交金额 > 0，并登记为文件内新建套盒（供后续操作/还款行匹配）
  *  5. 操作行：定位目标套盒（本文件之前开单行 或 系统已有套盒），校验剩余支数充足
  *  6. 还款行：定位欠款套盒（优先「关联订单编号」），校验还款不超过当前欠款（含文件内累计还款）
@@ -27,16 +27,18 @@ class SalesOrderRowValidator
 {
     // 文件内新建套盒候选（按行序累积，余额在文件内滚动扣减）
     private array $filePackages = [];
-    // 系统已有套盒候选：customerKey\套餐名 => [候选...]（余额在文件内滚动扣减）
+    // 系统已有套盒候选：customerKey\卡项名 => [候选...]（余额在文件内滚动扣减）
     private array $dbCandidates = [];
     // 关联订单编号 => 系统已有套盒候选
     private array $orderCandidates = [];
-    // 卡项：套餐名称 => 卡项
+    // 卡项：卡项名称 => 卡项
     private array $cardItems = [];
     // 门店：门店名称 => [企业ID => 门店ID]
     private array $stores = [];
-    // 用户：部门名称+姓名 => [用户ID...]
+    // 用户：用户姓名 => [用户ID...]（销售人/管理人按姓名定位，不限部门）
     private array $users = [];
+    // 用户：用户ID => 所在部门名称（同名多人时的区分提示）
+    private array $userDeptNames = [];
     // 部门：部门名称 => 部门ID（单据所属部门落库）
     private array $deptIds = [];
     // 客户：姓名+门店名 => 客户ID
@@ -74,7 +76,7 @@ class SalesOrderRowValidator
             $this->collectValues($rows, 'manager_name')
         )));
 
-        // 卡项：套餐名称 => 卡项（同名取ID最小），default_quantity=每套支数
+        // 卡项：卡项名称 => 卡项（同名取ID最小），default_quantity=每套支数
         $this->cardItems = [];
         if (!empty($packageNames)) {
             foreach (BizCardItem::whereIn('card_item_name', $packageNames)->orderBy('card_item_id')->get() as $item) {
@@ -92,20 +94,21 @@ class SalesOrderRowValidator
             }
         }
 
-        // 用户：部门名称+姓名 => [用户ID...]（销售人/管理人定位）
+        // 用户：用户姓名 => [用户ID...]（销售人/管理人按姓名定位，不限部门；同名多人时用「部门」列区分）
         $this->users = [];
+        $this->userDeptNames = [];
         if (!empty($nickNames)) {
             $sysUsers = SysUser::where('del_flag', '0')->whereIn('nick_name', $nickNames)
                 ->get(['user_id', 'nick_name', 'dept_id']);
             $deptMap = SysDept::whereIn('dept_id', $sysUsers->pluck('dept_id')->filter()->unique())
                 ->pluck('dept_name', 'dept_id');
             foreach ($sysUsers as $user) {
-                $deptName = $user->dept_id ? ($deptMap[$user->dept_id] ?? '') : '';
-                $this->users[$deptName . "\t" . $user->nick_name][] = (int)$user->user_id;
+                $this->users[$user->nick_name][] = (int)$user->user_id;
+                $this->userDeptNames[(int)$user->user_id] = $user->dept_id ? (string)($deptMap[$user->dept_id] ?? '') : '';
             }
         }
 
-        // 部门：部门名称 => 部门ID（单据「所属部门」落库，与用户定位的部门列同源）
+        // 部门：部门名称 => 部门ID（单据「所属部门」落库）
         $this->deptIds = [];
         $deptNames = $this->collectValues($rows, 'dept_name');
         if (!empty($deptNames)) {
@@ -128,7 +131,7 @@ class SalesOrderRowValidator
             }
         }
 
-        // 系统已有套盒（含明细）：按 客户+套餐名 归组，供操作/还款行匹配
+        // 系统已有套盒（含明细）：按 客户+卡项名 归组，供操作/还款行匹配
         $this->dbCandidates = [];
         $customerIds = array_values($this->customers);
         if (!empty($customerIds)) {
@@ -203,7 +206,7 @@ class SalesOrderRowValidator
         }
 
         // 金额不能全为 0
-        $amountFields = ['unit_price', 'quantity', 'quantity_pieces', 'package_amount', 'deal_amount', 'cash_amount', 'card_amount1', 'card_amount2', 'card_amount3', 'gift_amount', 'owed_amount'];
+        $amountFields = ['unit_price', 'quantity', 'package_amount', 'deal_amount', 'cash_amount', 'card_amount1', 'card_amount2', 'card_amount3', 'gift_amount', 'owed_amount'];
         $hasAmount = false;
         foreach ($amountFields as $field) {
             if (abs(floatval($row[$field] ?? 0)) > 0.0001) {
@@ -217,7 +220,6 @@ class SalesOrderRowValidator
 
         $unitPrice = $this->numeric($row['unit_price'] ?? null);
         $quantity = $this->numeric($row['quantity'] ?? null);
-        $pieces = intval($row['quantity_pieces'] ?? 0);
         $packageAmount = $this->numeric($row['package_amount'] ?? null);
         $dealAmount = $this->numeric($row['deal_amount'] ?? null);
         $cash = $this->numeric($row['cash_amount'] ?? null);
@@ -268,16 +270,14 @@ class SalesOrderRowValidator
             // 企业本身无效时由引擎引用校验报错，此处不再重复提示
         }
 
-        // 卡项与支数换算：数量（支）≈ 数量 × 每套支数（±1）
+        // 卡项与支数换算：支数 = 数量 × 卡项默认次数（每套支数），自动换算随行传递（表中无需填支数）
         $cardItem = $this->cardItems[$packageName] ?? null;
         $defaultQty = $cardItem ? intval($cardItem->default_quantity) : 0;
-        if ($packageName !== '') {
-            if (!$cardItem || $defaultQty <= 0) {
-                $messages[] = '套餐【' . $packageName . '】不存在或未维护套盒规格（默认次数），请先完成第①步基础数据导入中的「卡项数据」工作表（或在卡项管理页面维护）';
-            } elseif ($quantity !== null && abs($pieces - $quantity * $defaultQty) > 1) {
-                $messages[] = '数量（支）（' . $pieces . '）与 数量×每套支数（' . round($quantity * $defaultQty) . '）不一致，请核对（容差 1 支）';
-            }
+        $pieces = ($quantity !== null && $defaultQty > 0) ? (int)round($quantity * $defaultQty) : 0;
+        if ($packageName !== '' && (!$cardItem || $defaultQty <= 0)) {
+            $messages[] = '卡项【' . $packageName . '】不存在或未维护默认次数（每套支数），无法换算支数，请先完成第①步基础数据导入中的「卡项数据」工作表（或在卡项管理页面维护）';
         }
+        $row['quantity_pieces'] = $pieces;   // 换算支数（套盒入库/操作消耗数量），随行传给处理器
 
         // 类别分支：定位目标套盒并滚动扣减（文件内累计），保证与落库一致
         $target = null;
@@ -305,9 +305,9 @@ class SalesOrderRowValidator
             if ($ref !== null) {
                 $candidate =& $this->slot($ref);
                 if ($pieces <= 0) {
-                    $messages[] = '操作行【数量（支）】必须大于 0';
+                    $messages[] = '操作行换算支数必须大于 0（支数=数量×卡项默认次数），请检查「数量」';
                 } elseif ($candidate['remaining'] < $pieces) {
-                    $messages[] = '套餐【' . $packageName . '】剩余支数不足（剩余 ' . $candidate['remaining'] . ' 支，需 ' . $pieces . ' 支）';
+                    $messages[] = '卡项【' . $packageName . '】剩余支数不足（剩余 ' . $candidate['remaining'] . ' 支，需 ' . $pieces . ' 支）';
                 } else {
                     $candidate['remaining'] -= $pieces;
                     $this->syncBalances($candidate);
@@ -330,7 +330,7 @@ class SalesOrderRowValidator
                 $candidate =& $this->slot($ref);
                 if ($repayAmount !== null) {
                     if ($repayAmount - $candidate['owed'] > 0.005) {
-                        $messages[] = '还款金额（' . $this->fmt($repayAmount) . '）超过套餐当前欠款（' . $this->fmt($candidate['owed']) . '）';
+                        $messages[] = '还款金额（' . $this->fmt($repayAmount) . '）超过套盒当前欠款（' . $this->fmt($candidate['owed']) . '）';
                     } else {
                         $candidate['owed'] = round($candidate['owed'] - $repayAmount, 2);
                         $this->syncBalances($candidate);
@@ -354,6 +354,8 @@ class SalesOrderRowValidator
             'manager_names' => isset($manager['id']) ? (string)($row['manager_name'] ?? '') : '',
             'card_item_id' => $cardItem ? (int)$cardItem->card_item_id : null,
             'default_quantity' => $defaultQty,
+            // 可生成订单方案：默认否（历史订单多数已发货给门店），仅填「是」才可被选入订单方案
+            'plan_selectable' => strval($row['plan_selectable'] ?? '') === 'Y' ? 1 : 0,
             'customer_key' => $customerKey,
             'target' => $target,
         ];
@@ -365,7 +367,7 @@ class SalesOrderRowValidator
 
     /**
      * 为 操作/还款 行定位目标套盒候选，返回候选在候选池中的定位（配合 slot() 取可变引用）
-     * 优先「关联订单编号」精确取该订单的套盒；留空按 顾客+套餐名称 匹配（含本文件之前的开单行）
+     * 优先「关联订单编号」精确取该订单的套盒；留空按 顾客+卡项名称 匹配（含本文件之前的开单行）
      * $mode：'remaining'=按剩余支数筛选（操作），'owed'=按欠款筛选（还款）
      */
     private function pickCandidate(string $customerKey, string $customerName, string $packageName, array $row, string $mode, array &$messages): ?array
@@ -394,7 +396,7 @@ class SalesOrderRowValidator
             return ['store' => 'order', 'orderNo' => $orderNo];
         }
 
-        // 2. 按 顾客+套餐名称 匹配（文件内之前的开单行 + 系统已有套盒）
+        // 2. 按 顾客+卡项名称 匹配（文件内之前的开单行 + 系统已有套盒）
         $candidates = [];
         foreach ($this->filePackages as $index => $filePackage) {
             if (($filePackage['customer_key'] ?? '') === $customerKey && ($filePackage['package_name'] ?? '') === $packageName) {
@@ -426,11 +428,11 @@ class SalesOrderRowValidator
         }
         if (count($available) === 0) {
             $messages[] = $mode === 'remaining'
-                ? '未找到顾客【' . $customerName . '】名下套餐【' . $packageName . '】可扣减的套盒（须先有开单行或系统已有套盒）'
+                ? '未找到顾客【' . $customerName . '】名下卡项【' . $packageName . '】可扣减的套盒（须先有开单行或系统已有套盒）'
                 : '未找到顾客【' . $customerName . '】名下可冲减欠款的套盒，请填写关联订单编号';
             return null;
         }
-        $messages[] = '顾客【' . $customerName . '】的套餐【' . $packageName . '】匹配到多个套盒，请填写【关联订单编号】指定';
+        $messages[] = '顾客【' . $customerName . '】的卡项【' . $packageName . '】匹配到多个套盒，请填写【关联订单编号】指定';
         return null;
     }
 
@@ -497,21 +499,40 @@ class SalesOrderRowValidator
 
     // ==================== 公共辅助 ====================
 
-    // 按 部门+姓名 定位用户，返回 ['id' => 用户ID]；定位失败向 $messages 追加错误
+    /** 按姓名定位用户（销售人/管理人，不限部门，可与「部门」列不同部门）；同名多人时用「部门」列区分 */
     private function resolveUser(array $row, string $field, string $label, array &$messages): ?array
     {
         $name = trim((string)($row[$field] ?? ''));
-        $deptName = trim((string)($row['dept_name'] ?? ''));
         if ($name === '') {
             return null;
         }
-        $ids = $this->users[$deptName . "\t" . $name] ?? [];
+        $ids = $this->users[$name] ?? [];
         if (count($ids) === 1) {
             return ['id' => $ids[0]];
         }
-        $messages[] = count($ids) === 0
-            ? $label . '【' . $name . '】在部门【' . $deptName . '】下不存在，请先完成第①步基础数据导入中的「用户数据」工作表（或在用户管理页面添加）'
-            : $label . '【' . $name . '】在部门【' . $deptName . '】下存在多个用户，请联系管理员处理';
+        if (count($ids) > 1) {
+            // 同名多人：用「部门」列区分（部门列定位单据归属，此处仅作同名消歧）
+            $deptName = trim((string)($row['dept_name'] ?? ''));
+            $inDept = [];
+            foreach ($ids as $id) {
+                if ($deptName !== '' && ($this->userDeptNames[$id] ?? '') === $deptName) {
+                    $inDept[] = $id;
+                }
+            }
+            if (count($inDept) === 1) {
+                return ['id' => $inDept[0]];
+            }
+            if (count($inDept) > 1) {
+                $messages[] = $label . '【' . $name . '】在部门【' . $deptName . '】下存在多个用户，请联系管理员处理';
+                return null;
+            }
+            $deptList = implode('、', array_values(array_unique(array_filter(array_map(
+                fn($id) => $this->userDeptNames[$id] ?? '', $ids
+            )))));
+            $messages[] = $label . '【' . $name . '】在系统中同名多人（部门：' . ($deptList ?: '未维护') . '），请把「部门」填成本人所在部门区分，或修改系统用户姓名区分';
+            return null;
+        }
+        $messages[] = $label . '【' . $name . '】在系统中不存在，请先完成第①步基础数据导入中的「用户数据」工作表（或在用户管理页面添加），并确认姓名正确';
         return null;
     }
 

@@ -13,7 +13,7 @@
     <!-- 加载骨架 -->
     <view v-if="loading" class="loading-wrap">
       <view class="skeleton-card">
-        <u-icon name="loading" size="32" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="32" color="#3D6DF7"></u-loading-icon>
         <text class="loading-text">加载中...</text>
       </view>
     </view>
@@ -141,7 +141,7 @@
           <text class="action-btn-text">调整目标</text>
         </view>
         <view class="action-btn edit" @click="handleEdit">
-          <u-icon name="edit" size="16" color="#3D6DF7"></u-icon>
+          <u-icon name="edit-pen" size="16" color="#3D6DF7"></u-icon>
           <text class="action-btn-text">编辑</text>
         </view>
         <view class="action-btn log" @click="handleViewLog">
@@ -194,7 +194,7 @@ import { getGoal, getGoalProgress, adjustGoal } from '@/api/goal'
 
 const metricTypeMap = {
   1: '实收业绩', 2: '消耗业绩', 3: '出货金额', 4: '品项件数',
-  5: '品项金额', 6: '到店客次', 7: '新客数', 8: '活跃门店数'
+  5: '品项金额', 6: '到店客数', 7: '新客数', 8: '活跃门店数'
 }
 const ownerTypeMap = { 1: '公司', 2: '部门', 3: '门店', 4: '个人' }
 const periodTypeMap = { 1: '年度', 2: '季度', 3: '月度', 4: '自定义' }

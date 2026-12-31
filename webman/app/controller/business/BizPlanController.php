@@ -53,17 +53,42 @@ class BizPlanController
         if (!$this->planService->canViewPlan($request->loginUser, $plan)) {
             return AjaxResult::error('无权查看该方案');
         }
-        // 订单方案返回关联订单明细
+        // 订单方案返回关联订单明细（快照+当前退款状态标记 refund_flag：已退款订单前端打"退单"tag 且禁选）
         if (is_object($plan) && isset($plan->plan_type) && $plan->plan_type === '2') {
-            $plan->orders = \app\model\BizPlanOrder::where('plan_id', $planId)->get()->toArray();
+            $orderRows = \app\model\BizPlanOrder::where('plan_id', $planId)->get();
+            if ($orderRows->isNotEmpty()) {
+                $currentOrders = \app\model\BizSalesOrder::whereIn('order_id', $orderRows->pluck('order_id'))
+                    ->get()->keyBy('order_id');
+                foreach ($orderRows as $row) {
+                    $o = $currentOrders->get($row->order_id);
+                    $row->refund_flag = ($o && (strval($o->order_status) === '5'
+                        || floatval($o->refund_amount ?? 0) > 0
+                        || in_array(strval($o->refund_status), ['1', '2', '3', '4']))) ? '1' : '0';
+                }
+            }
+            $plan->orders = $orderRows->toArray();
         }
         return AjaxResult::success($plan);
     }
 
+    // 查询方案额度变动流水（铁律2：变动走流水，剩余靠汇总，支持对账）
+    public function listLedger(Request $request)
+    {
+        $parts = explode('/', $request->path());
+        $planId = intval($request->get('planId', end($parts)));
+        $plan = $this->planService->selectPlanById($planId);
+        if (!$plan) return AjaxResult::error('方案不存在');
+        // 方案数据权限：无查看权限不可查看方案流水
+        if (!$this->planService->canViewPlan($request->loginUser, $plan)) {
+            return AjaxResult::error('无权查看该方案流水');
+        }
+        $rows = \app\model\BizPlanLedger::where('plan_id', $planId)->orderBy('ledger_id', 'desc')->limit(200)->get();
+        return AjaxResult::success($rows);
+    }
+
     // 订单方案可选用的销售订单列表（财务审核通过且未被占用）
     public function listOrdersForPlan(Request $request)
-    {
-        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:add')) {
+    {        if (PermissionService::lacksPermi($request->loginUser, 'business:plan:add')) {
             return json(['code' => 403, 'msg' => '没有操作权限']);
         }
         $params = convert_to_snake_case($request->all());
@@ -100,11 +125,15 @@ class BizPlanController
         $data['create_by'] = $request->loginUser->user->user_name ?? '';
         // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（订单方案归属在服务层按关联订单带入）
         \app\common\AttributionDefaults::fill($data, $request->loginUser);
-        $result = $this->planService->insertPlan($data, $request->loginUser);
-        if (isset($result['error'])) {
-            return AjaxResult::error($result['error']);
+        try {
+            $result = $this->planService->insertPlan($data, $request->loginUser);
+            if (isset($result['error'])) {
+                return AjaxResult::error($result['error']);
+            }
+            return AjaxResult::success($result, '新增成功');
+        } catch (\Throwable $e) {
+            return AjaxResult::error($e->getMessage() ?: '新增失败');
         }
-        return AjaxResult::success($result, '新增成功');
     }
 
     // 剩余额度处理：退款完结（记录退款金额=剩余额度×折扣率）/ 核销完结
@@ -160,7 +189,12 @@ class BizPlanController
             }
         }
         $data['update_by'] = $request->loginUser->user->user_name ?? '';
-        $result = $this->planService->updatePlan($data, $request->loginUser);
+        try {
+            $result = $this->planService->updatePlan($data, $request->loginUser);
+        } catch (\Throwable $e) {
+            // 服务层业务校验异常原样返回（避免落进全局兜底成 Server internal error）
+            return AjaxResult::error($e->getMessage() ?: '修改失败');
+        }
         if (!$result) {
             return AjaxResult::error('修改失败，方案已审核不可修改');
         }

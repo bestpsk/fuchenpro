@@ -164,6 +164,7 @@
         <u-button v-if="canConfirm" type="success" text="确认出库" @click="handleConfirm"></u-button>
         <u-button v-if="canShip" type="primary" text="发货" @click="showShipPopup = true"></u-button>
         <u-button v-if="canConfirmReceipt" type="success" text="确认收货" @click="handleConfirmReceipt"></u-button>
+        <u-button v-if="canCancelShip" type="warning" text="取消发货" @click="handleCancelShip"></u-button>
       </view>
     </view>
 
@@ -242,7 +243,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { getStockOut, confirmStockOut, shipStockOut, confirmReceipt } from '@/api/wms/stockOut'
+import { getStockOut, confirmStockOut, shipStockOut, cancelShipStockOut, confirmReceipt } from '@/api/wms/stockOut'
 import { getDicts } from '@/api/system/dictData'
 import { checkPermi } from '@/utils/permission'
 import { getToken } from '@/utils/auth'
@@ -313,7 +314,13 @@ function formatAmount(val) {
 const canConfirm = computed(() => String(info.value.status) === '0' && checkPermi('wms:stockOut:confirm'))
 const canShip = computed(() => String(info.value.status) === '1' && checkPermi('wms:stockOut:ship'))
 const canConfirmReceipt = computed(() => String(info.value.status) === '2' && checkPermi('wms:stockOut:receipt'))
-const showActions = computed(() => canConfirm.value || canShip.value || canConfirmReceipt.value)
+// 取消发货：已发货（物流在途）/自提完成可撤回到待发货；服务出库无发货流程不适用
+const canCancelShip = computed(() =>
+  info.value.stockOutType !== '5'
+  && (String(info.value.status) === '2' || (String(info.value.status) === '3' && String(info.value.shipType) === '1'))
+  && checkPermi('wms:stockOut:ship')
+)
+const showActions = computed(() => canConfirm.value || canShip.value || canConfirmReceipt.value || canCancelShip.value)
 
 async function loadDetail() {
   if (!stockOutId.value) return
@@ -412,6 +419,18 @@ function handleConfirmReceipt() {
         uni.showToast({ title: '确认收货成功', icon: 'success' })
         loadDetail()
       } catch (e) { console.error('确认收货失败:', e) }
+    }
+  }})
+}
+
+function handleCancelShip() {
+  uni.showModal({ title: '提示', content: '确定要取消发货吗？取消后出库单回到待发货，物流与收货信息将被清空（库存不受影响）', success: async (res) => {
+    if (res.confirm) {
+      try {
+        await cancelShipStockOut(stockOutId.value)
+        uni.showToast({ title: '已取消发货', icon: 'success' })
+        loadDetail()
+      } catch (e) { console.error('取消发货失败:', e) }
     }
   }})
 }

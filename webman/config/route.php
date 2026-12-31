@@ -212,6 +212,7 @@ Route::post('/business/store/export', [app\controller\business\BizStoreControlle
 
 Route::get('/business/customer/list', [app\controller\business\BizCustomerController::class, 'list']);
 Route::get('/business/customer/search', [app\controller\business\BizCustomerController::class, 'search']);
+Route::post('/business/customer/export', [app\controller\business\BizCustomerController::class, 'export']);
 Route::post('/business/customer/avatar', [app\controller\business\BizCustomerController::class, 'avatar']);
 Route::post('/business/customer', [app\controller\business\BizCustomerController::class, 'add']);
 Route::put('/business/customer', [app\controller\business\BizCustomerController::class, 'edit']);
@@ -238,7 +239,7 @@ Route::get('/business/package/list', [app\controller\business\BizCustomerPackage
 Route::get('/business/package/byCustomer', [app\controller\business\BizCustomerPackageController::class, 'getByCustomer']);
 Route::get('/business/package/{packageId}', [app\controller\business\BizCustomerPackageController::class, 'getInfo']);
 Route::get('/business/customerCard/list', [app\controller\business\BizCustomerPackageController::class, 'customerCardList']);
-Route::get('/business/customerCard/export', [app\controller\business\BizCustomerPackageController::class, 'customerCardExport']);
+Route::post('/business/customerCard/export', [app\controller\business\BizCustomerPackageController::class, 'customerCardExport']);
 
 Route::get('/business/operation/list', [app\controller\business\BizOperationRecordController::class, 'list']);
 Route::post('/business/operation', [app\controller\business\BizOperationRecordController::class, 'add']);
@@ -284,6 +285,7 @@ Route::post('/business/plan', [app\controller\business\BizPlanController::class,
 Route::put('/business/plan', [app\controller\business\BizPlanController::class, 'edit']);
 Route::delete('/business/plan', [app\controller\business\BizPlanController::class, 'remove']);
 Route::get('/business/plan/inFlightAmount', [app\controller\business\BizPlanController::class, 'inFlightAmount']);
+Route::get('/business/plan/ledger', [app\controller\business\BizPlanController::class, 'listLedger']);
 Route::get('/business/plan/{planId}', [app\controller\business\BizPlanController::class, 'getInfo']);
 Route::post('/business/plan/export', [app\controller\business\BizPlanController::class, 'export']);
 Route::post('/business/plan/remaining/handle', [app\controller\business\BizPlanController::class, 'handleRemaining']);
@@ -446,6 +448,7 @@ Route::put('/wms/stockOut/confirm/{id}', [app\controller\wms\BizStockOutControll
 Route::put('/wms/stockOut/financeAudit/{id}', [app\controller\wms\BizStockOutController::class, 'financeAudit']);
 Route::put('/wms/stockOut/cancelConfirm/{id}', [app\controller\wms\BizStockOutController::class, 'cancelConfirm']);
 Route::put('/wms/stockOut/ship/{id}', [app\controller\wms\BizStockOutController::class, 'ship']);
+Route::put('/wms/stockOut/cancelShip/{id}', [app\controller\wms\BizStockOutController::class, 'cancelShip']);
 Route::put('/wms/stockOut/confirmReceipt/{id}', [app\controller\wms\BizStockOutController::class, 'confirmReceipt']);
 Route::put('/wms/stockOut/writeOff/{id}', [app\controller\wms\BizStockOutController::class, 'writeOff']);
 Route::post('/wms/stockOut', [app\controller\wms\BizStockOutController::class, 'add']);

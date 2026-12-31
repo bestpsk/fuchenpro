@@ -14,6 +14,7 @@
       <view v-if="messageList.length > 0" class="card-list">
         <view v-for="item in messageList" :key="item.messageId" class="message-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="chat" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="message-title">{{ item.title || '-' }}</text>
             <view v-if="isOwn(item)" class="action-btn delete" @click.stop="handleDelete(item)">
               <u-icon name="trash" size="13"></u-icon>

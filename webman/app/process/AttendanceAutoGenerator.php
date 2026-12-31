@@ -26,6 +26,8 @@ class AttendanceAutoGenerator
     {
         // 每 3600 秒（1小时）检查一次
         Timer::add(3600, function () {
+            // 先补跑昨日（幂等：已有记录/排除日会跳过），覆盖服务在 23 点档不可用导致的漏补
+            $this->generateForDate(date('Y-m-d', strtotime('-1 day')));
             $this->generateAbsentRecords();
         });
     }
@@ -45,6 +47,14 @@ class AttendanceAutoGenerator
         }
         $this->lastRunDate = $today;
 
+        $this->generateForDate($today);
+    }
+
+    /**
+     * 为指定日期生成缺勤记录并给"未打下班卡"记录补充备注（幂等，可重复执行）
+     */
+    private function generateForDate($today)
+    {
         try {
             // 查询所有可排班员工
             $employees = BizEmployeeConfig::where('is_schedulable', '1')
@@ -111,6 +121,12 @@ class AttendanceAutoGenerator
             if ($generated > 0) {
                 Log::info("考勤自动补录：{$today} 为 {$generated} 名未打卡员工生成缺勤记录");
             }
+
+            // 只打了上班卡（未打下班卡）的记录补充备注提示，状态维持不变（缺卡状态口径待业务定义）
+            BizAttendanceRecord::where('attendance_date', $today)
+                ->where('clock_count', 1)
+                ->whereNull('clock_out_time')
+                ->update(['remark' => '未打下班卡', 'update_time' => $now]);
         } catch (\Throwable $e) {
             Log::error('考勤自动补录异常: ' . $e->getMessage());
         }

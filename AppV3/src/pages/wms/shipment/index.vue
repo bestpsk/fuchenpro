@@ -41,6 +41,7 @@
       <view v-if="stockOutList.length > 0" class="card-list">
         <view v-for="item in stockOutList" :key="item.stockOutId" class="shipment-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="car-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="shipment-no">{{ item.stockOutNo || '-' }}</text>
             <view class="source-tag" :class="{ plan: item.planId }">{{ getSourceLabel(item) }}</view>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
@@ -76,6 +77,8 @@
             <view v-if="canCancelConfirm(item)" class="action-tag cancel" @click.stop="handleCancelConfirm(item)">取消确认</view>
             <view v-if="canShip(item)" class="action-tag ship" @click.stop="handleShip(item)">发货</view>
             <view v-if="canConfirmReceipt(item)" class="action-tag receipt" @click.stop="handleConfirmReceipt(item)">确认收货</view>
+            <view v-if="canCancelShip(item)" class="action-tag cancel" @click.stop="handleCancelShip(item)">取消发货</view>
+            <view v-if="canWriteOff(item)" class="action-tag ship" @click.stop="handleWriteOff(item)">核销</view>
             <view v-if="canEdit(item)" class="action-tag edit" @click.stop="goEdit(item)">编辑</view>
             <view v-if="canDelete(item)" class="action-tag delete" @click.stop="handleDelete(item)">删除</view>
           </view>
@@ -181,13 +184,48 @@
         </picker>
       </view>
     </u-popup>
+
+    <!-- 服务出库核销：按明细行填核销数量（与 web 端 stockOut/index.vue 核销弹窗对齐） -->
+    <u-popup :show="showWriteoffPopup" mode="bottom" round="16" @close="showWriteoffPopup = false">
+      <view class="picker-content">
+        <view class="picker-header">
+          <text class="picker-title">服务出库核销</text>
+          <view class="picker-close" @click="showWriteoffPopup = false"><u-icon name="close" size="20" color="#86909C"></u-icon></view>
+        </view>
+        <scroll-view scroll-y class="writeoff-body">
+          <view class="writeoff-row" v-for="r in writeoffRows" :key="r.itemId">
+            <view class="writeoff-info">
+              <text class="writeoff-name">{{ r.productName }}</text>
+              <text class="writeoff-sub">出库 {{ r.quantity }}，已核销 {{ r.writeoffQuantity || 0 }}</text>
+            </view>
+            <view class="writeoff-stepper">
+              <view class="stepper-btn" @click="stepWriteoff(r, -1)">−</view>
+              <input class="stepper-input" type="number" v-model="r.writeoffInput" />
+              <view class="stepper-btn" @click="stepWriteoff(r, 1)">+</view>
+            </view>
+          </view>
+          <view v-if="writeoffRows.length === 0" class="writeoff-empty">暂无明细</view>
+        </scroll-view>
+        <view class="popup-actions">
+          <u-button type="info" plain text="取消" @click="showWriteoffPopup = false"></u-button>
+          <u-button type="primary" text="提交核销" :loading="writeoffSubmitting" @click="submitWriteOff"></u-button>
+        </view>
+      </view>
+    </u-popup>
+
+    <!-- 新增入口（与 web 端出库管理工具栏对齐）：新增出库 / 从方案出货 -->
+    <view class="fab-btn" v-if="checkPermi('wms:stockOut:add')" @click="showAddAction = true">
+      <u-icon name="plus" size="28" color="#fff"></u-icon>
+    </view>
+
+    <u-action-sheet :show="showAddAction" :actions="addActions" title="选择操作" round="16" @select="onAddActionSelect" @close="showAddAction = false"></u-action-sheet>
   </view>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted, computed, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listStockOut, delStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, confirmReceipt, financeAuditStockOut } from '@/api/wms/stockOut'
+import { listStockOut, getStockOut, delStockOut, confirmStockOut, cancelConfirmStockOut, shipStockOut, cancelShipStockOut, confirmReceipt, financeAuditStockOut, writeOffStockOut } from '@/api/wms/stockOut'
 import { getDicts } from '@/api/system/dictData'
 import { listWarehouse } from '@/api/wms/warehouse'
 import { checkPermi } from '@/utils/permission'
@@ -214,6 +252,12 @@ const confirmingStockOutId = ref(null)
 const confirmWarehouseNames = computed(() => confirmWarehouseList.value.map(w => w.warehouseName))
 const confirmWarehouseIndex = ref(0)
 const logisticsCompanyOptions = ref([])
+
+// 服务出库核销（与 web 端一致：按明细行填核销数量）
+const showWriteoffPopup = ref(false)
+const writeoffRows = ref([])
+const writeoffSubmitting = ref(false)
+const currentWriteoffItem = ref(null)
 
 let searchTimer = null
 onUnmounted(() => { clearTimeout(searchTimer) })
@@ -256,18 +300,68 @@ function formatTime(time) {
   return String(time).substring(0, 16)
 }
 
+// 按钮可见性与 web 端 stockOut/index.vue 对齐（后端均有校验兜底，前端条件一致避免"能点但报错"）
 function canConfirm(item) { return String(item.status) === '0' && !['1', '3'].includes(String(item.financeAuditStatus)) && checkPermi('wms:stockOut:confirm') }
 function getSourceLabel(item) {
   if (item.planId) return '方案出货'
   return '手动创建'
 }
-function canCancelConfirm(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:confirm') }
-function canShip(item) { return String(item.status) === '1' && checkPermi('wms:stockOut:ship') }
+function canCancelConfirm(item) { return (String(item.status) === '1' || (String(item.status) === '3' && String(item.shipType) === '0')) && checkPermi('wms:stockOut:confirm') }
+function canShip(item) { return String(item.status) === '1' && String(item.stockOutType) !== '5' && checkPermi('wms:stockOut:ship') }
 function canConfirmReceipt(item) { return String(item.status) === '2' && checkPermi('wms:stockOut:receipt') }
-function canEdit(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:edit') }
+function canEdit(item) { return String(item.status) === '0' && (!item.planId || String(item.stockOutType) === '5' || String(item.financeAuditStatus) === '3') && checkPermi('wms:stockOut:edit') }
 function canFinanceAudit(item) { return String(item.status) === '0' && String(item.financeAuditStatus) === '1' && checkPermi('wms:stockOut:financeAudit') }
 function canDelete(item) { return String(item.status) === '0' && checkPermi('wms:stockOut:remove') }
-function hasActions(item) { return canFinanceAudit(item) || canConfirm(item) || canCancelConfirm(item) || canShip(item) || canConfirmReceipt(item) || canEdit(item) || canDelete(item) }
+function canWriteOff(item) { return String(item.stockOutType) === '5' && String(item.status) !== '0' && checkPermi('wms:stockOut:confirm') }
+// 取消发货：已发货（物流在途）/自提完成可撤回到待发货；服务出库无发货流程不适用
+function canCancelShip(item) { return String(item.stockOutType) !== '5' && (String(item.status) === '2' || (String(item.status) === '3' && String(item.shipType) === '1')) && checkPermi('wms:stockOut:ship') }
+function hasActions(item) { return canFinanceAudit(item) || canConfirm(item) || canCancelConfirm(item) || canShip(item) || canConfirmReceipt(item) || canCancelShip(item) || canEdit(item) || canDelete(item) || canWriteOff(item) }
+
+/** 服务出库核销：拉明细后按行填核销数量（web 端 handleWriteOff 同款） */
+function handleWriteOff(item) {
+  currentWriteoffItem.value = item
+  getStockOut(item.stockOutId).then(res => {
+    const data = res.data || res
+    writeoffRows.value = (data.items || []).map(it => ({
+      itemId: it.itemId,
+      productName: it.productName,
+      quantity: it.quantity,
+      writeoffQuantity: it.writeoffQuantity || 0,
+      writeoffInput: String(it.writeoffQuantity || 0)
+    }))
+    showWriteoffPopup.value = true
+  }).catch(e => {
+    console.error('加载核销明细失败:', e)
+    uni.showToast({ title: e?.msg || e?.message || '加载明细失败', icon: 'none' })
+  })
+}
+function stepWriteoff(r, delta) {
+  const max = Number(r.quantity) || 0
+  let v = Number(r.writeoffInput) || 0
+  v = Math.max(0, Math.min(max, v + delta))
+  r.writeoffInput = String(v)
+}
+function submitWriteOff() {
+  if (writeoffSubmitting.value) return
+  // 输入钳制到 [0, 出库数量]，防手工输入越界
+  const items = writeoffRows.value.map(r => {
+    const max = Number(r.quantity) || 0
+    let v = Math.floor(Number(r.writeoffInput) || 0)
+    v = Math.max(0, Math.min(max, v))
+    return { itemId: r.itemId, writeoffQuantity: v }
+  })
+  writeoffSubmitting.value = true
+  writeOffStockOut(currentWriteoffItem.value.stockOutId, items).then(() => {
+    uni.showToast({ title: '核销成功', icon: 'success' })
+    showWriteoffPopup.value = false
+    onPullDownRefresh()
+  }).catch(e => {
+    console.error('核销失败:', e)
+    uni.showToast({ title: e?.msg || e?.message || '核销失败', icon: 'none' })
+  }).finally(() => {
+    writeoffSubmitting.value = false
+  })
+}
 
 /** 出货财务审核（预付方案超预付款出货单）：通过后方可确认出库，驳回后修改将自动重新待审 */
 function handleFinanceAudit(item, action) {
@@ -324,6 +418,17 @@ function confirmFilter() { showFilter.value = false; getList(true) }
 
 function goDetail(item) {
   uni.navigateTo({ url: `/pages/wms/shipment/detail?id=${item.stockOutId}` })
+}
+
+// 新增入口：新增出库 / 从方案出货（与 web 端出库管理「新增」「从方案出货」按钮对齐）
+const showAddAction = ref(false)
+const addActions = [
+  { name: '新增出库（手工创建出库单）', mode: 'add' },
+  { name: '从方案出货（按方案分批出货生成出库单）', mode: 'plan' }
+]
+function onAddActionSelect(item) {
+  showAddAction.value = false
+  uni.navigateTo({ url: item.mode === 'add' ? '/pages/wms/shipment/edit?mode=add' : '/pages/business/plan/prepare' })
 }
 
 function goEdit(item) {
@@ -448,6 +553,18 @@ function handleConfirmReceipt(item) {
   }})
 }
 
+function handleCancelShip(item) {
+  uni.showModal({ title: '提示', content: '确定要取消发货吗？取消后出库单回到待发货，物流与收货信息将被清空（库存不受影响）', success: async (res) => {
+    if (res.confirm) {
+      try {
+        await cancelShipStockOut(item.stockOutId)
+        uni.showToast({ title: '已取消发货', icon: 'success' })
+        getList(true)
+      } catch (e) { console.error('取消发货失败:', e) }
+    }
+  }})
+}
+
 function handleDelete(item) {
   uni.showModal({ title: '提示', content: '确认删除该出库单？', success: async (res) => {
     if (res.confirm) {
@@ -501,7 +618,8 @@ function previewImage(url) {
 
 function handleWarehouseChange(warehouseId) {
   queryParams.warehouseId = warehouseId
-  getList()
+  // 切换仓库必须整页刷新（含重复选择同一仓库），否则会把第 1 页数据追加进列表造成重复记录
+  getList(true)
 }
 
 onMounted(async () => {
@@ -627,4 +745,21 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .picker-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx; }
 .picker-title { font-size: 32rpx; font-weight: 600; color: #1D2129; }
 .picker-close { padding: 8rpx; }
+
+/* 服务出库核销弹窗 */
+.writeoff-body { max-height: 60vh; }
+.writeoff-row { display: flex; justify-content: space-between; align-items: center; padding: 24rpx 0; border-bottom: 1rpx solid #F2F3F5; }
+.writeoff-info { flex: 1; margin-right: 20rpx; }
+.writeoff-name { display: block; font-size: 28rpx; color: #1D2129; }
+.writeoff-sub { display: block; font-size: 24rpx; color: #86909C; margin-top: 6rpx; }
+.writeoff-stepper { display: flex; align-items: center; gap: 12rpx; }
+.stepper-btn { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border: 1rpx solid #E5E6EB; border-radius: 10rpx; font-size: 32rpx; color: #4E5969;
+  &:active { background: #F5F7FA; }
+}
+.stepper-input { width: 96rpx; height: 56rpx; text-align: center; border: 1rpx solid #E5E6EB; border-radius: 10rpx; font-size: 28rpx; color: #1D2129; }
+.writeoff-empty { padding: 60rpx 0; text-align: center; font-size: 26rpx; color: #86909C; }
+
+.fab-btn { position: fixed; right: 40rpx; bottom: 80rpx; width: 100rpx; height: 100rpx; border-radius: 50%; background: #3D6DF7; display: flex; align-items: center; justify-content: center; box-shadow: 0 8rpx 24rpx rgba(61,109,247,0.35); z-index: 100;
+  &:active { transform: scale(0.92); }
+}
 </style>

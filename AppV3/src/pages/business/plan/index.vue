@@ -59,6 +59,7 @@
         <view v-for="item in planList" :key="item.planId" class="plan-card" @click="goDetail(item)">
           <view class="card-header">
             <view class="header-left">
+              <u-icon name="coupon-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="plan-no">{{ item.planNo || '-' }}</text>
               <view class="plan-type-tag" :class="item.planType === '2' ? 'order' : 'prepaid'">{{ item.planType === '2' ? '订单方案' : '预付方案' }}</view>
             </view>
@@ -71,17 +72,14 @@
             </view>
             <view class="info-row">
               <view class="info-item"><text class="label">方案金额</text><text class="value amount">¥{{ formatAmount(item.planAmount) }}</text></view>
-              <view class="info-item"><text class="label">配赠</text><text class="value">¥{{ formatAmount(item.giftAmount) }}</text></view>
+              <view class="info-item"><text class="label">出货金额</text><text class="value">¥{{ formatAmount(item.shippedAmount) }}</text></view>
             </view>
             <view class="info-row">
               <view class="info-item"><text class="label">剩余</text><text class="value" :class="{ 'amount-warning': parseFloat(item.remainingAmount) <= 0 }">¥{{ formatAmount(item.remainingAmount) }}</text></view>
               <view class="info-item"><text class="label">分成</text><text class="value">{{ item.commissionRate || 0 }}%</text></view>
             </view>
             <view class="info-row">
-              <view class="info-item"><text class="label">发货消耗</text><text class="value">¥{{ formatAmount(item.shippedAmount) }}</text></view>
               <view class="info-item"><text class="label">操作消耗</text><text class="value">¥{{ formatAmount(item.operationConsumedAmount) }}</text></view>
-            </view>
-            <view class="info-row">
               <view class="info-item"><text class="label">有效期</text><text class="value">{{ formatDateRange(item.effectiveDate, item.expiryDate) }}</text></view>
             </view>
             <view class="info-row" v-if="item.deptName || item.salespersonNames">

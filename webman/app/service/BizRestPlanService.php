@@ -195,9 +195,9 @@ class BizRestPlanService
      */
     protected function checkOverlappingPlans($userIds, $effectiveDate, $excludePlanId = null)
     {
-        // 查询所有生效方案（status='0' 且 effective_date <= 新方案生效日）
-        $query = BizRestPlan::where('status', '0')
-            ->where('effective_date', '<=', $effectiveDate);
+        // 查询所有生效方案（status='0'）：员工在任意生效方案中即冲突（含生效日晚于本方案的，
+        // 防止倒填生效日绕过校验造成一人多方案，保证"一人一方案"与 getUserEffectivePlan 口径一致）
+        $query = BizRestPlan::where('status', '0');
         if ($excludePlanId) {
             $query->where('plan_id', '!=', $excludePlanId);
         }

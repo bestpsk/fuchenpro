@@ -23,24 +23,27 @@
         </view>
       </view>
 
-      <view class="form-field">
+      <view class="form-field" @click="showCategoryPicker = true">
         <view class="field-label">类别</view>
-        <view class="field-input-box">
-          <input class="field-input" type="text" v-model="form.category" placeholder="请输入类别" placeholder-class="field-placeholder" />
+        <view class="field-input-box picker-field">
+          <input class="field-input" :value="getDictLabel(categoryOptions, form.category)" placeholder="请选择类别" placeholder-class="field-placeholder" disabled :disabledColor="'transparent'" />
+          <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
         </view>
       </view>
 
       <view class="form-row">
-        <view class="form-field half">
+        <view class="form-field half" @click="showUnitPicker = true">
           <view class="field-label"><text class="required">*</text> 单位(整)</view>
-          <view class="field-input-box">
-            <input class="field-input" type="text" v-model="form.unit" placeholder="请输入单位" placeholder-class="field-placeholder" />
+          <view class="field-input-box picker-field">
+            <input class="field-input" :value="getDictLabel(unitOptions, form.unit)" placeholder="请选择单位" placeholder-class="field-placeholder" disabled :disabledColor="'transparent'" />
+            <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
           </view>
         </view>
-        <view class="form-field half">
+        <view class="form-field half" @click="showSpecPicker = true">
           <view class="field-label">规格(拆)</view>
-          <view class="field-input-box">
-            <input class="field-input" type="text" v-model="form.spec" placeholder="请输入规格" placeholder-class="field-placeholder" />
+          <view class="field-input-box picker-field">
+            <input class="field-input" :value="getDictLabel(specOptions, form.spec)" placeholder="请选择规格" placeholder-class="field-placeholder" disabled :disabledColor="'transparent'" />
+            <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
           </view>
         </view>
       </view>
@@ -129,6 +132,11 @@
       </view>
     </u-popup>
 
+    <!-- 类别/单位/规格 为字典项（biz_product_category/unit/spec），与 web 端下拉口径一致，展示中文标签 -->
+    <u-picker :show="showCategoryPicker" :columns="categoryColumns" keyName="label" title="选择类别" @confirm="onCategoryConfirm" @cancel="showCategoryPicker = false" @close="showCategoryPicker = false"></u-picker>
+    <u-picker :show="showUnitPicker" :columns="unitColumns" keyName="label" title="选择单位(整)" @confirm="onUnitConfirm" @cancel="showUnitPicker = false" @close="showUnitPicker = false"></u-picker>
+    <u-picker :show="showSpecPicker" :columns="specColumns" keyName="label" title="选择规格(拆)" @confirm="onSpecConfirm" @cancel="showSpecPicker = false" @close="showSpecPicker = false"></u-picker>
+
     <view class="form-actions">
       <u-button type="info" plain text="取消" @click="goBack"></u-button>
       <u-button type="primary" text="保存" :loading="submitting" @click="submitForm"></u-button>
@@ -137,9 +145,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { getProduct, addProduct, updateProduct } from '@/api/wms/product'
 import { searchSupplier } from '@/api/wms/supplier'
+import { getDicts } from '@/api/system/dictData'
 
 const submitting = ref(false)
 const mode = ref('add')
@@ -148,6 +157,46 @@ const showSupplierPicker = ref(false)
 const supplierKeyword = ref('')
 const supplierList = ref([])
 const supplierLoading = ref(false)
+
+// 类别/单位/规格 字典（biz_product_category/unit/spec），与 web 端下拉口径一致
+const categoryOptions = ref([])
+const unitOptions = ref([])
+const specOptions = ref([])
+const showCategoryPicker = ref(false)
+const showUnitPicker = ref(false)
+const showSpecPicker = ref(false)
+
+const categoryColumns = computed(() => [categoryOptions.value])
+const unitColumns = computed(() => [unitOptions.value])
+const specColumns = computed(() => [specOptions.value])
+
+/** 字典值转中文标签（模板中 ref 会自动解包传入，兼容数组/Ref 两种形态）；未匹配到的存量自定义值原样展示兜底 */
+function getDictLabel(options, value) {
+  if (value === undefined || value === null || value === '') return ''
+  const list = Array.isArray(options) ? options : ((options && options.value) || [])
+  const item = list.find(o => String(o.value) === String(value))
+  return item ? item.label : String(value)
+}
+
+async function loadDictOptions() {
+  try {
+    const map = res => ((res.data || [])).map(d => ({ label: d.dictLabel, value: d.dictValue }))
+    const [c, u, s] = await Promise.all([
+      getDicts('biz_product_category'),
+      getDicts('biz_product_unit'),
+      getDicts('biz_product_spec')
+    ])
+    categoryOptions.value = map(c)
+    unitOptions.value = map(u)
+    specOptions.value = map(s)
+  } catch (e) {
+    console.error('加载货品字典失败:', e)
+  }
+}
+
+function onCategoryConfirm(e) { form.category = e.value[0].value; showCategoryPicker.value = false }
+function onUnitConfirm(e) { form.unit = e.value[0].value; showUnitPicker.value = false }
+function onSpecConfirm(e) { form.spec = e.value[0].value; showSpecPicker.value = false }
 
 let supplierSearchTimer = null
 
@@ -285,7 +334,7 @@ function selectSupplier(item) {
 
 async function submitForm() {
   if (!form.productName.trim()) { uni.showToast({ title: '请输入品名', icon: 'none' }); return }
-  if (!form.unit.trim()) { uni.showToast({ title: '请输入单位(整)', icon: 'none' }); return }
+  if (!form.unit) { uni.showToast({ title: '请选择单位(整)', icon: 'none' }); return }
 
   submitting.value = true
   try {
@@ -293,9 +342,9 @@ async function submitForm() {
       productName: form.productName.trim(),
       productCode: form.productCode.trim() || null,
       supplierId: form.supplierId || null,
-      category: form.category.trim() || null,
-      unit: form.unit.trim(),
-      spec: form.spec.trim() || null,
+      category: form.category || null,
+      unit: form.unit,
+      spec: form.spec || null,
       packQty: form.packQty ? Number(form.packQty) : null,
       purchasePrice: form.purchasePrice ? Number(form.purchasePrice) : null,
       salePrice: form.salePrice ? Number(form.salePrice) : null,
@@ -328,6 +377,7 @@ function goBack() {
 }
 
 onMounted(() => {
+  loadDictOptions()
   const pages = getCurrentPages()
   const currentPage = pages[pages.length - 1]
   const options = currentPage.options || {}

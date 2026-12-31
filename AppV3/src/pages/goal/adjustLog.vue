@@ -50,6 +50,7 @@
       <view v-if="list.length > 0">
         <view v-for="(item, index) in list" :key="item.logId || index" class="log-card">
           <view class="card-top">
+            <u-icon name="checkmark-circle-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="goal-name">{{ item.goalName }}</text>
             <view class="metric-tag">{{ getMetricTypeLabel(item.metricType) }}</view>
           </view>
@@ -96,7 +97,7 @@
       </view>
 
       <view v-if="loading" class="loading-more">
-        <u-icon name="loading" size="16" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="16" color="#3D6DF7"></u-loading-icon>
         <text>加载中...</text>
       </view>
       <view v-else-if="list.length > 0 && !hasMore" class="no-more">
@@ -116,7 +117,7 @@ import { listAdjustLog } from '@/api/goal'
 
 const metricTypeMap = {
   1: '实收业绩', 2: '消耗业绩', 3: '出货金额', 4: '品项件数',
-  5: '品项金额', 6: '到店客次', 7: '新客数', 8: '活跃门店数'
+  5: '品项金额', 6: '到店客数', 7: '新客数', 8: '活跃门店数'
 }
 
 function getMetricTypeLabel(val) {
@@ -404,7 +405,7 @@ page {
 .card-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12rpx;
   margin-bottom: 12rpx;
 }

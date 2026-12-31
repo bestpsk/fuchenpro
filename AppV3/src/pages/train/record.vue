@@ -16,7 +16,7 @@
         >
           <view class="card-header">
             <view class="material-name">
-              <u-icon name="file-text-fill" size="16" color="#3D6DF7"></u-icon>
+              <u-icon name="star-fill" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.materialTitle || '未知材料' }}</text>
             </view>
             <view class="status-tag" :class="getStatusClass(item.status)">

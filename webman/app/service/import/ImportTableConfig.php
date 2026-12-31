@@ -214,8 +214,8 @@ class ImportTableConfig
             'group' => '业务数据',
             'order' => 7,
             'step' => 2,
-            'description' => '导入历史订单台账（业绩统计表格式，一行=一笔单据）。按「类别」完整落库：开单→销售订单+套盒，操作→操作记录+操作订单+套餐扣减，还款→还款记录+冲减欠款。'
-                . '注意：同一顾客的开单行请写在该顾客操作/还款行之前（行序即导入序）；任一行不合法则整文件不导入，可下载错误报告修正后重传。',
+            'description' => '导入历史订单台账（业绩统计表格式，一行=一笔单据）。按「类别」完整落库：开单→销售订单+套盒，操作→操作记录+操作订单+套盒支数扣减，还款→还款记录+冲减欠款。'
+                . '支数按 数量×卡项默认次数 自动换算（无需单独填支数）；同一顾客的开单行请写在该顾客操作/还款行之前（行序即导入序）；任一行不合法则整文件不导入，可下载错误报告修正后重传。',
             'sheetName' => '订单历史数据',
             'templateFile' => '订单历史数据导入模板',
             'maxRows' => 500,
@@ -225,18 +225,18 @@ class ImportTableConfig
                 [
                     'field' => 'dept_name', 'name' => '部门', 'required' => true, 'type' => 'ref', 'width' => 16,
                     'example' => '销售一部',
-                    'prompt' => '必填。填写系统中已存在的部门名称，与「销售人」共同定位用户',
+                    'prompt' => '必填。单据归属部门（业绩归属/数据权限用），填写系统中已存在的部门名称；销售人/管理人不要求在本部门（同名多人时用本列区分）',
                     'ref' => ['model' => SysDept::class, 'column' => 'dept_name', 'filter' => ['del_flag' => '0'], 'allowInFile' => false, 'missingGuide' => '请先完成第①步基础数据导入中的「部门数据」工作表（或在部门管理页面添加）'],
                 ],
                 [
                     'field' => 'salesperson_name', 'name' => '销售人', 'required' => true, 'type' => 'string',
                     'maxLength' => 30, 'width' => 12, 'example' => '羽倩',
-                    'prompt' => '必填。系统用户姓名（用户姓名=登录用户的姓名），须是「部门」下的用户，用于业绩归属',
+                    'prompt' => '必填。系统用户姓名（用户姓名=登录用户的姓名），按姓名定位、不限部门，用于业绩归属；同名多人时请把「部门」填成本人所在部门区分',
                 ],
                 [
                     'field' => 'manager_name', 'name' => '管理人', 'type' => 'string', 'maxLength' => 30, 'width' => 12,
                     'example' => '张三',
-                    'prompt' => '选填。系统用户姓名，须是「部门」下的用户；没有请留空',
+                    'prompt' => '选填。系统用户姓名，按姓名定位、不限部门（可与销售人不同部门，如子部门销售+父部门管理）；没有请留空',
                 ],
                 [
                     'field' => 'enterprise_name', 'name' => '企业', 'required' => true, 'type' => 'ref', 'width' => 20,
@@ -253,7 +253,7 @@ class ImportTableConfig
                 [
                     'field' => 'biz_date', 'name' => '日期', 'required' => true, 'type' => 'date', 'width' => 12,
                     'example' => '2026-10-22',
-                    'prompt' => '必填。单据日期，支持 yyyy-MM-dd 或 yyyy/M/d，不能晚于今天；订单/套盒/操作/还款均按此日期入账',
+                    'prompt' => '必填。单据日期，支持 yyyy-MM-dd 或 yyyy/M/d（WPS/Excel 自动识别成日期格式的单元格也可直接导入），不能晚于今天；订单/套盒/操作/还款均按此日期入账',
                 ],
                 [
                     'field' => 'customer_name', 'name' => '顾客姓名', 'required' => true, 'type' => 'string',
@@ -267,9 +267,9 @@ class ImportTableConfig
                     'readConverterExp' => '0=开单,1=操作,2=还款',
                 ],
                 [
-                    'field' => 'package_name', 'name' => '套餐名称', 'required' => true, 'type' => 'ref', 'width' => 18,
-                    'example' => '森润套',
-                    'prompt' => '必填。填写系统中已存在的卡项名称（套盒规格=卡项默认次数）',
+                    'field' => 'package_name', 'name' => '卡项名称', 'required' => true, 'type' => 'ref', 'width' => 18,
+                    'example' => '森润套', 'aliases' => ['套餐名称'],
+                    'prompt' => '必填。填写系统中已存在的卡项名称（每套支数=卡项的默认次数，入库/消耗支数按 数量×默认次数 自动换算）',
                     'ref' => ['model' => BizCardItem::class, 'column' => 'card_item_name', 'filter' => [], 'allowInFile' => false, 'missingGuide' => '请先完成第①步基础数据导入中的「卡项数据」工作表（或在卡项管理页面添加）'],
                 ],
                 [
@@ -280,12 +280,7 @@ class ImportTableConfig
                 [
                     'field' => 'quantity', 'name' => '数量', 'required' => true, 'type' => 'decimal', 'width' => 10,
                     'example' => '1',
-                    'prompt' => '必填。套数（可小数，照抄历史台账），用于核对 套餐金额 和 数量（支）',
-                ],
-                [
-                    'field' => 'quantity_pieces', 'name' => '数量（支）', 'required' => true, 'type' => 'int', 'width' => 12,
-                    'example' => '70',
-                    'prompt' => '必填。入库支数（正整数，扣减/消耗按此数量），须≈ 数量×每套支数（容差1支）',
+                    'prompt' => '必填。套数（可小数，照抄历史台账），用于核对 套餐金额；入库/消耗支数自动按 数量×卡项默认次数 换算',
                 ],
                 [
                     'field' => 'package_amount', 'name' => '套餐金额', 'required' => true, 'type' => 'decimal', 'width' => 12,
@@ -328,9 +323,14 @@ class ImportTableConfig
                     'prompt' => '必填。欠款金额，必须为数字（不要带"欠款"等文字），没有填 0',
                 ],
                 [
+                    'field' => 'plan_selectable', 'name' => '可生成订单方案', 'type' => 'dict', 'width' => 14,
+                    'dictType' => 'sys_yes_no', 'example' => '否',
+                    'prompt' => '选填。仅「开单」行有效：该订单是否可被选择生成订单方案。是/否，留空或填「否」均按「否」——历史订单多数已发货给门店，默认不可生成方案；确未发货需生成方案的填「是」',
+                ],
+                [
                     'field' => 'related_order_no', 'name' => '关联订单编号', 'type' => 'string', 'maxLength' => 30, 'width' => 18,
                     'example' => 'SO202610220001',
-                    'prompt' => '选填。操作/还款行指定目标套盒用：填写原开单订单的订单编号（系统中已有的订单）；留空按 顾客+套餐名称 匹配。本文件内新建的开单行不填此项，请把开单行写在前面',
+                    'prompt' => '选填。操作/还款行指定目标套盒用：填写原开单订单的订单编号（系统中已有的订单）；留空按 顾客+卡项名称 匹配。本文件内新建的开单行不填此项，请把开单行写在前面',
                 ],
                 [
                     'field' => 'remark', 'name' => '备注', 'type' => 'string', 'maxLength' => 500, 'width' => 24,
@@ -465,7 +465,7 @@ class ImportTableConfig
                     'field' => 'category', 'name' => '类别', 'type' => 'dict', 'width' => 14,
                     'dictType' => 'biz_card_item_category', 'prompt' => '选填。从下拉列表中选择',
                 ],
-                ['field' => 'default_quantity', 'name' => '默认次数', 'type' => 'int', 'width' => 12, 'example' => '70', 'prompt' => '选填。每套支数（正整数），订单导入按 数量×默认次数 核对数量（支）'],
+                ['field' => 'default_quantity', 'name' => '默认次数', 'type' => 'int', 'width' => 12, 'example' => '70', 'prompt' => '选填。每套支数（正整数），订单导入按 数量×默认次数 自动换算入库/消耗支数'],
                 ['field' => 'suggested_price', 'name' => '建议成交价', 'type' => 'decimal', 'width' => 14, 'example' => '2390', 'prompt' => '选填。元/套'],
                 ['field' => 'default_unit_price', 'name' => '默认单次价', 'type' => 'decimal', 'width' => 14, 'example' => '34', 'prompt' => '选填。元/次'],
                 [

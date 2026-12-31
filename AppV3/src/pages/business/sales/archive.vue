@@ -26,6 +26,7 @@
         <view v-for="item in archiveList" :key="item.archiveId" class="arc-card">
           <view class="arc-head">
             <view class="arc-head-left">
+              <u-icon name="rmb-circle-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="arc-date">{{ item.archiveDate }}</text>
               <view class="src-tag" :class="'st-' + (item.sourceType || '3')">{{ getDictArchiveLabel('biz_source_type', item.sourceType) }}</view>
               <view class="type-tag" v-if="item.archiveType && item.archiveType !== 'sales'">{{ getDictArchiveLabel('biz_archive_type', item.archiveType) }}</view>

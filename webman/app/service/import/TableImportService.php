@@ -8,6 +8,7 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\RichText\RichText;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
@@ -722,14 +723,23 @@ class TableImportService
         return $value === null ? '' : $value;
     }
 
-    // 日期归一化：接受 yyyy-M-d / yyyy/M/d / yyyy.M.d（可带时分秒），返回 Y-m-d，非法返回 null
+    // 日期归一化：接受 yyyy-M-d / yyyy/M/d / yyyy.M.d（可带时分秒），
+    // 以及 WPS/Excel 把输入识别成日期后单元格底层的日期序列号（如 2026-12-30 变成 46386），返回 Y-m-d，非法返回 null
     private function normalizeDate(string $value): ?string
     {
-        if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:\s.*)?$/', trim($value), $m)) {
+        $value = trim($value);
+        if (preg_match('/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:\s.*)?$/', $value, $m)) {
             $year = (int)$m[1];
             $month = (int)$m[2];
             $day = (int)$m[3];
             return checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
+        }
+        // Excel/WPS 日期序列号（1900 日期系统）：单元格被识别为日期格式后底层存数字，读出来是 10000~73050 的数值
+        if (is_numeric($value)) {
+            $serial = floor((float)$value);
+            if ($serial >= 10000 && $serial <= 73050) {
+                return Date::excelToDateTimeObject($serial)->format('Y-m-d');
+            }
         }
         return null;
     }
@@ -875,7 +885,7 @@ class TableImportService
                 } elseif ($type === 'date') {
                     $date = $this->normalizeDate($value);
                     if ($date === null) {
-                        $messages[] = '【' . $field['name'] . '】日期格式不正确，应为 yyyy-MM-dd 或 yyyy/M/d（如 2026-01-31）';
+                        $messages[] = '【' . $field['name'] . '】日期格式不正确，应为 yyyy-MM-dd 或 yyyy/M/d（如 2026-01-31）；若单元格显示为数字，请把该列设为文本格式后重新输入';
                         $converted[$fieldName] = $value;
                     } else {
                         $converted[$fieldName] = $date;

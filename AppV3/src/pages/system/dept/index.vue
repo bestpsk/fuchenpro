@@ -90,8 +90,9 @@
                   color="#86909C"
                 ></u-icon>
               </view>
-              <view v-else class="expand-placeholder"></view>
-              <u-icon name="file-text-fill" size="18" color="#3D6DF7"></u-icon>
+              <!-- 仅嵌套行保留缩进占位，与父行图标对齐；顶级叶子行不留空位，标题靠左 -->
+              <view v-else-if="item._level > 0" class="expand-placeholder"></view>
+              <u-icon name="grid" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.deptName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

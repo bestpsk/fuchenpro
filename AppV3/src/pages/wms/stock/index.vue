@@ -42,6 +42,7 @@
         <view v-for="item in inventoryList" :key="item.productId" class="stock-card" @click="goDetail(item)">
           <view class="card-header">
             <view class="product-name-row">
+              <u-icon name="grid-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="product-name">{{ item.productName || '-' }}</text>
               <text class="warehouse-tag" v-if="item.warehouseName">{{ item.warehouseName }}</text>
             </view>

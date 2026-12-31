@@ -6,6 +6,7 @@ use app\model\BizAttendanceRecord;
 use app\model\BizRestDay;
 use app\model\BizLeave;
 use app\model\BizHoliday;
+use app\model\BizSchedule;
 use app\model\SysUser;
 use app\model\SysDept;
 use support\Db;
@@ -178,6 +179,23 @@ class BizAttendanceStatsService
             $end = min(strtotime($leave->end_date), strtotime($dateEnd));
             if ($end >= $start) {
                 $days = (int) (($end - $start) / 86400) + 1;
+                // 半天请假修正，口径与 BizLeaveService::calculateLeaveDays 一致
+                $startType = (string)($leave->start_time_type ?? '0');
+                $endType = (string)($leave->end_time_type ?? '0');
+                if ($leave->start_date === $leave->end_date) {
+                    // 同一天：仅同为上午或同为下午算 0.5 天
+                    if ($startType !== '0' && $endType !== '0' && $startType === $endType) {
+                        $days = 0.5;
+                    }
+                } else {
+                    // 跨天：第一天下午开始扣 0.5、最后一天上午结束扣 0.5（仅当边界日在查询范围内才扣）
+                    if ($startType === '2' && $leave->start_date >= $dateStart && $leave->start_date <= $dateEnd) {
+                        $days -= 0.5;
+                    }
+                    if ($endType === '1' && $leave->end_date >= $dateStart && $leave->end_date <= $dateEnd) {
+                        $days -= 0.5;
+                    }
+                }
                 $map[$leave->user_id] = ($map[$leave->user_id] ?? 0) + $days;
             }
         }
@@ -312,6 +330,16 @@ class BizAttendanceStatsService
             }
         }
 
+        // 5.5 批量查询已确认行程（status 1/2，已取消不计）：与考勤自动补录的排除口径一致，行程日不标缺勤
+        $scheduleDatesByUser = [];
+        $schedules = BizSchedule::whereIn('user_id', $userIds)
+            ->whereIn('status', ['1', '2'])
+            ->whereBetween('schedule_date', [$dateStart, $dateEnd])
+            ->get(['user_id', 'schedule_date']);
+        foreach ($schedules as $sc) {
+            $scheduleDatesByUser[$sc->user_id][$sc->schedule_date] = true;
+        }
+
         // 6. 组装每个员工每天的格子状态
         $list = [];
         $summary = $this->emptySummary();
@@ -345,6 +373,11 @@ class BizAttendanceStatsService
                     if ($dateStr > $today) {
                         // 未来日期：空白，不统计
                         $status = 'none';
+                        $remark = '';
+                    } elseif (isset($scheduleDatesByUser[$userId][$dateStr])) {
+                        // 已确认行程日不标缺勤（与考勤自动补录排除口径一致）
+                        $status = 'none';
+                        $remark = '行程安排';
                     } else {
                         // 过去或今天
                         $weekday = date('N', strtotime($dateStr));
@@ -355,8 +388,8 @@ class BizAttendanceStatsService
                             // 工作日：缺勤
                             $status = '4';
                         }
+                        $remark = '';
                     }
-                    $remark = '';
                 }
 
                 $info = $this->statusMap[$status] ?? ['label' => '未知', 'color' => '#909399'];

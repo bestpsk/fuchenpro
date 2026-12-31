@@ -53,7 +53,7 @@
         <el-descriptions-item label="方案金额">¥{{ formatMoney(viewForm.planAmount) }}</el-descriptions-item>
         <el-descriptions-item label="配赠金额">¥{{ formatMoney(viewForm.giftAmount) }}</el-descriptions-item>
         <el-descriptions-item label="货值合计">{{ viewForm.goodsAmount != null ? '¥' + formatMoney(viewForm.goodsAmount) : '-' }}</el-descriptions-item>
-        <el-descriptions-item label="让利差额(货品侧)">{{ viewForm.discountDiff != null ? '¥' + formatMoney(viewForm.discountDiff) : '-' }}</el-descriptions-item>
+        <el-descriptions-item v-if="viewForm.planType !== '1'" label="让利差额(货品侧)">{{ viewForm.discountDiff != null ? '¥' + formatMoney(viewForm.discountDiff) : '-' }}</el-descriptions-item>
         <el-descriptions-item label="服务额度(驻店操作)">¥{{ formatMoney(viewForm.serviceQuota ?? 0) }}</el-descriptions-item>
         <el-descriptions-item label="发货消耗">¥{{ formatMoney(viewForm.shippedAmount) }}</el-descriptions-item>
         <el-descriptions-item label="操作消耗">¥{{ formatMoney(viewForm.operationConsumedAmount) }}</el-descriptions-item>

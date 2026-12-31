@@ -73,7 +73,8 @@ class WmsStatsService
                     ->join('biz_stock_out', 'biz_stock_out_item.stock_out_id', '=', 'biz_stock_out.stock_out_id')
                     ->whereColumn('biz_stock_out_item.product_id', 'biz_inventory.product_id')
                     ->where('biz_stock_out.create_time', '>=', $cutoffDate)
-                    ->where('biz_stock_out.status', '1');
+                    // 已确认出库即视为有出库（status: 1已确认/2已发货/3已完成，发货后状态流转不能算滞销）
+                    ->whereIn('biz_stock_out.status', ['1', '2', '3']);
             })
             ->selectRaw('
                 biz_inventory.inventory_id,

@@ -33,7 +33,18 @@ class BizInventoryService
         }
         if (isset($params['is_warn']) && $params['is_warn'] === '1') {
             // warn_qty 为拆(最小单位)口径，与同为拆口径的 quantity 直接比较
-            $query->whereColumn('quantity', '<=', 'warn_qty');
+            // 口径与 WmsStatsService::getInventoryWarnings 一致：须配置了预警数量（库存或货品级>0）才参与预警
+            $query->where(function ($q) {
+                $q->where(function ($q2) {
+                    $q2->where('warn_qty', '>', 0)->whereColumn('quantity', '<=', 'warn_qty');
+                })->orWhere(function ($q2) {
+                    $q2->where('warn_qty', 0)
+                        ->whereHas('product', function ($q3) {
+                            $q3->where('warn_qty', '>', 0);
+                        })
+                        ->whereColumn('quantity', '<=', \support\Db::raw('(SELECT warn_qty FROM biz_product WHERE biz_product.product_id = biz_inventory.product_id)'));
+                });
+            });
         }
         if (!empty($params['warehouse_id'])) {
             $query->where('warehouse_id', $params['warehouse_id']);

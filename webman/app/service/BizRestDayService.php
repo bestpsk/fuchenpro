@@ -244,9 +244,10 @@ class BizRestDayService
 
         $conflicts = [];
 
-        // 检查1：biz_schedule 表是否有该员工该日期的行程
+        // 检查1：biz_schedule 表是否有该员工该日期的行程（已取消的行程不算冲突）
         $schedules = BizSchedule::where('user_id', $userId)
             ->whereIn('schedule_date', $dates)
+            ->whereIn('status', ['0', '1', '2'])
             ->pluck('schedule_date')
             ->toArray();
         foreach ($schedules as $date) {

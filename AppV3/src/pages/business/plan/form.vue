@@ -98,6 +98,7 @@
         <view v-for="o in selectedOrders" :key="o.orderId" class="selected-order-item">
           <view class="so-row" @click="toggleOrderExpand(o)">
             <text class="so-no">{{ o.orderNo }}</text>
+            <text v-if="o._locked" class="so-refund-tag">退单</text>
             <text class="so-name">{{ o.customerName }}</text>
             <text class="so-amount">¥{{ formatAmount(o.dealAmount ?? o.orderAmount ?? 0) }}</text>
             <u-icon :name="expandedOrderId === o.orderId ? 'arrow-up' : 'arrow-down'" size="13" color="#86909C"></u-icon>
@@ -119,13 +120,16 @@
 
       <view v-if="isOrderPlan" v-show="formTab === 'items'" class="pre-ship-section">
         <view class="pre-ship-header">
-          <text class="pre-ship-count">已选 {{ preShipCheckedCount }} 种 · 货值 ¥{{ formatAmount(preShipCheckedTotal) }} · 货品让利 ¥{{ formatAmount(preShipCheckedTotal - goodsPaidTotal) }}</text>
-          <view class="pre-ship-actions">
-            <view v-if="mode !== 'view'" class="psi-add" @click="addPreShipProduct">
-              <u-icon name="plus" size="12" color="#3D6DF7"></u-icon>
-              <text>添加货品</text>
+          <view class="pre-ship-header-main">
+            <text class="pre-ship-count">已选 {{ preShipCheckedCount }} 种</text>
+            <view class="pre-ship-actions">
+              <view v-if="mode !== 'view'" class="psi-add" @click="addPreShipProduct">
+                <u-icon name="plus" size="12" color="#3D6DF7"></u-icon>
+                <text>添加货品</text>
+              </view>
             </view>
           </view>
+          <text class="pre-ship-sub">货值 ¥{{ formatAmount(preShipCheckedTotal) }} · 货品让利 ¥{{ formatAmount(preShipCheckedTotal - goodsPaidTotal) }}</text>
         </view>
         <view v-for="(row, idx) in preShipItems" :key="row.productId" class="pre-ship-item" :class="{ unchecked: !row._checked }">
           <view class="psi-check" @click="row._checked = !row._checked">
@@ -279,9 +283,12 @@
         </view>
         <scroll-view scroll-y class="picker-list" :style="{ height: '500rpx' }">
           <view v-for="o in orderList" :key="o.orderId" class="order-picker-wrap">
-            <view class="picker-item order-picker-item" :class="{ active: isOrderSelected(o.orderId) }" @click="toggleOrder(o)">
+            <view class="picker-item order-picker-item" :class="{ active: isOrderSelected(o.orderId), refunded: isOrderRefunded(o) }" @click="toggleOrder(o)">
               <view class="order-item-main">
-                <text class="order-item-no">{{ o.orderNo }}</text>
+                <view class="order-item-no-row">
+                  <text class="order-item-no">{{ o.orderNo }}</text>
+                  <text v-if="isOrderRefunded(o)" class="order-item-refund-tag">退单</text>
+                </view>
                 <text class="order-item-customer">{{ o.customerName }} · {{ o.storeName }}</text>
               </view>
               <text class="order-item-amount">¥{{ formatAmount(o.dealAmount) }}</text>
@@ -438,7 +445,16 @@ function isOrderSelected(orderId) {
   return selectedOrders.value.some(o => String(o.orderId) === String(orderId))
 }
 
+function isOrderRefunded(o) {
+  return String(o.refundFlag ?? o.refund_flag ?? '0') === '1'
+}
+
 function toggleOrder(order) {
+  // 已退款/退单中订单：已选中的锁定保留（平账基准，打"退单"tag 不可取消），未选中的不可新加入
+  if (isOrderRefunded(order)) {
+    uni.$u.toast(isOrderSelected(order.orderId) ? '已退款订单锁定保留，不可取消' : '该订单已退款/退单中，不可加入订单方案')
+    return
+  }
   const idx = selectedOrders.value.findIndex(o => String(o.orderId) === String(order.orderId))
   if (idx >= 0) {
     selectedOrders.value.splice(idx, 1)
@@ -479,13 +495,17 @@ function orderItemUnitPrice(it) {
 }
 
 // 全选/取消全选当前搜索结果中的订单
-const allOrdersSelected = computed(() => orderList.value.length > 0 && orderList.value.every(o => isOrderSelected(o.orderId)))
+const allOrdersSelected = computed(() => {
+  const selectable = orderList.value.filter(o => !isOrderRefunded(o))
+  return selectable.length > 0 && selectable.every(o => isOrderSelected(o.orderId))
+})
 function toggleAllOrders() {
   if (allOrdersSelected.value) {
     const ids = new Set(orderList.value.map(o => String(o.orderId)))
-    selectedOrders.value = selectedOrders.value.filter(o => !ids.has(String(o.orderId)))
+    // 清空不波及已退款锁定行（平账基准，必须保留）
+    selectedOrders.value = selectedOrders.value.filter(o => !ids.has(String(o.orderId)) || o._locked)
   } else {
-    orderList.value.forEach(o => { if (!isOrderSelected(o.orderId)) selectedOrders.value.push(o) })
+    orderList.value.forEach(o => { if (!isOrderSelected(o.orderId) && !isOrderRefunded(o)) selectedOrders.value.push(o) })
   }
 }
 
@@ -985,7 +1005,12 @@ async function loadDetail() {
     // 订单方案编辑：保留回填的配货金额，不再联动预出货明细；回填明细与关联订单供调整（支持增删改关联订单）
     if (data.planType === '2') {
       orderGiftManuallyModified.value = true
-      selectedOrders.value = (data.orders || []).map(o => ({ ...o, dealAmount: o.dealAmount ?? o.orderAmount ?? 0 }))
+      // 已退款订单锁定为已选（_locked）：平账基准必须保留关联，展示"退单"tag 不可取消
+      selectedOrders.value = (data.orders || []).map(o => ({
+        ...o,
+        dealAmount: o.dealAmount ?? o.orderAmount ?? 0,
+        _locked: String(o.refundFlag ?? o.refund_flag ?? '0') === '1'
+      }))
       preShipItems.value = (data.items || []).map(it => ({
         itemId: it.itemId,
         productId: it.productId,
@@ -1282,9 +1307,11 @@ page { background-color: #F5F7FA; }
 
 /* 预出货货品 */
 .pre-ship-section { margin: 0 0 20rpx; }
-.pre-ship-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx;
-  .pre-ship-actions { display: flex; align-items: center; gap: 16rpx; }
+.pre-ship-header { display: flex; flex-direction: column; gap: 8rpx; margin-bottom: 16rpx;
+  .pre-ship-header-main { display: flex; justify-content: space-between; align-items: center; gap: 16rpx; }
+  .pre-ship-actions { display: flex; align-items: center; gap: 16rpx; flex-shrink: 0; }
   .pre-ship-count { font-size: 30rpx; font-weight: 600; color: #1D2129; white-space: nowrap; }
+  .pre-ship-sub { font-size: 24rpx; color: #86909C; }
   .psi-add { display: flex; align-items: center; gap: 6rpx; height: 52rpx; padding: 0 20rpx; border-radius: 26rpx; background: #EEF3FF; white-space: nowrap;
     text { font-size: 22rpx; color: #3D6DF7; font-weight: 500; }
   }
@@ -1317,6 +1344,7 @@ page { background-color: #F5F7FA; }
 .selected-order-item { background: #F7F8FA; border-radius: 12rpx; overflow: hidden;
   .so-row { display: flex; align-items: center; gap: 12rpx; padding: 16rpx 20rpx; }
   .so-no { font-size: 24rpx; color: #1D2129; flex: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .so-refund-tag { font-size: 20rpx; color: #CB2634; background: #FFECE8; padding: 2rpx 12rpx; border-radius: 6rpx; flex-shrink: 0; }
   .so-name { font-size: 24rpx; color: #86909C; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .so-amount { font-size: 24rpx; color: #FF6B35; font-weight: 500; white-space: nowrap; }
   .so-detail { background: #fff; border-top: 1rpx solid #F2F3F5; padding: 12rpx 20rpx; display: flex; flex-direction: column; gap: 10rpx; }
@@ -1327,6 +1355,7 @@ page { background-color: #F5F7FA; }
   }
 }
 .order-picker-wrap { border-bottom: 1rpx solid #F2F3F5;
+  .order-picker-item.refunded { opacity: .55; }
   .picker-item { border-bottom: none; }
 }
 .order-item-arrow { flex-shrink: 0; padding: 8rpx; }
@@ -1340,7 +1369,9 @@ page { background-color: #F5F7FA; }
 .od-head .od-name, .od-head .od-price, .od-head .od-qty, .od-head .od-paid { font-size: 22rpx; color: #86909C; }
 .order-picker-item { gap: 16rpx;
   .order-item-main { flex: 1; display: flex; flex-direction: column; gap: 6rpx; overflow: hidden;
+    .order-item-no-row { display: flex; align-items: center; gap: 12rpx; }
     .order-item-no { font-size: 26rpx; color: #1D2129; }
+    .order-item-refund-tag { font-size: 20rpx; color: #CB2634; background: #FFECE8; padding: 2rpx 12rpx; border-radius: 6rpx; flex-shrink: 0; }
     .order-item-customer { font-size: 22rpx; color: #86909C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
   .order-item-amount { font-size: 26rpx; color: #FF6B35; font-weight: 500; }

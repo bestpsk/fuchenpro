@@ -66,6 +66,7 @@ class SalesOrderImportHandler implements ImportHandlerInterface
         $gift = round(floatval($row['gift_amount']), 2);
         $paidAmount = round($cash + $card1 + $card2 + $card3 + $gift, 2);
         $owedAmount = round(floatval($row['owed_amount']), 2);
+        // 换算支数（=数量×卡项默认次数，由 SalesOrderRowValidator 写入）——套盒入库/操作消耗支数
         $pieces = intval($row['quantity_pieces']);
         $unitPrice = $pieces > 0 ? round($dealAmount / $pieces, 2) : 0;
 
@@ -88,6 +89,7 @@ class SalesOrderImportHandler implements ImportHandlerInterface
             'owed_amount' => $owedAmount,
             'order_status' => '2',
             'source_type' => '0',
+            'plan_selectable' => intval($info['plan_selectable'] ?? 0),
             'package_name' => $row['package_name'],
             'enterprise_audit_status' => '1',
             'enterprise_audit_by' => $auditBy,
@@ -132,7 +134,7 @@ class SalesOrderImportHandler implements ImportHandlerInterface
         ]);
         $orderService->saveItemPayments($item->item_id, $details);
 
-        // 客户套盒 + 套盒明细（total/remaining=数量（支））
+        // 客户套盒 + 套盒明细（total/remaining=换算支数=数量×卡项默认次数）
         $orderService->generatePackage($order, [[
             'card_item_id' => $info['card_item_id'],
             'product_name' => $row['package_name'],

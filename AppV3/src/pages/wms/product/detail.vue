@@ -16,7 +16,7 @@
         </view>
         <view class="info-row">
           <text class="info-label">类别</text>
-          <text class="info-value">{{ info.category || '-' }}</text>
+          <text class="info-value">{{ info.category ? dictStore.getDictLabel('biz_product_category', info.category) : '-' }}</text>
         </view>
         <view class="info-row">
           <text class="info-label">单位(整)</text>
@@ -144,6 +144,7 @@ onMounted(() => {
   const pages = getCurrentPages()
   const options = pages[pages.length - 1].options || {}
   productId.value = options.id ? parseInt(options.id) : null
+  dictStore.loadDict('biz_product_category')
   dictStore.loadDict('biz_product_unit')
   dictStore.loadDict('biz_product_spec')
   loadDetail()

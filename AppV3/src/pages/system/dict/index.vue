@@ -105,7 +105,7 @@
         >
           <view class="card-header">
             <view class="dict-name">
-              <u-icon name="list" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="bookmark" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.dictName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

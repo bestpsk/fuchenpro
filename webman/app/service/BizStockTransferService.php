@@ -37,12 +37,12 @@ class BizStockTransferService
         if (isset($params['status']) && $params['status'] !== '') {
             $query->where('status', $params['status']);
         }
-        // 仓库权限过滤：非管理员只能查看授权仓库的调拨单
+        // 仓库权限过滤：非管理员只能查看授权仓库相关的调拨单（源或目标任一在授权内即可见）
         $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
         if ($authorizedWhIds !== null) {
             $query->where(function ($q) use ($authorizedWhIds) {
                 $q->whereIn('from_warehouse_id', $authorizedWhIds)
-                  ->whereIn('to_warehouse_id', $authorizedWhIds);
+                  ->orWhereIn('to_warehouse_id', $authorizedWhIds);
             });
         }
         $pageNum = intval($params['page_num'] ?? 1);
@@ -57,6 +57,13 @@ class BizStockTransferService
     {
         $transfer = BizStockTransfer::find($transferId);
         if ($transfer) {
+            // 越权防护：非管理员只能查看授权仓库相关的单据
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+            if ($authorizedWhIds !== null
+                && !in_array($transfer->from_warehouse_id, $authorizedWhIds)
+                && !in_array($transfer->to_warehouse_id, $authorizedWhIds)) {
+                return null;
+            }
             $items = BizStockTransferItem::where('transfer_id', $transferId)->get()->toArray();
             $transfer->items = array_map(function ($item) {
                 return [
@@ -97,11 +104,14 @@ class BizStockTransferService
         }
         $items = $data['items'] ?? [];
         unset($data['items']);
+        // 服务端管理字段防注入：状态固定待确认，单号/时间服务端生成
+        unset($data['status'], $data['transfer_no'], $data['create_time']);
         $data['transfer_no'] = $this->generateTransferNo();
         $data['create_time'] = date('Y-m-d H:i:s');
         $data['status'] = '0';
         $totalQuantity = 0;
         foreach ($items as &$item) {
+            unset($item['item_id']);
             BizWmsHelper::convertUnitQuantity($item);
             $totalQuantity += intval($item['quantity'] ?? 0);
         }
@@ -122,13 +132,6 @@ class BizStockTransferService
     public function updateTransfer($data)
     {
         $transferId = $data['transfer_id'] ?? 0;
-        $transfer = BizStockTransfer::find($transferId);
-        if (!$transfer) {
-            return false;
-        }
-        if ($transfer->status === '1') {
-            return false;
-        }
         if (!empty($data['from_warehouse_id']) && !empty($data['to_warehouse_id'])
             && $data['from_warehouse_id'] == $data['to_warehouse_id']) {
             return false;
@@ -138,6 +141,7 @@ class BizStockTransferService
         $data['update_time'] = date('Y-m-d H:i:s');
         $totalQuantity = 0;
         foreach ($items as &$item) {
+            unset($item['item_id']);
             BizWmsHelper::convertUnitQuantity($item);
             $totalQuantity += intval($item['quantity'] ?? 0);
         }
@@ -146,50 +150,80 @@ class BizStockTransferService
         // 按 fillable 过滤，移除 login_user 等非数据库字段，避免触发 SQL 错误
         $fillable = (new BizStockTransfer())->getFillable();
         $filteredData = array_intersect_key($data, array_flip($fillable));
-        Db::transaction(function () use ($transferId, $filteredData, $items) {
+        // 服务端管理字段防注入：状态只能由确认/取消流转，单号与创建时间不可改
+        unset($filteredData['status'], $filteredData['transfer_no'], $filteredData['create_time']);
+        return Db::transaction(function () use ($transferId, $filteredData, $items, $data) {
+            // 行锁重读并校验状态（事务内加锁，防止并发编辑/确认交错）
+            $transfer = BizStockTransfer::where('transfer_id', $transferId)->lockForUpdate()->first();
+            if (!$transfer || $transfer->status !== '0') {
+                return false;
+            }
+            // 仓库权限校验：非管理员只能修改授权仓库相关的调拨单（源与目标仓库都须授权）
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($data['login_user'] ?? null);
+            $fromId = $filteredData['from_warehouse_id'] ?? $transfer->from_warehouse_id;
+            $toId = $filteredData['to_warehouse_id'] ?? $transfer->to_warehouse_id;
+            if ($authorizedWhIds !== null && (!in_array($fromId, $authorizedWhIds) || !in_array($toId, $authorizedWhIds))) {
+                throw new \Exception('您没有该仓库的操作权限，无法修改调拨单');
+            }
             BizStockTransfer::where('transfer_id', $transferId)->update($filteredData);
             BizStockTransferItem::where('transfer_id', $transferId)->delete();
             foreach ($items as $item) {
                 $item['transfer_id'] = $transferId;
                 BizStockTransferItem::create($item);
             }
+            return true;
         });
-        return true;
     }
 
     // 批量删除调拨单，只能删除待确认状态的
     public function deleteTransferByIds($transferIds, $params = [])
     {
-        foreach ($transferIds as $id) {
-            $transfer = BizStockTransfer::find($id);
-            if ($transfer && $transfer->status === '1') {
-                return false;
-            }
+        try {
+            return Db::transaction(function () use ($transferIds, $params) {
+                // 行锁重读并校验状态（事务内加锁，防止与并发确认交错）
+                $transfers = BizStockTransfer::whereIn('transfer_id', $transferIds)->lockForUpdate()->get();
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                foreach ($transfers as $transfer) {
+                    if ($transfer->status !== '0') {
+                        throw new \Exception('已确认的调拨单不可删除');
+                    }
+                    if ($authorizedWhIds !== null
+                        && (!in_array($transfer->from_warehouse_id, $authorizedWhIds) || !in_array($transfer->to_warehouse_id, $authorizedWhIds))) {
+                        throw new \Exception('您没有该仓库的操作权限，无法删除调拨单');
+                    }
+                }
+                BizStockTransferItem::whereIn('transfer_id', $transferIds)->delete();
+                return BizStockTransfer::whereIn('transfer_id', $transferIds)->delete();
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return Db::transaction(function () use ($transferIds) {
-            BizStockTransferItem::whereIn('transfer_id', $transferIds)->delete();
-            return BizStockTransfer::whereIn('transfer_id', $transferIds)->delete();
-        });
     }
 
     // 确认调拨，扣减源仓库库存并增加目标仓库库存
     public function confirmTransfer($transferId, $params = [])
     {
-        $transfer = BizStockTransfer::find($transferId);
-        if (!$transfer) {
-            return ['success' => false, 'msg' => '调拨单不存在'];
-        }
-        if ($transfer->status === '1') {
-            return ['success' => false, 'msg' => '调拨单已确认，请勿重复操作'];
-        }
-        $items = BizStockTransferItem::where('transfer_id', $transferId)->get();
-        if ($items->isEmpty()) {
-            return ['success' => false, 'msg' => '调拨单明细为空'];
-        }
-        $fromWarehouseId = $transfer->from_warehouse_id;
-        $toWarehouseId = $transfer->to_warehouse_id;
         try {
-            Db::transaction(function () use ($transferId, $fromWarehouseId, $toWarehouseId, $items) {
+            return Db::transaction(function () use ($transferId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双确认导致库存双转移）
+                $transfer = BizStockTransfer::where('transfer_id', $transferId)->lockForUpdate()->first();
+                if (!$transfer) {
+                    throw new \Exception('调拨单不存在');
+                }
+                if ($transfer->status !== '0') {
+                    throw new \Exception('调拨单已确认，请勿重复操作');
+                }
+                $items = BizStockTransferItem::where('transfer_id', $transferId)->get();
+                if ($items->isEmpty()) {
+                    throw new \Exception('调拨单明细为空');
+                }
+                $fromWarehouseId = $transfer->from_warehouse_id;
+                $toWarehouseId = $transfer->to_warehouse_id;
+                // 仓库权限校验：非管理员只能确认授权仓库相关的调拨单（源与目标仓库都须授权）
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && (!in_array($fromWarehouseId, $authorizedWhIds) || !in_array($toWarehouseId, $authorizedWhIds))) {
+                    throw new \Exception('您没有该仓库的操作权限，无法确认调拨');
+                }
                 foreach ($items as $item) {
                     $productId = $item->product_id;
                     $quantity = intval($item->quantity);
@@ -265,28 +299,34 @@ class BizStockTransferService
                     'status' => '1',
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
+                return ['success' => true, 'msg' => '调拨确认成功'];
             });
         } catch (\Throwable $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return ['success' => true, 'msg' => '调拨确认成功'];
     }
 
     // 取消确认调拨，回退库存
     public function cancelConfirmTransfer($transferId, $params = [])
     {
-        $transfer = BizStockTransfer::find($transferId);
-        if (!$transfer) {
-            return ['success' => false, 'msg' => '调拨单不存在'];
-        }
-        if ($transfer->status === '0') {
-            return ['success' => false, 'msg' => '调拨单未确认，无需取消'];
-        }
-        $items = BizStockTransferItem::where('transfer_id', $transferId)->get();
-        $fromWarehouseId = $transfer->from_warehouse_id;
-        $toWarehouseId = $transfer->to_warehouse_id;
         try {
-            Db::transaction(function () use ($transferId, $fromWarehouseId, $toWarehouseId, $items) {
+            return Db::transaction(function () use ($transferId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双取消导致库存双回退）
+                $transfer = BizStockTransfer::where('transfer_id', $transferId)->lockForUpdate()->first();
+                if (!$transfer) {
+                    throw new \Exception('调拨单不存在');
+                }
+                if ($transfer->status !== '1') {
+                    throw new \Exception('调拨单未确认，无需取消');
+                }
+                $items = BizStockTransferItem::where('transfer_id', $transferId)->get();
+                $fromWarehouseId = $transfer->from_warehouse_id;
+                $toWarehouseId = $transfer->to_warehouse_id;
+                // 仓库权限校验：非管理员只能取消确认授权仓库相关的调拨单（源与目标仓库都须授权）
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && (!in_array($fromWarehouseId, $authorizedWhIds) || !in_array($toWarehouseId, $authorizedWhIds))) {
+                    throw new \Exception('您没有该仓库的操作权限，无法取消确认');
+                }
                 foreach ($items as $item) {
                     $productId = $item->product_id;
                     $quantity = intval($item->quantity);
@@ -355,10 +395,10 @@ class BizStockTransferService
                     'status' => '0',
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
+                return ['success' => true, 'msg' => '已取消确认'];
             });
         } catch (\Throwable $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return ['success' => true, 'msg' => '已取消确认'];
     }
 }

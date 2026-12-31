@@ -189,7 +189,7 @@ const metricOptions = [
   { value: 3, label: '出货' },
   { value: 4, label: '品项件数' },
   { value: 5, label: '品项金额' },
-  { value: 6, label: '到店客次' },
+  { value: 6, label: '到店客数' },
   { value: 7, label: '新客数' },
   { value: 8, label: '活跃门店数' }
 ]
@@ -213,7 +213,7 @@ const ownerOptions = [
 const ownerLabelMap = { 1: '公司', 2: '部门', 3: '门店', 4: '个人' }
 const metricLabelMap = {
   1: '实收', 2: '消耗', 3: '出货', 4: '品项件数',
-  5: '品项金额', 6: '到店客次', 7: '新客数', 8: '活跃门店数'
+  5: '品项金额', 6: '到店客数', 7: '新客数', 8: '活跃门店数'
 }
 
 function ownerLabel(type) {

@@ -101,7 +101,7 @@ class BizStockOutController
             return AjaxResult::toAjax($result ? 1 : 0);
         } catch (\Throwable $e) {
             \support\Log::error('出库操作失败: ' . $e->getMessage());
-            return AjaxResult::error('操作失败，请稍后重试');
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
         }
     }
 
@@ -160,6 +160,26 @@ class BizStockOutController
         $result = $service->confirmStockOut($id, $params);
         if (!$result['success']) return AjaxResult::error($result['msg']);
         return AjaxResult::success($result['msg']);
+    }
+
+    // 取消发货，已发货/自提完成的出库单撤回到待发货（不动库存）
+    public function cancelShip(Request $request)
+    {
+        try {
+            if (PermissionService::lacksPermi($request->loginUser, 'wms:stockOut:ship')) {
+                return json(['code' => 403, 'msg' => '没有操作权限']);
+            }
+            $parts = explode('/', $request->path());
+            $id = intval(end($parts));
+            $params['login_user'] = $request->loginUser;
+            $service = new BizStockOutService();
+            $result = $service->cancelShipStockOut($id, $params);
+            if (!$result['success']) return AjaxResult::error($result['msg']);
+            return AjaxResult::success($result['msg']);
+        } catch (\Throwable $e) {
+            \support\Log::error('取消发货失败: ' . $e->getMessage());
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
+        }
     }
 
     // 出货财务审核（预付方案累计出货超预付款的出货单）：action=pass 通过 / reject 驳回，通过后方可确认出库

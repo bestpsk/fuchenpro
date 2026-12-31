@@ -106,6 +106,11 @@ class BizStockOutService
     {
         $stockOut = BizStockOut::find($stockOutId);
         if ($stockOut) {
+            // 越权防护：非管理员只能查看授权仓库的单据（warehouse_id 为空的历史单据对所有用户可见）
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+            if ($authorizedWhIds !== null && !empty($stockOut->warehouse_id) && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                return null;
+            }
             $items = BizStockOutItem::where('stock_out_id', $stockOutId)->get()->toArray();
             $stockOut->items = array_map(function ($item) {
                 return [
@@ -204,13 +209,19 @@ class BizStockOutService
     {
         $items = $data['items'] ?? [];
         unset($data['items']);
-
+        // 服务端管理字段防注入：状态/财务审核/发货/核销由专门接口流转，单号/时间服务端生成
+        unset($data['status'], $data['stock_out_no'], $data['create_time'],
+            $data['ship_status'], $data['writeoff_status'],
+            $data['finance_audit_status'], $data['finance_audit_by'], $data['finance_audit_time'], $data['finance_audit_remark']);
+        $data['finance_audit_status'] = '0';
         $data['stock_out_no'] = $this->generateStockOutNo();
         $data['create_time'] = date('Y-m-d H:i:s');
         $data['status'] = '0';
         $totalQuantity = 0;
         $totalAmount = 0;
         foreach ($items as &$item) {
+            // 明细服务端管理字段防注入：核销信息只能由核销接口写入
+            unset($item['item_id'], $item['writeoff_quantity'], $item['writeoff_time'], $item['writeoff_by']);
             BizWmsHelper::convertUnitQuantity($item, 'sale_price');
             $item['amount'] = bcmul($item['quantity'] ?? 0, $item['sale_price'] ?? 0, 2);
             $totalQuantity += intval($item['quantity'] ?? 0);
@@ -238,6 +249,11 @@ class BizStockOutService
         $items = $data['items'] ?? [];
         unset($data['items']);
         $data['update_time'] = date('Y-m-d H:i:s');
+        foreach ($items as &$item) {
+            // 明细服务端管理字段防注入：核销信息只能由核销接口写入
+            unset($item['item_id'], $item['writeoff_quantity'], $item['writeoff_time'], $item['writeoff_by']);
+        }
+        unset($item);
 
         return Db::transaction(function () use ($stockOutId, $data, $items) {
             // 行锁出库单：防止并发编辑/确认交错
@@ -245,10 +261,19 @@ class BizStockOutService
             if (!$stockOut || $stockOut->status !== '0') {
                 return false;
             }
-            // 财务审核驳回的出货单修改后自动重新进入待审核（超预付款把关不因修改而丢失）
-            if (strval($stockOut->finance_audit_status) === '3') {
-                $stockOut->finance_audit_status = '1';
+            // 仓库权限校验：非管理员只能修改授权仓库的出库单（含换仓后的目标仓库）
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($data['login_user'] ?? null);
+            if ($authorizedWhIds !== null) {
+                $targetWhId = $data['warehouse_id'] ?? $stockOut->warehouse_id;
+                if (!empty($stockOut->warehouse_id) && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法修改出库单');
+                }
+                if (!empty($targetWhId) && !in_array($targetWhId, $authorizedWhIds)) {
+                    throw new \Exception('您没有目标仓库的操作权限，无法修改出库单');
+                }
             }
+            // 财务审核把关不因修改而丢失：原待审/通过/驳回的单据修改后一律重新进入待审核（超预付款重新把关）
+            $resetFinanceAudit = in_array(strval($stockOut->finance_audit_status), ['2', '3'], true);
             $totalQuantity = 0;
             $totalAmount = 0;
             if ($stockOut->plan_id && $stockOut->stock_out_type !== '5') {
@@ -301,6 +326,14 @@ class BizStockOutService
             $data['total_amount'] = $totalAmount;
             $fillable = (new BizStockOut())->getFillable();
             $filteredData = array_intersect_key($data, array_flip($fillable));
+            // 服务端管理字段防注入：状态/发货/核销/财务审核由专门接口流转，单号与创建时间不可改
+            unset($filteredData['status'], $filteredData['stock_out_no'], $filteredData['create_time'],
+                $filteredData['ship_status'], $filteredData['writeoff_status'],
+                $filteredData['finance_audit_status'], $filteredData['finance_audit_by'],
+                $filteredData['finance_audit_time'], $filteredData['finance_audit_remark']);
+            if ($resetFinanceAudit) {
+                $filteredData['finance_audit_status'] = '1';
+            }
             BizStockOut::where('stock_out_id', $stockOutId)->update($filteredData);
             BizStockOutItem::where('stock_out_id', $stockOutId)->delete();
             foreach ($items as $item) {
@@ -316,12 +349,16 @@ class BizStockOutService
     public function deleteStockOutByIds($stockOutIds, $params = [])
     {
         try {
-            return Db::transaction(function () use ($stockOutIds) {
+            return Db::transaction(function () use ($stockOutIds, $params) {
                 // 锁定重读并校验状态（事务内加锁，防止并发双删）
                 $stockOuts = BizStockOut::whereIn('stock_out_id', $stockOutIds)->lockForUpdate()->get();
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
                 foreach ($stockOuts as $stockOut) {
                     if ($stockOut->status !== '0') {
                         throw new \Exception('已确认的出库单不可删除');
+                    }
+                    if ($authorizedWhIds !== null && !empty($stockOut->warehouse_id) && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法删除出库单');
                     }
                 }
                 // 未确认出库单不回写方案（在途占用为动态口径，删除即释放），仅删单据
@@ -455,7 +492,8 @@ class BizStockOutService
                 if (!$stockOut) {
                     throw new \Exception('出库单不存在');
                 }
-                if ($stockOut->status !== '1' && !($stockOut->status === '3' && $stockOut->ship_type === '0')) {
+                // ship_type 为 tinyint（原生预处理读回 int），须用 intval 严格归一后再比较
+                if ($stockOut->status !== '1' && !($stockOut->status === '3' && intval($stockOut->ship_type) === 0)) {
                     throw new \Exception('该出库单无法取消确认');
                 }
                 // 服务出库已核销后不可取消确认，避免核销记录与库存状态不一致
@@ -527,6 +565,8 @@ class BizStockOutService
                         if ($plan->audit_status === '3' && bccomp($plan->remaining_amount, 0, 2) > 0) {
                             \app\model\BizPlan::where('plan_id', $planId)->update(['audit_status' => '2']);
                         }
+                        // 流水留痕（铁律2）：出库回滚（负=剩余增加）
+                        (new \app\service\BizPlanService())->recordPlanLedgerFor($plan, '3', -$totalAmount, 'stockOut', $stockOutId, '取消确认出库回滚');
                     }
                     // 回退方案明细已出数量
                     foreach ($items as $item) {
@@ -647,6 +687,52 @@ class BizStockOutService
     }
 
     /**
+     * 取消发货：已发货（物流在途）/自提已完成的出库单撤回到待发货
+     * 只回退发货流转信息，不动库存（库存由确认出库/取消确认管控）
+     * 免发货直接完成（ship_type=0）的单据回退走取消确认，不在本接口处理
+     */
+    public function cancelShipStockOut($stockOutId, $params = [])
+    {
+        try {
+            return Db::transaction(function () use ($stockOutId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发重复流转状态）
+                $stockOut = BizStockOut::where('stock_out_id', $stockOutId)->lockForUpdate()->first();
+                if (!$stockOut) {
+                    throw new \Exception('出库单不存在');
+                }
+                if ($stockOut->stock_out_type === '5') {
+                    throw new \Exception('服务出库单无发货流程，无需取消发货');
+                }
+                $canCancel = ($stockOut->status === '2')
+                    || ($stockOut->status === '3' && intval($stockOut->ship_type) === 1);
+                if (!$canCancel) {
+                    throw new \Exception('该出库单当前状态不可取消发货');
+                }
+                // 仓库权限校验：非管理员只能操作授权仓库的出库单
+                if (!empty($stockOut->warehouse_id)) {
+                    $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                    if ($authorizedWhIds !== null && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法取消发货');
+                    }
+                }
+                BizStockOut::where('stock_out_id', $stockOutId)->update([
+                    'status' => '1',
+                    'ship_status' => '0',
+                    'shipment_date' => null,
+                    'receipt_date' => null,
+                    'logistics_company' => null,
+                    'logistics_no' => null,
+                    'shipment_images' => null,
+                    'update_time' => date('Y-m-d H:i:s'),
+                ]);
+                return ['success' => true, 'msg' => '已取消发货，出库单回到待发货'];
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
+        }
+    }
+
+    /**
      * 服务出库明细手动核销（一期）：登记各明细累计核销数量并重算整单核销状态
      * 仅服务出库（stock_out_type='5'）可核销；核销只是账目标记，不涉及库存与方案余存
      *
@@ -667,6 +753,13 @@ class BizStockOutService
                 }
                 if ($stockOut->status === '0') {
                     throw new \Exception('出库单未确认，不能核销');
+                }
+                // 仓库权限校验：非管理员只能核销授权仓库的出库单
+                if (!empty($stockOut->warehouse_id)) {
+                    $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($loginUser);
+                    if ($authorizedWhIds !== null && !in_array($stockOut->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法核销');
+                    }
                 }
                 if (empty($items)) {
                     throw new \Exception('核销明细不能为空');
@@ -717,11 +810,6 @@ class BizStockOutService
     }
 
     /**
-     * 明细行消耗口径金额合计（发货消耗扣减/校验用，统一实付口径）：
-     * 方案明细行按 plan_item 实付分摊单价（NULL 回退货值价，兼容历史），方案外货品按货值全价
-     * @param iterable $rows 每行含 plan_item_id、quantity、sale_price
-     */
-    /**
      * 出货财务审核（预付方案累计出货超预付款的出货单）：action=pass 通过 / reject 驳回；通过后方可确认出库
      */
     public function financeAuditStockOut($stockOutId, $action, $loginUser = null, $remark = null)
@@ -748,7 +836,13 @@ class BizStockOutService
         return ['success' => true, 'msg' => $action === 'reject' ? '已驳回，修改出货单后将自动重新进入待审核' : '财务审核通过，可确认出库'];
     }
 
-    private function calcItemsConsumeAmount($rows)
+    /**
+     * 明细行消耗口径金额合计（发货消耗扣减/校验用，统一实付口径）：
+     * 方案明细行按 plan_item 实付分摊单价（NULL 回退货值价，兼容历史），方案外货品按货值全价
+     * public：方案执行统计的在途消耗金额同口径复用
+     * @param iterable $rows 每行含 plan_item_id、quantity、sale_price
+     */
+    public function calcItemsConsumeAmount($rows)
     {
         $rows = collect($rows);
         if ($rows->isEmpty()) {
@@ -795,6 +889,8 @@ class BizStockOutService
                     'update_time' => date('Y-m-d H:i:s')
                 ]);
             }
+            // 流水留痕（铁律2）：发货消耗（正=剩余减少）
+            (new \app\service\BizPlanService())->recordPlanLedgerFor($plan, '1', $totalAmount, 'stockOut', $stockOut->stock_out_id, '出库确认发货消耗');
         }
 
         // 更新方案明细：shipped_quantity++，remaining_quantity--
@@ -846,6 +942,18 @@ class BizStockOutService
             }
             if ($plan->status !== '0') {
                 return ['success' => false, 'msg' => '方案已停用，无法出货'];
+            }
+
+            // 退款审核中冻结出货（参考状态机：正常→冻结(退款审核中)）：防止退单期间继续出货超发
+            if (strval($plan->plan_type) === '2') {
+                $planOrderIds = \app\model\BizPlanOrder::where('plan_id', $plan->plan_id)->pluck('order_id')->filter()->all();
+                if (!empty($planOrderIds)) {
+                    $frozenCount = \app\model\BizSalesOrder::whereIn('order_id', $planOrderIds)
+                        ->whereIn('refund_status', ['1', '2'])->count();
+                    if ($frozenCount > 0) {
+                        return ['success' => false, 'msg' => '方案关联订单存在退单审核中的单据，方案已冻结出货，请等待退单完成（通过或驳回）后再操作'];
+                    }
+                }
             }
 
             $checked = $this->checkPlanShipItems($plan, $items);

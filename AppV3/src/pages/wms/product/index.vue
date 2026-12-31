@@ -40,6 +40,7 @@
       <view v-if="productList.length > 0" class="card-list">
         <view v-for="item in productList" :key="item.productId" class="product-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="bag-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="product-name">{{ item.productName || '-' }}</text>
             <view class="status-badge" :class="'status-' + item.status">{{ item.status === '0' ? '正常' : '停用' }}</view>
           </view>
@@ -51,7 +52,7 @@
               </view>
               <view class="info-item">
                 <text class="info-label">类别</text>
-                <text class="info-value">{{ item.category || '-' }}</text>
+                <text class="info-value">{{ categoryLabel(item.category) }}</text>
               </view>
             </view>
             <view class="info-row">
@@ -116,6 +117,13 @@ async function loadCategoryDict() {
   } catch (e) {
     console.error('加载类别字典失败:', e)
   }
+}
+
+/** 类别字典值转中文标签；未匹配到的存量自定义值原样展示兜底 */
+function categoryLabel(value) {
+  if (value === undefined || value === null || value === '') return '-'
+  const item = categoryOptions.value.find(o => String(o.value) === String(value))
+  return item ? item.label : String(value)
 }
 
 const canEdit = computed(() => checkPermi('wms:product:edit'))

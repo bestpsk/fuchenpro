@@ -43,6 +43,7 @@
     { "path": "pages/goal/dashboard", "style": { "navigationBarTitleText": "目标看板", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/goal/detail", "style": { "navigationBarTitleText": "目标详情", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/goal/form", "style": { "navigationBarTitleText": "目标信息", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
+    { "path": "pages/goal/split", "style": { "navigationBarTitleText": "目标拆解", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/goal/adjustLog", "style": { "navigationBarTitleText": "调整记录", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/visit/fill", "style": { "navigationBarTitleText": "满意度回访", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },
     { "path": "pages/visit/index", "style": { "navigationBarTitleText": "回访管理", "navigationBarBackgroundColor": "#3D6DF7", "navigationBarTextStyle": "white" } },

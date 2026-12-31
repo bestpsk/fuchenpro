@@ -17,7 +17,10 @@
               <u-icon name="file-text" size="32" color="#C9CDD4"></u-icon>
             </view>
             <view class="card-info">
-              <text class="card-title">{{ item.aboutTitle }}</text>
+              <view class="title-row">
+                <u-icon name="file-text-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                <text class="card-title">{{ item.aboutTitle }}</text>
+              </view>
               <view class="card-meta">
                 <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-disabled'">{{ item.status === '0' ? '正常' : '已关闭' }}</view>
                 <text class="card-time">{{ formatTime(item.createTime) }}</text>
@@ -27,7 +30,7 @@
         </view>
       </view>
       <view v-else-if="loading" class="loading-wrap">
-        <u-icon name="loading" size="24" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="24" color="#3D6DF7"></u-loading-icon>
         <text class="loading-text">加载中...</text>
       </view>
       <u-empty v-else-if="!loading" mode="data" text="暂无企业小报" :marginTop="100"></u-empty>
@@ -173,6 +176,8 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .card-info {
   flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
 }
+
+.title-row { display: flex; align-items: center; }
 
 .card-title { font-size: 28rpx; color: #1D2129; font-weight: 500; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 

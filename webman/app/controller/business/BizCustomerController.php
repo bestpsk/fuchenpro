@@ -7,6 +7,7 @@ use app\service\BizCustomerService;
 use app\service\PermissionService;
 use app\common\AjaxResult;
 use app\common\TableDataInfo;
+use app\common\ExcelUtil;
 use app\service\CosService;
 use app\model\BizCustomer;
 
@@ -101,6 +102,65 @@ class BizCustomerController
         } catch (\Throwable $e) {
             return AjaxResult::error($e->getMessage());
         }
+    }
+
+    // 客户导出（基础信息+卡余汇总），沿用列表筛选条件，单次上限 5000 条
+    public function export(Request $request)
+    {
+        if (PermissionService::lacksPermi($request->loginUser, 'business:customer:export')) return AjaxResult::error('没有权限');
+        $params = convert_to_snake_case($request->all());
+        $params['login_user'] = $request->loginUser;
+        $service = new BizCustomerService();
+        $maxExport = 5000;
+        $params['page_num'] = 1;
+        $params['page_size'] = 1;
+        if ($service->selectCustomerList($params)->total() > $maxExport) {
+            return AjaxResult::error('导出数据量过大，请缩小筛选范围后重试（单次最多导出 ' . $maxExport . ' 条）');
+        }
+        // 覆盖前端带入的分页参数，循环分页取全量，避免导出截断
+        $list = [];
+        $pageNum = 1;
+        while (true) {
+            $params['page_num'] = $pageNum;
+            $params['page_size'] = 1000;
+            $result = $service->selectCustomerList($params);
+            $items = $result->items();
+            if (empty($items)) break;
+            foreach ($items as $item) {
+                $list[] = $item;
+            }
+            if (count($list) >= $result->total()) break;
+            $pageNum++;
+        }
+        $excelUtil = new ExcelUtil();
+        $excelUtil->setFields($this->getCustomerExportFields());
+        $rows = [];
+        foreach ($list as $item) {
+            $rows[] = method_exists($item, 'toArray') ? $item->toArray() : (array)$item;
+        }
+        return $excelUtil->exportExcel($rows, '客户数据');
+    }
+
+    // 客户导出字段定义：基础信息 + 成交/满意度 + 卡余汇总
+    private function getCustomerExportFields(): array
+    {
+        return [
+            'customer_name' => ['name' => '客户姓名', 'sort' => 1],
+            'gender' => ['name' => '性别', 'readConverterExp' => '1=女,0=男', 'sort' => 2],
+            'age' => ['name' => '年龄', 'sort' => 3],
+            'phone' => ['name' => '电话', 'sort' => 4],
+            'wechat' => ['name' => '微信', 'sort' => 5],
+            'tag' => ['name' => '标签', 'dictType' => 'biz_customer_tag', 'sort' => 6],
+            'status' => ['name' => '状态', 'readConverterExp' => '0=正常,1=停用', 'sort' => 7],
+            'enterprise_name' => ['name' => '企业名称', 'sort' => 8],
+            'store_name' => ['name' => '门店名称', 'sort' => 9],
+            'deal_amount' => ['name' => '成交额', 'sort' => 10],
+            'avg_satisfaction' => ['name' => '平均满意度', 'sort' => 11],
+            'remaining_count' => ['name' => '剩余次数', 'sort' => 12],
+            'remaining_amount' => ['name' => '剩余金额', 'sort' => 13],
+            'remark' => ['name' => '备注', 'sort' => 14],
+            'create_time' => ['name' => '创建时间', 'sort' => 15],
+        ];
     }
 
     public function avatar(Request $request)

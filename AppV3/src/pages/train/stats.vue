@@ -68,7 +68,10 @@
                 <u-icon name="account-fill" size="20" color="#3D6DF7"></u-icon>
               </view>
               <view class="user-text">
-                <text class="user-name">{{ item.userName }}</text>
+                <view class="user-name-row">
+                  <u-icon name="star-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                  <text class="user-name">{{ item.userName }}</text>
+                </view>
                 <text class="dept-name">{{ item.deptName || '未分配部门' }}</text>
               </view>
             </view>
@@ -461,6 +464,11 @@ onShow(() => {
 .user-text {
   display: flex;
   flex-direction: column;
+}
+
+.user-name-row {
+  display: flex;
+  align-items: center;
 }
 
 .user-name {

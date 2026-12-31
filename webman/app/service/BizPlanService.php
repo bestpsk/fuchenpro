@@ -4,6 +4,7 @@ namespace app\service;
 
 use app\model\BizPlan;
 use app\model\BizPlanItem;
+use app\model\BizPlanLedger;
 use app\model\BizPlanOrder;
 use app\model\BizSalesOrder;
 use app\model\BizStockOut;
@@ -352,6 +353,8 @@ class BizPlanService
             $update['audit_status'] = '3';
         }
         BizPlan::where('plan_id', $planId)->update($update);
+        // 流水留痕（铁律2）：操作消耗扣减（正=剩余减少）
+        $this->recordLedgerOnly($plan, '2', $amount, 'operation', $orderId, '操作消耗', null, floatval($plan->remaining_amount), $newRemaining);
         return ['success' => true, 'overdraft' => $newRemaining < 0];
     }
 
@@ -379,15 +382,115 @@ class BizPlanService
             $update['audit_status'] = '2';
         }
         BizPlan::where('plan_id', $planId)->update($update);
+        // 流水留痕（铁律2）：操作消耗回滚（负=剩余增加）
+        $this->recordLedgerOnly($plan, '4', -$amount, 'operation', null, '操作消耗回滚', null, floatval($plan->remaining_amount), $newRemaining);
         return true;
+    }
+
+    /**
+     * 方案额度变动统一记账（铁律2：所有变动走流水，剩余靠汇总，禁止多处直接 UPDATE remaining）
+     * - change_type：1=发货消耗 2=操作消耗 3=出库回滚 4=操作回滚 5=退款回收 6=手工调整 7=剩余额度处理
+     * - amount：正=消耗/回收（剩余减少），负=回滚/返还（剩余增加）；退款回收固定为正（额度被回收）
+     * - 返回变动后 remaining，透支返回负数（仅提示不拦截，与发货/操作口径一致）
+     *
+     * @param int $planId 方案ID
+     * @param string $changeType 变动类型
+     * @param float $amount 变动金额（正=消耗/回收）
+     * @param string|null $relatedType 关联单据类型：stockOut/operation/orderRefund/manual/remaining
+     * @param int|null $relatedId 关联单据ID
+     * @param string $remark 备注
+     * @param string|null $createBy 操作人
+     * @param string|null $summaryField 汇总字段：shipped_amount/operation_consumed_amount/refund_recycled_amount（null=只动剩余）
+     * @return float 变动后剩余金额
+     */
+    public function recordPlanChange($planId, $changeType, $amount, $relatedType = null, $relatedId = null, $remark = '', $createBy = null, $summaryField = null)
+    {
+        $amount = round(floatval($amount), 2);
+        if ($amount == 0.0) {
+            return 0.0;
+        }
+        $plan = BizPlan::where('plan_id', $planId)->lockForUpdate()->first();
+        if (!$plan) {
+            throw new \Exception('方案不存在，无法记账');
+        }
+        $before = floatval($plan->remaining_amount);
+        $after = round($before - $amount, 2);
+        $update = ['remaining_amount' => $after, 'update_time' => date('Y-m-d H:i:s')];
+        if ($summaryField === 'shipped_amount') {
+            $update['shipped_amount'] = round(floatval($plan->shipped_amount) + $amount, 2);
+        } elseif ($summaryField === 'operation_consumed_amount') {
+            $update['operation_consumed_amount'] = round(floatval($plan->operation_consumed_amount) + $amount, 2);
+        } elseif ($summaryField === 'refund_recycled_amount') {
+            $update['refund_recycled_amount'] = round(floatval($plan->refund_recycled_amount) + $amount, 2);
+        }
+        // 与发货/操作口径一致：额度用尽标记方案已完成（透支保留负数剩余）；回滚后恢复
+        if ($after <= 0 && $plan->audit_status === '2') {
+            $update['audit_status'] = '3';
+        } elseif ($after > 0 && $plan->audit_status === '3') {
+            $update['audit_status'] = '2';
+        }
+        BizPlan::where('plan_id', $planId)->update($update);
+        $this->recordLedgerOnly($plan, $changeType, $amount, $relatedType, $relatedId, $remark, $createBy, $before, $after);
+        return $after;
+    }
+
+    /**
+     * 只写流水不动汇总（调用方已自行更新 remaining 的场景），保证流水完整可对账
+     */
+    private function recordLedgerOnly($plan, $changeType, $amount, $relatedType = null, $relatedId = null, $remark = '', $createBy = null, $before = null, $after = null)
+    {
+        BizPlanLedger::create([
+            'plan_id' => $plan->plan_id,
+            'plan_no' => $plan->plan_no,
+            'change_type' => strval($changeType),
+            'amount' => round(floatval($amount), 2),
+            'related_type' => $relatedType,
+            'related_id' => $relatedId,
+            'before_amount' => $before !== null ? round(floatval($before), 2) : null,
+            'after_amount' => $after !== null ? round(floatval($after), 2) : null,
+            'remark' => mb_substr(strval($remark), 0, 500),
+            'create_by' => $createBy,
+            'create_time' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    /**
+     * 供出货服务等外部调用：只写流水不动汇总（调用方已自行 increment/decrement remaining 的场景）
+     * amount 口径同 recordPlanChange：正=剩余减少，负=剩余增加；before/after 按当前剩余推算
+     */
+    public function recordPlanLedgerFor($plan, $changeType, $amount, $relatedType = null, $relatedId = null, $remark = '', $createBy = null)
+    {
+        $amount = round(floatval($amount), 2);
+        $after = floatval($plan->remaining_amount);
+        $before = round($after + $amount, 2);
+        $this->recordLedgerOnly($plan, $changeType, $amount, $relatedType, $relatedId, $remark, $createBy, $before, $after);
+    }
+
+    /**
+     * 退款回收（订单退款生效时调用，铁律4：与退款金额同一套口径）：
+     * refund_recycled_amount 累加、remaining_amount 扣减（允透支，与发货/操作一致）
+     */
+    public function recycleRefundAmount($planId, $amount, $refundId = null, $remark = '', $createBy = null)
+    {
+        $amount = round(floatval($amount), 2);
+        if ($amount <= 0) {
+            return ['success' => true, 'overdraft' => false];
+        }
+        $plan = BizPlan::where('plan_id', $planId)->lockForUpdate()->first();
+        if (!$plan) {
+            // 订单未挂方案（或方案已删除）时无处回收，返回成功不拦截退款
+            return ['success' => true, 'overdraft' => false];
+        }
+        $newRemaining = $this->recordPlanChange($planId, '5', $amount, 'orderRefund', $refundId,
+            $remark ?: '订单退款回收额度', $createBy, 'refund_recycled_amount');
+        return ['success' => true, 'overdraft' => $newRemaining < 0];
     }
 
     /**
      * 查找企业当前有效方案（操作开单自动带出用）：
      * 已审核(2)/已完成(3)、启用中、在有效期内；多方案时取最近创建的一个
      */
-    public function findActivePlanForEnterprise($enterpriseId)
-    {
+    public function findActivePlanForEnterprise($enterpriseId)    {
         if (empty($enterpriseId)) {
             return null;
         }
@@ -494,10 +597,16 @@ class BizPlanService
             $plan->remaining_action_time = date('Y-m-d H:i:s');
             $plan->remaining_action_by = $loginUser ? ($loginUser->user->user_name ?? ($loginUser->user->nick_name ?? '')) : '';
             $plan->remaining_action_remark = mb_substr($remark, 0, 500);
+            $beforeRemaining = floatval($plan->remaining_amount);
             $plan->remaining_amount = 0;
             $plan->audit_status = '3';
             $plan->update_time = date('Y-m-d H:i:s');
             $plan->save();
+
+            // 流水留痕（铁律2）：剩余额度处理清零
+            $this->recordLedgerOnly($plan, '7', $beforeRemaining, 'remaining', null,
+                '剩余额度处理：' . $action . ($remark ? '，' . $remark : ''),
+                $plan->remaining_action_by, $beforeRemaining, 0);
 
             return [
                 'action' => $action,
@@ -524,6 +633,17 @@ class BizPlanService
      * @param int|null $excludePlanId 编辑时排除本方案自身的占用记录
      * @return array ['rows' => 快照行, 'total' => 成交金额合计]
      */
+    /**
+     * 已退款/退单中订单判定：整单退、部分退、退单审核中均算（不可新加入订单方案）
+     * 与 selectOrdersForPlan 的 refund_flag 口径一致
+     */
+    private function isRefundedOrder($order): bool
+    {
+        return strval($order->order_status) === '5'
+            || floatval($order->refund_amount ?? 0) > 0
+            || in_array(strval($order->refund_status), ['1', '2', '3', '4']);
+    }
+
     private function buildOrderRows(array $orderIds, ?int $excludePlanId = null): array
     {
         $totalDealAmount = 0;
@@ -540,8 +660,16 @@ class BizPlanService
             if (strval($order->source_type) !== '0' || \app\model\BizOperationRecord::where('order_id', $order->order_id)->exists()) {
                 throw new \Exception('订单 ' . $order->order_no . ' 为体验/操作订单，不能加入订单方案');
             }
+            // 不可生成订单方案（历史导入订单默认不可：多数已发货给门店，导入时可按「可生成订单方案」列放开）
+            if (strval($order->plan_selectable ?? '1') !== '1') {
+                throw new \Exception('订单 ' . $order->order_no . ' 已标记不可生成订单方案（历史导入订单已发货），不能加入订单方案');
+            }
             if (in_array($order->order_status, ['4', '5'])) {
                 throw new \Exception('订单 ' . $order->order_no . ' 已取消/已退款，不可生成方案');
+            }
+            // 已退款/退单中订单不可新加入方案（部分退/退单审核中也拦，展示走 refund_flag）
+            if ($this->isRefundedOrder($order)) {
+                throw new \Exception('订单 ' . $order->order_no . ' 已退款/退单中，不可加入订单方案');
             }
             // 防重复占用：已被其他订单方案选中（编辑时排除自身）
             $planOrderQuery = BizPlanOrder::where('order_id', $orderId);
@@ -684,12 +812,26 @@ class BizPlanService
 
             if ($plan->plan_type === '2') {
                 // 订单方案：同步关联订单，实付总额按成交合计登记；配货金额以前端传入为准（与实付不必一致）
-                if (empty($orderIds)) {
+                // 既有已关联的已退款/退单中订单：保留关联与配货基准（退款冲减已走 refund_recycled_amount 流水，
+                // 若此时剔除关联，基准二次缩水、平账对不上——与"退款不回写订单实付"不变量同源），跳过可选校验
+                $preservedIds = [];
+                $existingRows = BizPlanOrder::where('plan_id', $plan->plan_id)->get();
+                if ($existingRows->isNotEmpty()) {
+                    $existOrders = BizSalesOrder::whereIn('order_id', $existingRows->pluck('order_id'))->get()->keyBy('order_id');
+                    foreach ($existingRows as $er) {
+                        $o = $existOrders->get($er->order_id);
+                        if ($o && $this->isRefundedOrder($o)) {
+                            $preservedIds[] = intval($er->order_id);
+                        }
+                    }
+                }
+                $selectedIds = array_values(array_diff(array_map('intval', (array)$orderIds), $preservedIds));
+                if (empty($selectedIds) && empty($preservedIds)) {
                     throw new \Exception('订单方案必须选择至少一个销售订单');
                 }
-                $orderResult = $this->buildOrderRows($orderIds, intval($plan->plan_id));
-                // 同步订单关联（删除不在新列表的、补新增的）
-                $newIds = array_column($orderResult['rows'], 'order_id');
+                $orderResult = $this->buildOrderRows($selectedIds, intval($plan->plan_id));
+                // 同步订单关联（保留已退款订单关联、删除不在新列表的、补新增的）
+                $newIds = array_merge(array_column($orderResult['rows'], 'order_id'), $preservedIds);
                 BizPlanOrder::where('plan_id', $plan->plan_id)
                     ->whereNotIn('order_id', $newIds)->delete();
                 $existIds = BizPlanOrder::where('plan_id', $plan->plan_id)->pluck('order_id')->all();
@@ -701,11 +843,14 @@ class BizPlanService
                         BizPlanOrder::create($row);
                     }
                 }
-                // 金额登记口径：实付总额=成交合计；配货额度=配货金额（允许剩余为负）；手工调整剩余金额优先
-                $data['plan_amount'] = round($orderResult['total'], 2);
+                // 金额登记口径：实付总额=成交合计（含保留的已退款订单，与关联集合一致）；配货额度=配货金额（允许剩余为负）；手工调整剩余金额优先
+                $preservedDeal = !empty($preservedIds)
+                    ? floatval(BizSalesOrder::whereIn('order_id', $preservedIds)->sum('deal_amount'))
+                    : 0;
+                $data['plan_amount'] = round($orderResult['total'] + $preservedDeal, 2);
                 if (!$remainingProvided && $giftProvided) {
-                    // 剩余额度 = 配货额度 - 发货消耗 - 操作消耗（允余存透支，可为负）
-                    $data['remaining_amount'] = floatval($data['gift_amount']) - floatval($plan->shipped_amount) - floatval($plan->operation_consumed_amount);
+                    // 剩余额度 = 配货额度 - 发货消耗 - 操作消耗 - 退款回收（允余存透支，可为负）
+                    $data['remaining_amount'] = floatval($data['gift_amount']) - floatval($plan->shipped_amount) - floatval($plan->operation_consumed_amount) - floatval($plan->refund_recycled_amount ?? 0);
                 } elseif (!$remainingProvided) {
                     unset($data['gift_amount']);
                 }
@@ -715,9 +860,9 @@ class BizPlanService
                 ));
             } else {
                 if (!$remainingProvided) {
-                    $data['remaining_amount'] = ($data['gift_amount'] ?? $plan->gift_amount) - $plan->shipped_amount - floatval($plan->operation_consumed_amount);
+                    $data['remaining_amount'] = ($data['gift_amount'] ?? $plan->gift_amount) - $plan->shipped_amount - floatval($plan->operation_consumed_amount) - floatval($plan->refund_recycled_amount ?? 0);
                     if ($data['remaining_amount'] < 0) {
-                        throw new \Exception('赠送金额不能小于已消耗金额（发货消耗+操作消耗）');
+                        throw new \Exception('赠送金额不能小于已消耗金额（发货消耗+操作消耗+退款回收）');
                     }
                 }
             }
@@ -725,6 +870,7 @@ class BizPlanService
             if ($remainingProvided) {
                 $log = '[' . date('Y-m-d H:i:s') . '] 手工调整剩余金额：' . floatval($plan->remaining_amount) . ' → ' . floatval($data['remaining_amount']) . '，原因：' . $adjustReason;
                 $data['audit_remark'] = trim(($plan->audit_remark ? $plan->audit_remark . '；' : '') . $log);
+                $manualBeforeRemaining = floatval($plan->remaining_amount);
             }
             $data['update_time'] = date('Y-m-d H:i:s');
 
@@ -738,19 +884,31 @@ class BizPlanService
             $plan->fill(array_intersect_key($data, array_flip($fillable)))->save();
             $result = true;
 
+            // 流水留痕（铁律2）：手工调整剩余金额（正=调减，负=调增）
+            if ($remainingProvided) {
+                $beforeRemaining = floatval($manualBeforeRemaining ?? 0);
+                $afterRemaining = floatval($plan->remaining_amount);
+                if (bccomp((string)$beforeRemaining, (string)$afterRemaining, 2) !== 0) {
+                    $this->recordLedgerOnly($plan, '6', round($beforeRemaining - $afterRemaining, 2), 'manual', null,
+                        '手工调整剩余金额：' . $beforeRemaining . ' → ' . $afterRemaining . '，原因：' . $adjustReason,
+                        $data['update_by'] ?? null, $beforeRemaining, $afterRemaining);
+                }
+            }
+
             if (!empty($items)) {
                 $this->syncPlanItems($data['plan_id'], $items);
             }
 
             // 订单方案：配货金额未显式传入时兜底=关联订单实付合计（统一实付口径，回款比例仅登记）；手工调整剩余金额不覆盖
+            // 口径=全部关联订单（含保留的已退款订单：其实付仍在基准内，退款冲减走 refund_recycled_amount 流水）
             if ($plan->plan_type === '2' && !$giftProvided) {
-                $paidTotal = $this->calcOrderPaidTotal($orderIds);
+                $paidTotal = $this->calcOrderPaidTotal($newIds);
                 $fallback = [
                     'gift_amount' => $paidTotal,
                     'update_time' => date('Y-m-d H:i:s'),
                 ];
                 if (!$remainingProvided) {
-                    $fallback['remaining_amount'] = $paidTotal - floatval($plan->shipped_amount) - floatval($plan->operation_consumed_amount);
+                    $fallback['remaining_amount'] = $paidTotal - floatval($plan->shipped_amount) - floatval($plan->operation_consumed_amount) - floatval($plan->refund_recycled_amount ?? 0);
                 }
                 BizPlan::where('plan_id', $plan->plan_id)->update($fallback);
             }
@@ -847,12 +1005,30 @@ class BizPlanService
     /**
      * 查询订单方案可选用订单列表
      * 范围：企业下财务审核通过、未取消/未退款的开单订单，排除已被订单方案占用（biz_plan_order）的订单
+     * 已退款/退单中的订单打 refund_flag='1'（前端展示"退单"tag 且禁选）；整单退订单仅编辑模式返回本方案已关联的（展示用）
      */
     public function selectOrdersForPlan($params, $loginUser = null)
     {
         $query = BizSalesOrder::where('finance_audit_status', '1')
-            ->where('order_status', '2')
-            ->where('source_type', '0');
+            ->where('source_type', '0')
+            // 仅可生成订单方案的订单可选（历史导入订单默认不可：多数已发货给门店，导入时按「可生成订单方案」列放开）
+            ->where('plan_selectable', '1');
+        // 整单退订单（order_status='5'）无可选意义：仅编辑模式返回本方案已关联的（打"退单"tag 展示、禁选），避免列表被无关退单订单污染
+        $excludePlanId = intval($params['exclude_plan_id'] ?? 0);
+        $query->where(function ($q) use ($excludePlanId) {
+            $q->where('order_status', '2');
+            if ($excludePlanId) {
+                $q->orWhere(function ($q2) use ($excludePlanId) {
+                    $q2->where('order_status', '5')
+                        ->whereExists(function ($q3) use ($excludePlanId) {
+                            $q3->select(Db::raw(1))
+                                ->from('biz_plan_order')
+                                ->whereColumn('biz_plan_order.order_id', 'biz_sales_order.order_id')
+                                ->where('biz_plan_order.plan_id', $excludePlanId);
+                        });
+                });
+            }
+        });
         // 体验/操作订单不进订单方案（防双重消耗）：显式排除关联操作记录的订单（source_type 过滤的双保险）
         $query->whereNotExists(function ($q) {
             $q->select(Db::raw(1))
@@ -915,6 +1091,10 @@ class BizPlanService
         $planOrderIds = array_flip($planOrderIds);
         foreach ($collection as $item) {
             $item->plan_flag = isset($planOrderIds[$item->order_id]) ? '1' : '0';
+            // 已退款/退单中（含部分退、整单退、退单审核中）打 refund_flag='1'：前端展示"退单"tag 且禁选
+            $item->refund_flag = ($item->order_status === '5'
+                || floatval($item->refund_amount ?? 0) > 0
+                || in_array($item->refund_status, ['1', '2', '3', '4'])) ? '1' : '0';
         }
 
         return $result;

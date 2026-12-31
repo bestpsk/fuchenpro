@@ -63,7 +63,7 @@
             </view>
             <view class="card-info">
               <view class="material-title">
-                <u-icon name="file-text-fill" size="16" color="#3D6DF7"></u-icon>
+                <u-icon name="star-fill" size="15" color="#3D6DF7"></u-icon>
                 <text class="title-text">{{ item.title }}</text>
               </view>
               <view class="tag-row">

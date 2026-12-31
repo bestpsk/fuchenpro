@@ -879,7 +879,7 @@ const customerList = ref([])
 const packageList = ref([])
 const userOptions = ref([])
 const deptOptions = ref([])
-const orderItems = ref([])
+const orderItems = ref([createOrderItemRow()])
 const orderDeptId = ref('')
 const orderStoreDealer = ref('')
 const orderCustomerFeedback = ref('')
@@ -1089,7 +1089,7 @@ function handleSelectCustomer(item) {
   currentCustomerId.value = item.customerId
   currentCustomer.value = item
   activeTab.value = 'order'
-  orderItems.value = []
+  orderItems.value = [createOrderItemRow()]
   orderCustomerFeedback.value = ''
   orderStoreDealer.value = ''
   orderRemark.value = ''
@@ -1110,10 +1110,15 @@ function handleSelectCustomer(item) {
 }
 
 function addOrderItemRow() {
-  orderItems.value.push({
+  orderItems.value.push(createOrderItemRow())
+}
+
+// 开单品项默认行：开单界面默认展示一行，减少"添加品项"的重复点击（与 AppV3 行为一致）
+function createOrderItemRow() {
+  return {
     cardItemId: null, productName: '', quantity: 1, dealAmount: 0, unitPrice: 0,
     paymentMethod: 'cash', paymentDetails: [{ method: 'cash', amount: 0 }]
-  })
+  }
 }
 
 function onPaymentDetailChange(index) {
@@ -1230,7 +1235,7 @@ function submitOrder() {
   orderSubmitting.value = true
   addSalesOrder(data).then(() => {
     proxy.$modal.msgSuccess('开单成功')
-    orderItems.value = []
+    orderItems.value = [createOrderItemRow()]
     orderCustomerFeedback.value = ''
     orderStoreDealer.value = ''
     orderPackageName.value = ''

@@ -1,6 +1,14 @@
 <template>
   <view class="form-container">
-    <view class="form-section">
+    <!-- 入库信息 / 入库明细 双 tab，减少上下翻滚 -->
+    <view class="form-tabs-wrap">
+      <view class="form-tabs">
+        <view class="form-tab" :class="{ active: activeTab === 'info' }" @click="activeTab = 'info'">入库信息</view>
+        <view class="form-tab" :class="{ active: activeTab === 'items' }" @click="activeTab = 'items'">入库明细 {{ form.items.length }}</view>
+      </view>
+    </view>
+
+    <view class="form-section" v-show="activeTab === 'info'">
       <view class="section-title">
         <u-icon name="list" size="16" color="#3D6DF7"></u-icon>
         <text>入库信息</text>
@@ -37,7 +45,7 @@
       </view>
     </view>
 
-    <view class="form-section">
+    <view class="form-section" v-show="activeTab === 'items'">
       <view class="section-header">
         <view class="section-title">
           <u-icon name="arrow-down" size="16" color="#3D6DF7"></u-icon>
@@ -168,6 +176,8 @@ const { currentWarehouseId, warehouseList, loadWarehouses } = useWarehouse()
 const submitting = ref(false)
 const mode = ref('add')
 const stockInId = ref(null)
+// 入库信息 / 入库明细 双 tab
+const activeTab = ref('info')
 
 const showTypePicker = ref(false)
 const showProductPicker = ref(false)
@@ -404,14 +414,15 @@ async function loadDetail() {
 }
 
 async function submitForm() {
-  if (!form.stockInType) { uni.showToast({ title: '请选择入库类型', icon: 'none' }); return }
-  if (!form.warehouseId) { uni.showToast({ title: '请选择仓库', icon: 'none' }); return }
-  if (!form.stockInDate) { uni.showToast({ title: '请选择入库日期', icon: 'none' }); return }
-  if (!form.items || form.items.length === 0) { uni.showToast({ title: '请至少添加一条入库明细', icon: 'none' }); return }
+  // 校验失败自动切到出错的 tab，避免"提示报错但看不到出错项"
+  if (!form.stockInType) { activeTab.value = 'info'; uni.showToast({ title: '请选择入库类型', icon: 'none' }); return }
+  if (!form.warehouseId) { activeTab.value = 'info'; uni.showToast({ title: '请选择仓库', icon: 'none' }); return }
+  if (!form.stockInDate) { activeTab.value = 'info'; uni.showToast({ title: '请选择入库日期', icon: 'none' }); return }
+  if (!form.items || form.items.length === 0) { activeTab.value = 'items'; uni.showToast({ title: '请至少添加一条入库明细', icon: 'none' }); return }
   const hasEmptyProduct = form.items.some(item => !item.productId)
-  if (hasEmptyProduct) { uni.showToast({ title: '请为每条明细选择货品', icon: 'none' }); return }
+  if (hasEmptyProduct) { activeTab.value = 'items'; uni.showToast({ title: '请为每条明细选择货品', icon: 'none' }); return }
   const hasZeroQty = form.items.some(item => !item.quantity || item.quantity <= 0)
-  if (hasZeroQty) { uni.showToast({ title: '明细数量必须大于0', icon: 'none' }); return }
+  if (hasZeroQty) { activeTab.value = 'items'; uni.showToast({ title: '明细数量必须大于0', icon: 'none' }); return }
 
   submitting.value = true
   try {
@@ -498,6 +509,13 @@ onMounted(async () => {
 <style lang="scss" scoped>
 page { background-color: #F5F7FA; }
 .form-container { min-height: 100vh; padding-bottom: 140rpx; }
+
+.form-tabs-wrap { margin: 24rpx 24rpx 0; }
+.form-tabs { display: flex; background: #F2F3F5; border-radius: 12rpx; padding: 4rpx;
+  .form-tab { flex: 1; height: 64rpx; line-height: 64rpx; text-align: center; font-size: 26rpx; color: #4E5969; border-radius: 8rpx; white-space: nowrap;
+    &.active { background: #fff; color: #3D6DF7; font-weight: 600; box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06); }
+  }
+}
 
 .form-section { margin: 24rpx; background: #fff; border-radius: 20rpx; padding: 32rpx; box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05); }
 .section-title { display: flex; align-items: center; gap: 8rpx; font-size: 30rpx; font-weight: 600; color: #1D2129; margin-bottom: 24rpx; }

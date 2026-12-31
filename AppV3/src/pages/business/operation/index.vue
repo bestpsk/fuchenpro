@@ -14,7 +14,10 @@
       <view v-if="operationList.length > 0" class="card-list">
         <view v-for="item in operationList" :key="item.recordId" class="operation-card">
           <view class="card-header">
-            <view class="type-badge">{{ item.operationType || '操作' }}</view>
+            <view style="display: flex; align-items: center;">
+              <u-icon name="edit-pen-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+              <view class="type-badge">{{ item.operationType || '操作' }}</view>
+            </view>
             <text class="time-text">{{ formatTime(item.createTime) }}</text>
           </view>
           <view class="card-body">

@@ -102,7 +102,7 @@
         >
           <view class="card-header">
             <view class="rule-name">
-              <u-icon name="clock-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="clock-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="name-text">{{ item.ruleName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

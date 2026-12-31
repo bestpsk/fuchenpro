@@ -54,6 +54,11 @@ class BizStockCheckService
     {
         $stockCheck = BizStockCheck::find($stockCheckId);
         if ($stockCheck) {
+            // 越权防护：非管理员只能查看授权仓库的单据
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+            if ($authorizedWhIds !== null && !in_array($stockCheck->warehouse_id, $authorizedWhIds)) {
+                return null;
+            }
             $items = BizStockCheckItem::where('stock_check_id', $stockCheckId)->get()->toArray();
             $stockCheck->items = array_map(function ($item) {
                 $product = BizProduct::find($item['product_id']);
@@ -95,17 +100,26 @@ class BizStockCheckService
     {
         $items = $data['items'] ?? [];
         unset($data['items']);
+        // 服务端管理字段防注入：状态固定待确认，单号/时间服务端生成
+        unset($data['status'], $data['stock_check_no'], $data['create_time']);
         $data['stock_check_no'] = $this->generateStockCheckNo();
         $data['create_time'] = date('Y-m-d H:i:s');
         $data['status'] = '0';
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
+            unset($item['item_id']);
             // 入参 actual_quantity/system_quantity 均为拆(最小单位)口径，由前端换算；直接调用方须自行换算
             // original_quantity 保留前端传入的录入原值（与其它单据语义一致），未传时取实盘量
             if (!isset($item['original_quantity']) || $item['original_quantity'] === '') {
                 $item['original_quantity'] = $item['actual_quantity'] ?? 0;
             }
+            // 数量合法性校验：实盘/系统数量须为非负整数
+            if (intval($item['actual_quantity'] ?? -1) < 0 || intval($item['system_quantity'] ?? -1) < 0) {
+                throw new \Exception('盘点明细数量必须为非负整数');
+            }
+            $item['actual_quantity'] = intval($item['actual_quantity']);
+            $item['system_quantity'] = intval($item['system_quantity']);
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);
@@ -130,24 +144,24 @@ class BizStockCheckService
     public function updateStockCheck($data)
     {
         $stockCheckId = $data['stock_check_id'] ?? 0;
-        $stockCheck = BizStockCheck::find($stockCheckId);
-        if (!$stockCheck) {
-            return false;
-        }
-        if ($stockCheck->status === '1') {
-            return false;
-        }
         $items = $data['items'] ?? [];
         unset($data['items']);
         $data['update_time'] = date('Y-m-d H:i:s');
         $totalQuantity = 0;
         $totalDiffQuantity = 0;
         foreach ($items as &$item) {
+            unset($item['item_id']);
             // 入参 actual_quantity/system_quantity 均为拆(最小单位)口径，由前端换算；直接调用方须自行换算
             // original_quantity 保留前端传入的录入原值（与其它单据语义一致），未传时取实盘量
             if (!isset($item['original_quantity']) || $item['original_quantity'] === '') {
                 $item['original_quantity'] = $item['actual_quantity'] ?? 0;
             }
+            // 数量合法性校验：实盘/系统数量须为非负整数
+            if (intval($item['actual_quantity'] ?? -1) < 0 || intval($item['system_quantity'] ?? -1) < 0) {
+                throw new \Exception('盘点明细数量必须为非负整数');
+            }
+            $item['actual_quantity'] = intval($item['actual_quantity']);
+            $item['system_quantity'] = intval($item['system_quantity']);
 
             $item['diff_quantity'] = intval($item['actual_quantity'] ?? 0) - intval($item['system_quantity'] ?? 0);
             $totalQuantity += intval($item['actual_quantity'] ?? 0);
@@ -159,67 +173,103 @@ class BizStockCheckService
         // 按 fillable 过滤，移除 login_user 等非数据库字段，避免触发 SQL 错误
         $fillable = (new BizStockCheck())->getFillable();
         $filteredData = array_intersect_key($data, array_flip($fillable));
-        Db::transaction(function () use ($stockCheckId, $filteredData, $items) {
+        // 服务端管理字段防注入：状态只能由确认流转，单号与创建时间不可改
+        unset($filteredData['status'], $filteredData['stock_check_no'], $filteredData['create_time']);
+        return Db::transaction(function () use ($stockCheckId, $filteredData, $items, $data) {
+            // 行锁重读并校验状态（事务内加锁，防止并发编辑/确认交错）
+            $stockCheck = BizStockCheck::where('stock_check_id', $stockCheckId)->lockForUpdate()->first();
+            if (!$stockCheck || $stockCheck->status !== '0') {
+                return false;
+            }
+            // 仓库权限校验：非管理员只能修改授权仓库的单据
+            $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($data['login_user'] ?? null);
+            if ($authorizedWhIds !== null && !in_array($stockCheck->warehouse_id, $authorizedWhIds)) {
+                throw new \Exception('您没有该仓库的操作权限，无法修改盘点单');
+            }
             BizStockCheck::where('stock_check_id', $stockCheckId)->update($filteredData);
             BizStockCheckItem::where('stock_check_id', $stockCheckId)->delete();
             foreach ($items as $item) {
                 $item['stock_check_id'] = $stockCheckId;
                 BizStockCheckItem::create($item);
             }
+            return true;
         });
-        return true;
     }
 
     // 批量删除盘点单
 
     public function deleteStockCheckByIds($stockCheckIds, $params = [])
     {
-        foreach ($stockCheckIds as $id) {
-            $stockCheck = BizStockCheck::find($id);
-            if ($stockCheck && $stockCheck->status === '1') {
-                return false;
-            }
+        try {
+            return Db::transaction(function () use ($stockCheckIds, $params) {
+                // 行锁重读并校验状态（事务内加锁，防止与并发确认交错）
+                $stockChecks = BizStockCheck::whereIn('stock_check_id', $stockCheckIds)->lockForUpdate()->get();
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                foreach ($stockChecks as $stockCheck) {
+                    if ($stockCheck->status !== '0') {
+                        throw new \Exception('已确认的盘点单不可删除');
+                    }
+                    if ($authorizedWhIds !== null && !in_array($stockCheck->warehouse_id, $authorizedWhIds)) {
+                        throw new \Exception('您没有该仓库的操作权限，无法删除盘点单');
+                    }
+                }
+                BizStockCheckItem::whereIn('stock_check_id', $stockCheckIds)->delete();
+                return BizStockCheck::whereIn('stock_check_id', $stockCheckIds)->delete();
+            });
+        } catch (\Throwable $e) {
+            return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return Db::transaction(function () use ($stockCheckIds) {
-            BizStockCheckItem::whereIn('stock_check_id', $stockCheckIds)->delete();
-            return BizStockCheck::whereIn('stock_check_id', $stockCheckIds)->delete();
-        });
     }
 
     public function confirmStockCheck($stockCheckId, $params = [])
     {
-        $stockCheck = BizStockCheck::find($stockCheckId);
-        if (!$stockCheck) {
-            return ['success' => false, 'msg' => '盘点单不存在'];
-        }
-        if ($stockCheck->status === '1') {
-            return ['success' => false, 'msg' => '盘点单已确认，请勿重复操作'];
-        }
-        $items = BizStockCheckItem::where('stock_check_id', $stockCheckId)->get();
-        if ($items->isEmpty()) {
-            return ['success' => false, 'msg' => '盘点单明细为空'];
-        }
         try {
-            Db::transaction(function () use ($stockCheckId, $stockCheck, $items) {
+            return Db::transaction(function () use ($stockCheckId, $params) {
+                // 锁定重读并校验状态（事务内加锁，防止并发双确认导致库存双调账）
+                $stockCheck = BizStockCheck::where('stock_check_id', $stockCheckId)->lockForUpdate()->first();
+                if (!$stockCheck) {
+                    throw new \Exception('盘点单不存在');
+                }
+                if ($stockCheck->status !== '0') {
+                    throw new \Exception('盘点单已确认，请勿重复操作');
+                }
                 $warehouseId = $stockCheck->warehouse_id;
                 if (empty($warehouseId)) {
                     throw new \Exception('盘点单未指定仓库');
                 }
+                // 仓库权限校验：非管理员只能确认授权仓库的单据
+                $authorizedWhIds = BizWarehouseService::getAuthorizedWarehouseIds($params['login_user'] ?? null);
+                if ($authorizedWhIds !== null && !in_array($warehouseId, $authorizedWhIds)) {
+                    throw new \Exception('您没有该仓库的操作权限，无法确认盘点');
+                }
+                $items = BizStockCheckItem::where('stock_check_id', $stockCheckId)->get();
+                if ($items->isEmpty()) {
+                    throw new \Exception('盘点单明细为空');
+                }
+                $totalDiffQuantity = 0;
                 foreach ($items as $item) {
-                    if ($item->diff_quantity == 0) {
+                    // 确认口径（校准到实盘数）：按当前库存重算差额，保证确认后库存=实盘数，
+                    // 不受录入到确认期间出入库的影响；明细快照回写为确认时口径留痕
+                    $inventory = BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
+                    $currentQty = $inventory ? intval($inventory->quantity) : 0;
+                    $actualQty = intval($item->actual_quantity);
+                    $diffQuantity = $actualQty - $currentQty;
+                    $totalDiffQuantity += $diffQuantity;
+                    BizStockCheckItem::where('item_id', $item->item_id)->update([
+                        'system_quantity' => $currentQty,
+                        'diff_quantity' => $diffQuantity,
+                    ]);
+                    if ($diffQuantity == 0) {
                         continue;
                     }
 
-                    $diffQuantity = intval($item->diff_quantity);
-
-                    $inventory = BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
                     if (!$inventory) {
                         $product = BizProduct::find($item->product_id);
-                        BizInventory::create([
+                        $inventory = BizInventory::create([
                             'product_id' => $item->product_id,
                             'warehouse_id' => $warehouseId,
                             'quantity' => 0,
-                            'warn_qty' => $product->warn_qty ?? 0,
+                            'warn_qty' => $product ? ($product->warn_qty ?? 0) : 0,
                             'create_time' => date('Y-m-d H:i:s'),
                         ]);
                     }
@@ -230,12 +280,6 @@ class BizStockCheckService
                         ]);
                     } else {
                         $absDiff = abs($diffQuantity);
-                        $currentInventory = BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->lockForUpdate()->first();
-                        if ($currentInventory->quantity < $absDiff) {
-                            $product = BizProduct::find($item->product_id);
-                            $productName = $product ? $product->product_name : $item->product_id;
-                            throw new \Exception("产品【{$productName}】调整后库存为负数，当前库存：{$currentInventory->quantity}，调整数量：-{$absDiff}");
-                        }
                         BizInventory::where('product_id', $item->product_id)->where('warehouse_id', $warehouseId)->decrement('quantity', $absDiff, [
                             'update_time' => date('Y-m-d H:i:s'),
                         ]);
@@ -267,13 +311,14 @@ class BizStockCheckService
                 }
                 BizStockCheck::where('stock_check_id', $stockCheckId)->update([
                     'status' => '1',
+                    'total_diff_quantity' => $totalDiffQuantity,
                     'update_time' => date('Y-m-d H:i:s'),
                 ]);
+                return ['success' => true, 'msg' => '盘点确认成功'];
             });
         } catch (\Throwable $e) {
             return ['success' => false, 'msg' => $e->getMessage()];
         }
-        return ['success' => true, 'msg' => '盘点确认成功'];
     }
 
     public function loadInventoryData($params = [])

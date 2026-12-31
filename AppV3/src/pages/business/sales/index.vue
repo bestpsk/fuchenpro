@@ -75,6 +75,7 @@
             </view>
             <view class="header-info">
               <view class="name-row">
+                <u-icon name="rmb-circle-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="name-text">{{ item.customerName }}</text>
                 <text class="gender-tag" :class="item.gender === '1' ? 'female' : 'male'">{{ item.gender === '1' ? '女' : '男' }}</text>
                 <text class="age-tag" v-if="item.age">{{ item.age }}岁</text>
@@ -109,7 +110,7 @@
     </scroll-view>
 
     <view v-else class="empty-store">
-      <u-icon name="shop" size="60" color="#C9CDD4"></u-icon>
+      <u-icon name="home" size="60" color="#C9CDD4"></u-icon>
       <text class="empty-text">请先选择企业和门店</text>
     </view>
 

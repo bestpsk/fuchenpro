@@ -10,14 +10,14 @@
 
       <view class="form-field">
         <view class="field-input-box">
-          <u-icon name="tag" size="18" color="#86909C"></u-icon>
+          <u-icon name="tags" size="18" color="#86909C"></u-icon>
           <input class="field-input" type="text" v-model="form.dictLabel" placeholder="* 数据标签" placeholder-class="field-placeholder" />
         </view>
       </view>
 
       <view class="form-field">
         <view class="field-input-box">
-          <u-icon name="key" size="18" color="#86909C"></u-icon>
+          <u-icon name="lock" size="18" color="#86909C"></u-icon>
           <input class="field-input" type="text" v-model="form.dictValue" placeholder="* 数据键值" placeholder-class="field-placeholder" />
         </view>
       </view>
@@ -38,7 +38,7 @@
 
       <view class="form-field" @click="showListClassPicker = true">
         <view class="field-input-box">
-          <u-icon name="palette" size="18" color="#86909C"></u-icon>
+          <u-icon name="eye" size="18" color="#86909C"></u-icon>
           <input class="field-input" :value="listClassName" placeholder="回显样式" placeholder-class="field-placeholder" disabled :disabledColor="'#fff'" />
           <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
         </view>

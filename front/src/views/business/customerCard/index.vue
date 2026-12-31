@@ -69,10 +69,17 @@
           <el-tag :type="Number(scope.row.remainingQuantity) > 0 ? 'success' : 'info'">{{ scope.row.remainingQuantity }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="已耗金额" prop="paidAmount" width="100" align="right" />
-      <el-table-column label="品项欠款" prop="owedAmount" width="100" align="right" />
-      <el-table-column label="套餐实付" prop="packagePaidAmount" width="100" align="right" />
-      <el-table-column label="套餐欠款" prop="packageOwedAmount" width="100" align="right" />
+      <el-table-column label="成交价" prop="dealPrice" width="90" align="right" />
+      <el-table-column label="实付" prop="paidAmount" width="90" align="right" />
+      <el-table-column label="现金" prop="cashAmount" width="90" align="right" />
+      <el-table-column label="消卡" prop="cardAmount" width="90" align="right" />
+      <el-table-column label="欠款" prop="owedAmount" width="90" align="right" />
+      <el-table-column label="赠送" prop="giftAmount" width="90" align="right" />
+      <el-table-column label="消耗" prop="consumedAmount" width="90" align="right">
+        <template #default="scope">
+          <span :style="{ color: Number(scope.row.consumedAmount) > 0 ? '#f56c6c' : '#c0c4cc' }">{{ scope.row.consumedAmount ?? 0 }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="套餐状态" width="90">
         <template #default="scope">
           <el-tag v-if="String(scope.row.status) === '0'" type="info">未使用</el-tag>

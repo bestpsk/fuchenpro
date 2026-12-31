@@ -48,19 +48,25 @@
         <template #default="scope">{{ scope.row.commissionRate }}%</template>
       </el-table-column>
       <el-table-column label="方案金额" prop="planAmount" align="right" min-width="100" />
-      <el-table-column label="配货金额" prop="giftAmount" align="right" min-width="100" />
+      <el-table-column label="出货金额" prop="shippedAmount" align="right" min-width="100">
+        <template #default="scope">
+          <span :style="{ color: parseFloat(scope.row.shippedAmount) > 0 ? '#67c23a' : '' }">{{ scope.row.shippedAmount ?? 0 }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作消耗" prop="operationConsumedAmount" align="right" min-width="100">
         <template #default="scope">
           <span :style="{ color: parseFloat(scope.row.operationConsumedAmount) > 0 ? '#e6a23c' : '' }">{{ scope.row.operationConsumedAmount ?? 0 }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="剩余金额" prop="remainingAmount" align="right" min-width="100">
+      <el-table-column label="退款回收" prop="refundRecycledAmount" align="right" min-width="100">
+        <template #default="scope">
+          <span :style="{ color: parseFloat(scope.row.refundRecycledAmount) > 0 ? '#f56c6c' : '' }">{{ scope.row.refundRecycledAmount ?? 0 }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="剩余金额" prop="remainingAmount" align="right" min-width="110">
         <template #default="scope">
           <span :style="{ color: parseFloat(scope.row.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ scope.row.remainingAmount }}</span>
         </template>
-      </el-table-column>
-      <el-table-column label="剩余预付款" prop="remainingPrepaid" align="right" min-width="110">
-        <template #default="scope">{{ scope.row.remainingPrepaid ?? '-' }}</template>
       </el-table-column>
       <el-table-column label="审核状态" prop="auditStatus" align="center" min-width="90">
         <template #default="scope">
@@ -161,8 +167,13 @@
         <div class="form-tip" style="margin-bottom: 8px">回款比例仅登记（选填）；配货金额默认=订单实付合计（统一实付口径），可手动调整，货品货值合计与货品实付的差额为让利（驻店/服务卡额度进操作消耗）；出货按实付分摊单价从配货金额中扣减，方案外货品按货值扣减；让利仅展示，不占额度</div>
       </el-form>
       <el-table :data="orderList" ref="orderTableRef" v-loading="orderPlanLoading" @selection-change="onOrderSelectionChange" border size="small">
-        <el-table-column type="selection" width="45" align="center" />
-        <el-table-column label="订单编号" prop="orderNo" min-width="150" />
+        <el-table-column type="selection" width="45" align="center" :selectable="(row) => row.refundFlag !== '1'" />
+        <el-table-column label="订单编号" prop="orderNo" min-width="150">
+          <template #default="scope">
+            <span>{{ scope.row.orderNo }}</span>
+            <el-tag v-if="scope.row.refundFlag === '1'" type="danger" size="small" style="margin-left: 6px">退单</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="客户姓名" prop="customerName" min-width="90" />
         <el-table-column label="门店" prop="storeName" min-width="110" show-overflow-tooltip />
         <el-table-column label="套餐名称" prop="packageName" min-width="120" show-overflow-tooltip />
@@ -365,13 +376,16 @@
         <el-descriptions-item label="方案金额">{{ currentPlan.planAmount }}</el-descriptions-item>
         <el-descriptions-item label="配货金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
         <el-descriptions-item label="货值合计">{{ currentPlan.goodsAmount ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="让利差额(货品侧)">
+        <el-descriptions-item v-if="currentPlan.planType !== '1'" label="让利差额(货品侧)">
           <span :style="{ color: parseFloat(currentPlan.discountDiff) > 0 ? '#e6a23c' : '' }">{{ currentPlan.discountDiff ?? '-' }}</span>
         </el-descriptions-item>
         <el-descriptions-item label="服务额度(驻店操作)">{{ currentPlan.serviceQuota ?? 0 }}</el-descriptions-item>
         <el-descriptions-item label="发货消耗">{{ currentPlan.shippedAmount ?? 0 }}</el-descriptions-item>
         <el-descriptions-item label="操作消耗">
           <span :style="{ color: parseFloat(currentPlan.operationConsumedAmount) > 0 ? '#e6a23c' : '' }">{{ currentPlan.operationConsumedAmount ?? 0 }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="退款回收">
+          <span :style="{ color: parseFloat(currentPlan.refundRecycledAmount) > 0 ? '#f56c6c' : '' }">{{ currentPlan.refundRecycledAmount ?? 0 }}</span>
         </el-descriptions-item>
         <el-descriptions-item label="剩余金额">
           <span :style="{ color: parseFloat(currentPlan.remainingAmount) < 0 ? '#f56c6c' : '' }">{{ currentPlan.remainingAmount }}</span>
@@ -431,6 +445,30 @@
             </el-table-column>
           </el-table>
         </el-tab-pane>
+        <el-tab-pane label="额度变动流水" name="ledger">
+          <el-table :data="planLedgerRows" border size="small" v-loading="planLedgerLoading">
+            <el-table-column label="时间" prop="createTime" min-width="140" />
+            <el-table-column label="变动类型" min-width="100" align="center">
+              <template #default="scope">
+                <el-tag :type="ledgerTagType(scope.row.changeType)" size="small">{{ ledgerTypeName(scope.row.changeType) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="变动金额" min-width="90" align="right">
+              <template #default="scope">
+                <span :style="{ color: parseFloat(scope.row.amount) > 0 ? '#f56c6c' : '#67c23a' }">{{ parseFloat(scope.row.amount) > 0 ? '-' : '+' }}{{ Math.abs(parseFloat(scope.row.amount)).toFixed(2) }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="变动前剩余" prop="beforeAmount" min-width="90" align="right">
+              <template #default="scope">{{ Number(scope.row.beforeAmount ?? 0).toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column label="变动后剩余" prop="afterAmount" min-width="90" align="right">
+              <template #default="scope">{{ Number(scope.row.afterAmount ?? 0).toFixed(2) }}</template>
+            </el-table-column>
+            <el-table-column label="备注" prop="remark" min-width="160" show-overflow-tooltip />
+            <el-table-column label="操作人" prop="createBy" min-width="90" />
+          </el-table>
+          <div style="margin-top: 6px; color: #909399; font-size: 12px">变动金额：正数=剩余减少（消耗/回收），负数=剩余增加（回滚/返还）；剩余=配货−发货−操作−退款回收</div>
+        </el-tab-pane>
       </el-tabs>
 
     </el-dialog>
@@ -466,7 +504,7 @@
  * @description 以方案为维度展示所有方案，支持按企业名/方案名/审核状态筛选，
  * 提供方案开立（先选企业）、审核/提交/状态切换等功能
  */
-import { listPlan, getPlan, addPlan, updatePlan, submitAuditPlan, auditPlan, closeAuditPlan, changePlanStatus, handlePlanRemaining, listOrdersForPlan, orderItemsForPlan } from "@/api/business/plan"
+import { listPlan, getPlan, addPlan, updatePlan, submitAuditPlan, auditPlan, closeAuditPlan, changePlanStatus, handlePlanRemaining, listOrdersForPlan, orderItemsForPlan, listPlanLedger } from "@/api/business/plan"
 import { listEnterprise } from "@/api/business/enterprise"
 import { listProduct } from "@/api/wms/product"
 import { checkPermi } from "@/utils/permission"
@@ -691,6 +729,7 @@ function handleEnterpriseSelect(row) {
       orderPlanQuery.value.keyword = undefined
       orderPlanQuery.value.pageNum = 1
       orderSelection.value = []
+      lockedOrderIds.value = new Set()
       preShipItems.value = []
       orderPlanOpen.value = true
       orderPlanTitle.value = "新增订单方案 - " + row.enterpriseName
@@ -718,6 +757,7 @@ const orderSelection = ref([])
 const orderPlanQuery = ref({ pageNum: 1, pageSize: 10, keyword: undefined, enterpriseId: undefined })
 const orderPlanForm = ref({ planName: undefined, commissionRate: 0, giftAmount: 0 })
 const editingPlanId = ref(undefined) // 非空表示修改订单方案模式
+const lockedOrderIds = ref(new Set()) // 已退款订单ID集合（锁定选中，平账基准）
 const orderGiftManuallyModified = ref(false) // 配货金额是否手动调整过（默认联动预出货货品金额合计）
 
 const orderSelectionTotal = computed(() => {
@@ -739,17 +779,46 @@ function loadOrderPlanList() {
     nextTick(() => {
       const table = proxy.refs?.orderTableRef || proxy.$refs?.orderTableRef
       if (!table) return
-      orderList.value.forEach(row => {
-        if (orderSelection.value.some(o => String(o.orderId) === String(row.orderId))) {
-          table.toggleRowSelection(row, true)
-        }
-      })
+      // 延时回勾：el-table 数据更新后有异步 watch 清空 selection，须等其稳定后再勾（快照式匹配防 selection-change 中途回写）
+      setTimeout(() => {
+        const toCheck = [...orderSelection.value]
+        orderList.value.forEach(row => {
+          const sel = toCheck.find(o => String(o.orderId) === String(row.orderId))
+          if (sel) {
+            // 组件层签名 toggleRowSelection(row, selected, ignoreSelectable)：第3参=ignoreSelectable（无 emitChange 参数）
+            // 已退款锁定行勾选框禁用，需 ignoreSelectable 强制选中（平账基准必须在选中集合内）
+            table.toggleRowSelection(row, true, true)
+          }
+        })
+      }, 0)
     })
   }).catch(() => { orderPlanLoading.value = false })
 }
 
 function onOrderSelectionChange(selection) {
-  orderSelection.value = selection
+  // 已退款锁定行始终保留在选中集合（平账基准，不可被取消勾选/全选清空波及）
+  const lockedIds = lockedOrderIds.value
+  const ids = new Set(selection.map(o => String(o.orderId)))
+  const merged = [...selection]
+  orderSelection.value.forEach(o => {
+    if (lockedIds.has(String(o.orderId)) && !ids.has(String(o.orderId))) {
+      merged.push(o)
+    }
+  })
+  // 补 _locked 标记（selection 传回的表格行对象不带该标记）
+  orderSelection.value = merged.map(o => (
+    lockedIds.has(String(o.orderId)) ? { ...o, _locked: true } : o
+  ))
+  // 锁定行勾选态被数据刷新波及时重新勾上（组件层第3参=ignoreSelectable，强制勾选禁用行）
+  nextTick(() => {
+    const table = proxy.refs?.orderTableRef || proxy.$refs?.orderTableRef
+    if (!table) return
+    orderList.value.forEach(row => {
+      if (lockedIds.has(String(row.orderId)) && !ids.has(String(row.orderId))) {
+        table.toggleRowSelection(row, true, true)
+      }
+    })
+  })
   loadPreShipItems()
 }
 
@@ -974,6 +1043,10 @@ function handleEditOrderPlan(row) {
     orderPlanQuery.value.keyword = undefined
     orderPlanQuery.value.pageNum = 1
     // 回填已选订单（biz_plan_order 快照 → 选单行结构）
+    // 已退款订单锁定为选中态（_locked）：平账基准必须保留其关联，勾选框禁用+"退单"tag，不可取消勾选
+    lockedOrderIds.value = new Set(
+      (plan.orders || []).filter(o => (o.refundFlag ?? '0') === '1').map(o => String(o.orderId))
+    )
     orderSelection.value = (plan.orders || []).map(o => ({
       orderId: o.orderId,
       orderNo: o.orderNo,
@@ -982,7 +1055,8 @@ function handleEditOrderPlan(row) {
       packageName: o.packageName,
       dealAmount: o.orderAmount,
       paidAmount: o.paidAmount,
-      owedAmount: o.owedAmount
+      owedAmount: o.owedAmount,
+      _locked: (o.refundFlag ?? '0') === '1'
     }))
     // 回填预出货货品（方案明细 → 预出货行结构，quantity/salePrice 均为副单位口径；带 itemId 供增量更新）
     preShipItems.value = (plan.items || []).map(it => ({
@@ -1189,7 +1263,27 @@ function handleViewPlanDetail(row) {
     planDetailTab.value = 'items'
     detailUnitMode.value = '1'
     planDetailOpen.value = true
+    // 懒加载额度变动流水（铁律2：变动走流水，剩余靠汇总）
+    planLedgerRows.value = []
+    planLedgerLoading.value = true
+    listPlanLedger(row.planId).then(r2 => {
+      planLedgerRows.value = r2.data ?? []
+    }).finally(() => {
+      planLedgerLoading.value = false
+    })
   })
+}
+
+// ============ 方案额度变动流水 ============
+const planLedgerRows = ref([])
+const planLedgerLoading = ref(false)
+function ledgerTypeName(t) {
+  const map = { '1': '发货消耗', '2': '操作消耗', '3': '出库回滚', '4': '操作回滚', '5': '退款回收', '6': '手工调整', '7': '剩余额度处理' }
+  return map[String(t)] || '其他'
+}
+function ledgerTagType(t) {
+  const map = { '1': 'primary', '2': 'warning', '3': 'success', '4': 'success', '5': 'danger', '6': 'info', '7': 'info' }
+  return map[String(t)] || 'info'
 }
 
 // ============ 方案出货：选择本次出货数量，提交后在进销存-出库管理生成「方案出库」出库单 ============

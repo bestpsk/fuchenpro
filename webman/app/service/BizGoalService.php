@@ -103,6 +103,7 @@ class BizGoalService
      */
     public function insertGoal($data)
     {
+        $this->validateGoalData($data);
         $data['create_time'] = date('Y-m-d H:i:s');
         $goal = BizGoal::create($data);
 
@@ -122,6 +123,11 @@ class BizGoalService
         if (!$goal) {
             throw new \RuntimeException('目标不存在');
         }
+        // 目标值调整必须走 adjustGoal 留痕；创建链路/归属链路字段不可通过编辑篡改
+        foreach (['target_value', 'creator_user_id', 'create_by', 'create_time', 'parent_goal_id'] as $field) {
+            unset($data[$field]);
+        }
+        $this->validateGoalData(array_merge($goal->toArray(), $data));
         $data['update_time'] = date('Y-m-d H:i:s');
         $goal->fill($data)->save();
 
@@ -132,12 +138,51 @@ class BizGoalService
         return $goal;
     }
 
-    // 批量删除目标
+    /**
+     * 目标基础校验（起止日期、目标值、品项口径）
+     */
+    private function validateGoalData($data)
+    {
+        $startDate = strval($data['start_date'] ?? '');
+        $endDate = strval($data['end_date'] ?? '');
+        if ($startDate === '' || $endDate === '') {
+            throw new \RuntimeException('起止日期不能为空');
+        }
+        if ($startDate > $endDate) {
+            throw new \RuntimeException('开始日期不能晚于结束日期');
+        }
+        if (isset($data['target_value']) && floatval($data['target_value']) < 0) {
+            throw new \RuntimeException('目标值不能为负数');
+        }
+        if (in_array(strval($data['metric_type'] ?? ''), ['4', '5'], true) && empty($data['card_item_id'])) {
+            throw new \RuntimeException('品项口径必须选择品项');
+        }
+    }
+
+    // 批量删除目标（事务 + 级联清理拆解子目标）
     public function deleteGoalByIds($goalIds)
     {
-        BizGoalDaily::whereIn('goal_id', $goalIds)->delete();
-        BizGoalAdjustLog::whereIn('goal_id', $goalIds)->delete();
-        return BizGoal::whereIn('goal_id', $goalIds)->delete();
+        // 拆解链可多级，级联收集全部子孙目标，避免 parent_goal_id 悬空
+        $allIds = array_map('intval', array_filter($goalIds));
+        $frontier = $allIds;
+        while (!empty($frontier)) {
+            $childIds = array_map('intval', BizGoal::whereIn('parent_goal_id', $frontier)->pluck('goal_id')->toArray());
+            $childIds = array_values(array_diff($childIds, $allIds));
+            $allIds = array_merge($allIds, $childIds);
+            $frontier = $childIds;
+        }
+
+        Db::beginTransaction();
+        try {
+            BizGoalDaily::whereIn('goal_id', $allIds)->delete();
+            BizGoalAdjustLog::whereIn('goal_id', $allIds)->delete();
+            $result = BizGoal::whereIn('goal_id', $allIds)->delete();
+            Db::commit();
+            return $result;
+        } catch (\Throwable $e) {
+            Db::rollBack();
+            throw $e;
+        }
     }
 
     /**
@@ -176,38 +221,46 @@ class BizGoalService
         $workDayCount = count($workDays);
         $dailyValue = $workDayCount > 0 ? round($goal->target_value / $workDayCount, 2) : 0;
 
-        // 删除旧的日目标（重算）
-        BizGoalDaily::where('goal_id', $goalId)->delete();
+        Db::beginTransaction();
+        try {
+            // 删除旧的日目标（重算）
+            BizGoalDaily::where('goal_id', $goalId)->delete();
 
-        // 生成所有日期记录（休息日目标为0）
-        $rows = [];
-        foreach ($dateRange as $date) {
-            $dateStr = $date->format('Y-m-d');
-            $isRest = isset($restDates[$dateStr]) ? 1 : 0;
-            $rows[] = [
-                'goal_id' => $goalId,
-                'target_date' => $dateStr,
-                'target_value' => $isRest ? 0 : $dailyValue,
-                'is_rest_day' => $isRest,
-                'remark' => null,
-            ];
-        }
-
-        // 批量插入（分批避免超限）
-        foreach (array_chunk($rows, 500) as $chunk) {
-            BizGoalDaily::insert($chunk);
-        }
-
-        // 末位误差补齐到最后一日
-        if ($workDayCount > 0) {
-            $sumDaily = bcmul($dailyValue, $workDayCount, 2);
-            $diff = bcsub($goal->target_value, $sumDaily, 2);
-            if (bccomp($diff, '0', 2) !== 0) {
-                $lastWorkDate = end($workDays);
-                BizGoalDaily::where('goal_id', $goalId)
-                    ->where('target_date', $lastWorkDate)
-                    ->update(['target_value' => bcadd($dailyValue, $diff, 2)]);
+            // 生成所有日期记录（休息日目标为0）
+            $rows = [];
+            foreach ($dateRange as $date) {
+                $dateStr = $date->format('Y-m-d');
+                $isRest = isset($restDates[$dateStr]) ? 1 : 0;
+                $rows[] = [
+                    'goal_id' => $goalId,
+                    'target_date' => $dateStr,
+                    'target_value' => $isRest ? 0 : $dailyValue,
+                    'is_rest_day' => $isRest,
+                    'remark' => null,
+                ];
             }
+
+            // 批量插入（分批避免超限；唯一索引兜底防并发重复）
+            foreach (array_chunk($rows, 500) as $chunk) {
+                BizGoalDaily::insertOrIgnore($chunk);
+            }
+
+            // 末位误差补齐到最后一日
+            if ($workDayCount > 0) {
+                $sumDaily = bcmul($dailyValue, $workDayCount, 2);
+                $diff = bcsub($goal->target_value, $sumDaily, 2);
+                if (bccomp($diff, '0', 2) !== 0) {
+                    $lastWorkDate = end($workDays);
+                    BizGoalDaily::where('goal_id', $goalId)
+                        ->where('target_date', $lastWorkDate)
+                        ->update(['target_value' => bcadd($dailyValue, $diff, 2)]);
+                }
+            }
+
+            Db::commit();
+        } catch (\Throwable $e) {
+            Db::rollBack();
+            throw $e;
         }
 
         return true;
@@ -224,6 +277,9 @@ class BizGoalService
         }
         if (empty($reason)) {
             throw new \RuntimeException('调整原因不能为空');
+        }
+        if (!is_numeric($newValue) || floatval($newValue) < 0) {
+            throw new \RuntimeException('调整后的目标值不能为负数');
         }
 
         $oldValue = $goal->target_value;
@@ -273,12 +329,42 @@ class BizGoalService
      * 目标拆解：将父目标按比例拆解到子节点（覆盖式：先删除原拆解子目标，再插入新子目标）
      * @param int $parentGoalId 父目标ID
      * @param array $children [{owner_type, owner_id, owner_name, ratio}] 比例(0-1)
+     * @param mixed $loginUser 登录用户（校验子项归属范围，可空跳过）
      */
-    public function splitGoal($parentGoalId, $children)
+    public function splitGoal($parentGoalId, $children, $loginUser = null)
     {
         $parent = BizGoal::find($parentGoalId);
         if (!$parent) {
             throw new \RuntimeException('父目标不存在');
+        }
+
+        // 子项基础校验：非空、归属合法、比例为正、不重复
+        if (empty($children) || !is_array($children)) {
+            throw new \RuntimeException('子项不能为空');
+        }
+        $seen = [];
+        foreach ($children as $child) {
+            $ownerType = strval($child['owner_type'] ?? '');
+            $ownerId = intval($child['owner_id'] ?? 0);
+            $ratio = floatval($child['ratio'] ?? 0);
+            if (!in_array($ownerType, ['1', '2', '3', '4'], true)) {
+                throw new \RuntimeException('子项归属层级无效');
+            }
+            if ($ownerId <= 0) {
+                throw new \RuntimeException('子项归属对象不能为空');
+            }
+            if ($ratio <= 0) {
+                throw new \RuntimeException('子项比例必须大于 0');
+            }
+            $key = $ownerType . ':' . $ownerId;
+            if (isset($seen[$key])) {
+                throw new \RuntimeException('子项归属对象重复');
+            }
+            $seen[$key] = true;
+            // 子项归属须在操作人数据权限内（防止把目标拆给权限外对象）
+            if ($loginUser !== null && !$this->checkOwnerScope($ownerType, $ownerId, $loginUser)) {
+                throw new \RuntimeException('子项归属对象不在您的数据权限范围内');
+            }
         }
 
         // 允许浮动比例
@@ -406,6 +492,19 @@ class BizGoalService
             'daily_list' => $dailyList,
             'today' => date('Y-m-d'),
         ];
+    }
+
+    /**
+     * 校验目标是否在当前用户数据可见范围内（写操作防越权）
+     */
+    public function checkGoalInScope($goalId, $loginUser)
+    {
+        if (empty($goalId)) return false;
+        if (empty($loginUser) || $loginUser->isAdmin()) return true;
+
+        $query = BizGoal::where('goal_id', $goalId);
+        $this->applyGoalScope($query, $loginUser);
+        return $query->exists();
     }
 
     /**

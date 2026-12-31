@@ -15,7 +15,7 @@ class BizPlan extends Model
 
     protected $fillable = [
         'plan_no', 'enterprise_id', 'plan_name', 'plan_type', 'commission_rate',
-        'plan_amount', 'gift_amount', 'shipped_amount', 'operation_consumed_amount', 'remaining_amount',
+        'plan_amount', 'gift_amount', 'shipped_amount', 'operation_consumed_amount', 'refund_recycled_amount', 'remaining_amount',
         'effective_date', 'expiry_date', 'audit_status', 'audit_by',
         'audit_time', 'audit_remark', 'submit_by', 'submit_time',
         'status_change_by', 'status_change_time', 'status', 'remark',
@@ -54,6 +54,7 @@ class BizPlan extends Model
             'plan_amount' => ['name' => '方案金额', 'cellType' => 'numeric', 'sort' => 6],
             'gift_amount' => ['name' => '配赠金额', 'cellType' => 'numeric', 'sort' => 7],
             'operation_consumed_amount' => ['name' => '操作消耗', 'cellType' => 'numeric', 'sort' => 8],
+            'refund_recycled_amount' => ['name' => '退款回收', 'cellType' => 'numeric', 'sort' => 9],
             'remaining_amount' => ['name' => '剩余金额', 'cellType' => 'numeric', 'sort' => 9],
             'audit_status' => ['name' => '审核状态', 'readConverterExp' => '0=草稿,1=待审核,2=已审核,3=已完成,4=已驳回', 'sort' => 10],
             'status' => ['name' => '启用', 'dictType' => 'sys_normal_disable', 'sort' => 11],

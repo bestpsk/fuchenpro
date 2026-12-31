@@ -147,7 +147,7 @@
         >
           <view class="card-header">
             <view class="enterprise-name">
-              <u-icon name="home-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="home-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="name-text">{{ item.enterpriseName }}</text>
             </view>
             <view class="status-tag" :class="item.status === '0' ? 'status-normal' : 'status-stop'">

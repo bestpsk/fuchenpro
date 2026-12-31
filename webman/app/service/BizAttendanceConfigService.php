@@ -151,9 +151,10 @@ class BizAttendanceConfigService
             }
         }
 
-        // 3. 降级：从所有活跃规则中按 clock_type 查找
+        // 3. 降级：从所有活跃规则中按 clock_type 查找（按 rule_id 升序，同类型多规则时结果确定，避免"随机"套用规则）
         $rule = BizAttendanceRule::where('status', '0')
             ->where('clock_type', $clockType)
+            ->orderBy('rule_id')
             ->first();
 
         // 找不到对应 clock_type 的规则时返回 null，避免使用错误类型的规则

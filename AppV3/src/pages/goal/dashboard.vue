@@ -77,6 +77,7 @@
           </view>
           <view class="card-main">
             <view class="card-top">
+              <u-icon name="checkmark-circle-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="goal-name">{{ item.goalName }}</text>
               <view class="rate-tag" :style="{ color: getRateColor(item.completionRate), background: getRateBg(item.completionRate) }">
                 <text>{{ formatRate(item.completionRate) }}</text>
@@ -115,7 +116,7 @@
       </view>
 
       <view v-if="loading" class="loading-more">
-        <u-icon name="loading" size="16" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="16" color="#3D6DF7"></u-loading-icon>
         <text>加载中...</text>
       </view>
     </view>
@@ -148,7 +149,7 @@ const metricTypeOptions = [
   { value: '3', label: '出货金额' },
   { value: '4', label: '品项件数' },
   { value: '5', label: '品项金额' },
-  { value: '6', label: '到店客次' },
+  { value: '6', label: '到店客数' },
   { value: '7', label: '新客数' },
   { value: '8', label: '活跃门店数' }
 ]
@@ -502,7 +503,7 @@ page {
 .card-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 12rpx;
   margin-bottom: 12rpx;
 }

@@ -36,11 +36,11 @@
       <view class="section-title">自定义数据权限</view>
       <view class="dept-tree-toolbar">
         <view class="toolbar-btn" @click="toggleExpandAll">
-          <u-icon :name="isExpandAll ? 'fold' : 'unfold'" size="14" color="#3D6DF7"></u-icon>
+          <u-icon :name="isExpandAll ? 'arrow-up' : 'arrow-down'" size="14" color="#3D6DF7"></u-icon>
           <text>{{ isExpandAll ? '全部折叠' : '全部展开' }}</text>
         </view>
         <view class="toolbar-btn" @click="toggleCheckAll">
-          <u-icon :name="isCheckAll ? 'checkbox-mark' : 'square'" size="14" color="#3D6DF7"></u-icon>
+          <u-icon name="checkbox-mark" size="14" :color="isCheckAll ? '#3D6DF7' : '#C9CDD4'"></u-icon>
           <text>{{ isCheckAll ? '取消全选' : '全选' }}</text>
         </view>
       </view>

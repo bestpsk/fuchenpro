@@ -54,6 +54,11 @@ export function splitGoal(data) {
   return request({ url: '/goal/split', method: 'post', data })
 }
 
+/** 获取目标已拆解的子目标列表（拆解回显用） */
+export function getSplitChildren(parentGoalId) {
+  return request({ url: '/goal/splitChildren', method: 'get', params: { parentGoalId } })
+}
+
 /** 手动生成日目标 */
 export function generateDaily(goalId) {
   return request({ url: '/goal/generateDaily', method: 'post', data: { goalId } })

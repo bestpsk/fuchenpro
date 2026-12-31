@@ -67,6 +67,7 @@
             <text class="card-time">{{ formatTime(item.createTime) }}</text>
           </view>
           <view class="card-body">
+            <u-icon name="bell-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="card-title">{{ item.noticeTitle }}</text>
           </view>
           <view class="card-footer">
@@ -343,7 +344,7 @@ page { background-color: #F5F7FA; }
 }
 .card-time { font-size: 24rpx; color: #86909C; }
 
-.card-body { padding-top: 4rpx; }
+.card-body { padding-top: 4rpx; display: flex; align-items: center; }
 .card-title { font-size: 28rpx; color: #1D2129; font-weight: 500; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #F2F3F5; }

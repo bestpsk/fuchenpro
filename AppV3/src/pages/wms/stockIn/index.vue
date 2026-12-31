@@ -41,6 +41,7 @@
       <view v-if="stockInList.length > 0" class="card-list">
         <view v-for="item in stockInList" :key="item.stockInId" class="stockin-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="download" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="stockin-no">{{ item.stockInNo || '-' }}</text>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
           </view>

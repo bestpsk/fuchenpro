@@ -255,7 +255,7 @@ class BizSalesOrderController
             'order_status' => ['name' => '订单状态', 'readConverterExp' => '0=待确认,1=企业已审,2=财务已审,4=已取消,5=已退款', 'sort' => 25],
             'enterprise_audit_status' => ['name' => '企业审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 26],
             'finance_audit_status' => ['name' => '财务审核', 'readConverterExp' => '0=待审核,1=已审核,2=已驳回', 'sort' => 27],
-            'refund_status' => ['name' => '退单状态', 'readConverterExp' => '0=无,1=申请中,2=企业已审,3=已生效', 'sort' => 28],
+            'refund_status' => ['name' => '退单状态', 'readConverterExp' => '0=无,1=申请中,2=企业已审,3=已生效,4=部分退款', 'sort' => 28],
             'refund_amount' => ['name' => '退款金额', 'cellType' => 'numeric', 'sort' => 29],
             'remark' => ['name' => '备注', 'sort' => 30],
             'creator_user_name' => ['name' => '开单员工', 'sort' => 31],
@@ -408,8 +408,9 @@ class BizSalesOrderController
             $finalAmount = $request->post('finalAmount');
             $auditBy = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
             $service = new BizSalesOrderService();
-            $service->refundFinanceAudit($refundId, $auditBy, $finalAmount);
-            return AjaxResult::success('退款已生效，订单已终结');
+            $status = $service->refundFinanceAudit($refundId, $auditBy, $finalAmount);
+            // 部分退=订单继续生效（减量使用）；整单退=订单终结
+            return AjaxResult::success($status === '5' ? '退款已生效，订单已终结' : '退款已生效，订单扣减对应数量后继续生效');
         } catch (\Throwable $e) {
             return AjaxResult::error($e->getMessage());
         }

@@ -264,7 +264,7 @@ const metricTypeOptions = [
   { value: 3, label: '出货金额' },
   { value: 4, label: '品项件数' },
   { value: 5, label: '品项金额' },
-  { value: 6, label: '到店客次' },
+  { value: 6, label: '到店客数' },
   { value: 7, label: '新客数' },
   { value: 8, label: '活跃门店数' }
 ]
@@ -289,7 +289,7 @@ const metricTypeMap = {
   3: { label: '出货金额', tagType: 'warning' },
   4: { label: '品项件数', tagType: 'info' },
   5: { label: '品项金额', tagType: 'info' },
-  6: { label: '到店客次', tagType: 'warning' },
+  6: { label: '到店客数', tagType: 'warning' },
   7: { label: '新客数', tagType: 'success' },
   8: { label: '活跃门店数', tagType: 'info' }
 }

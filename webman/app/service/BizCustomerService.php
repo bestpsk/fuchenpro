@@ -54,13 +54,42 @@ class BizCustomerService
             $customer->avg_satisfaction = $sat ? round(floatval($sat), 1) : null;
         }
 
+        $this->attachCardSummary($result->getCollection());
+
         return $result;
     }
 
     // 根据ID查询客户信息
     public function selectCustomerById($customerId)
     {
-        return BizCustomer::find($customerId);
+        $customer = BizCustomer::find($customerId);
+        if ($customer) {
+            $this->attachCardSummary(collect([$customer]));
+        }
+        return $customer;
+    }
+
+    // 批量附加卡余汇总：剩余次数合计与剩余金额（剩余次数×单次价折算），避免N+1查询
+    private function attachCardSummary($customers)
+    {
+        $customerIds = collect($customers)->pluck('customer_id')->filter()->unique()->values()->all();
+        if (empty($customerIds)) return;
+
+        $summaryMap = BizPackageItem::query()
+            ->from('biz_package_item as i')
+            ->join('biz_customer_package as p', 'p.package_id', '=', 'i.package_id')
+            ->whereIn('p.customer_id', $customerIds)
+            ->where('p.status', '!=', '3') // 排除已取消套餐（订单取消/退款时置3），其卡余不计入
+            ->selectRaw('p.customer_id, COALESCE(SUM(i.remaining_quantity), 0) as remaining_count, COALESCE(SUM(i.remaining_quantity * IFNULL(i.unit_price, 0)), 0) as remaining_amount')
+            ->groupBy('p.customer_id')
+            ->get()
+            ->keyBy('customer_id');
+
+        foreach ($customers as $customer) {
+            $summary = $summaryMap->get($customer->customer_id);
+            $customer->remaining_count = intval($summary->remaining_count ?? 0);
+            $customer->remaining_amount = round(floatval($summary->remaining_amount ?? 0), 2);
+        }
     }
 
     // 搜索客户，附加成交状态、消费金额、套餐耗尽情况和平均满意度

@@ -36,8 +36,8 @@
           class="quick-item"
           @click="handleGridClick(item)"
         >
-          <view class="quick-icon" :style="{ backgroundColor: item.bgColor || '#E8F0FE' }">
-            <u-icon :name="item.icon" size="18" :color="item.iconColor || '#3D6DF7'" />
+          <view class="quick-icon" :style="menuIconStyle(item, '#3D6DF7')">
+            <u-icon :name="item.icon" size="18" :color="item.iconColor || '#fff'" />
           </view>
           <text class="quick-text">{{ item.title }}</text>
         </view>
@@ -56,7 +56,7 @@
       <view class="grid-body">
         <view class="grid-row">
           <view v-for="item in group.items" :key="item.id" class="grid-item" @click="handleGridClick(item)">
-            <view class="icon-wrapper" :style="{ backgroundColor: item.bgColor || '#3D6DF7' }">
+            <view class="icon-wrapper" :style="menuIconStyle(item, '#3D6DF7')">
               <u-icon :name="item.icon" size="22" :color="item.iconColor || '#fff'" />
             </view>
             <text class="grid-text">{{ item.title }}</text>
@@ -72,12 +72,22 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useMenuStore } from '@/store/modules/menu'
 import { getBannerList as fetchBannerList } from '@/api/home'
+import { gradientFrom, shadowFrom } from '@/utils/color'
 import config from '@/config'
 
 const BASE_URL = config.baseUrl || ''
 
 const menuStore = useMenuStore()
 const searchKeyword = ref('')
+
+/** 菜单图标样式：基色→135°渐变 + 同色系柔影（方案B 明快渐变） */
+function menuIconStyle(item, fallback = '#3D6DF7') {
+  const base = item.bgColor || fallback
+  return {
+    background: gradientFrom(base),
+    boxShadow: `0 6rpx 16rpx ${shadowFrom(base, 0.28)}`
+  }
+}
 
 onShow(() => {
   if (!menuStore.loaded) {
@@ -136,7 +146,7 @@ function clickBannerItem(item) {
     if (item.linkUrl.startsWith('/pages/')) {
       uni.navigateTo({ url: item.linkUrl })
     } else if (item.linkUrl.startsWith('http')) {
-      uni.navigateTo({ url: `/pages/webview/index?url=${encodeURIComponent(item.linkUrl)}` })
+      uni.navigateTo({ url: `/pages/common/webview/index?url=${encodeURIComponent(item.linkUrl)}&title=${encodeURIComponent(item.linkTitle || item.title || '')}` })
     }
   }
 }
@@ -214,9 +224,9 @@ page {
 .quick-card {
   margin: 0 24rpx 20rpx;
   background: #fff;
-  border-radius: 20rpx;
-  padding: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(61, 109, 247, 0.06);
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(31, 41, 59, 0.05);
 }
 
 .card-header {
@@ -230,6 +240,17 @@ page {
   font-size: 28rpx;
   font-weight: 600;
   color: #1D2129;
+  display: flex;
+  align-items: center;
+
+  &::before {
+    content: '';
+    width: 6rpx;
+    height: 28rpx;
+    background: linear-gradient(180deg, #3D6DF7 0%, #5B8FF9 100%);
+    border-radius: 4rpx;
+    margin-right: 12rpx;
+  }
 }
 
 .quick-grid {
@@ -254,11 +275,12 @@ page {
   .quick-icon {
     width: 72rpx;
     height: 72rpx;
-    border-radius: 50%;
+    border-radius: 20rpx;
     display: flex;
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
+    box-shadow: 0 4rpx 12rpx rgba(31, 41, 59, 0.06);
   }
 
   .quick-text {
@@ -271,16 +293,16 @@ page {
 .grid-card {
   margin: 0 24rpx;
   background: #fff;
-  border-radius: 20rpx;
-  padding: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(61, 109, 247, 0.06);
+  border-radius: 24rpx;
+  padding: 28rpx 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(31, 41, 59, 0.05);
   margin-bottom: 20rpx;
 }
 
 .divider {
   height: 1rpx;
-  background: #E5E6EB;
-  margin-bottom: 20rpx;
+  background: #F2F3F5;
+  margin: 20rpx 0;
 }
 
 .grid-body {
@@ -311,12 +333,13 @@ page {
 .icon-wrapper {
   width: 90rpx;
   height: 90rpx;
-  border-radius: 50%;
+  border-radius: 26rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 14rpx;
   transition: all 0.2s ease;
+  box-shadow: 0 4rpx 12rpx rgba(31, 41, 59, 0.06);
 
   &:active {
     opacity: 0.8;

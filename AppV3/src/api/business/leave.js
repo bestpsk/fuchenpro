@@ -88,6 +88,20 @@ export function cancelLeave(data) {
 }
 
 /**
+ * 删除请假单
+ * @param {string|number} leaveId - 请假ID
+ * @returns {Promise<void>}
+ */
+// 删除请假
+export function delLeave(leaveId) {
+  return request({
+    url: '/business/leave',
+    method: 'delete',
+    params: { leaveIds: leaveId }
+  })
+}
+
+/**
  * 获取启用的休假类型列表
  * @returns {Promise<Array>} 休假类型列表
  */

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>上线准备报告 · 赛诺美生管理系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #2c3e50; background: #f4f6fa; line-height: 1.75; font-size: 14px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+  .hero { background: linear-gradient(135deg, #1f2d3d 0%, #2a3b52 100%); border-radius: 16px; color: #fff; padding: 32px 36px; margin-bottom: 28px; }
+  .hero h1 { font-size: 24px; margin-bottom: 6px; }
+  .hero p { opacity: .85; font-size: 13.5px; }
+  .hero .meta { display: flex; gap: 28px; margin-top: 14px; font-size: 12.5px; flex-wrap: wrap; }
+  .hero .meta i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #6ee7a0; margin-right: 6px; vertical-align: 2px; }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0 8px; }
+  .summary .cell { background: #fff; border: 1px solid #e4ebf6; border-radius: 12px; padding: 16px 18px; }
+  .summary .num { font-size: 24px; font-weight: 700; color: #3D6DF7; }
+  .summary .lbl { font-size: 12px; color: #8492a6; margin-top: 2px; }
+  h2 { font-size: 19px; margin: 36px 0 14px; padding-left: 12px; border-left: 4px solid #3D6DF7; scroll-margin-top: 16px; }
+  h3 { font-size: 15px; margin: 22px 0 8px; color: #2a3b52; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; background: #fff; }
+  th { background: #eef3fe; color: #2a3b52; text-align: left; padding: 8px 12px; border: 1px solid #dfe7f4; white-space: nowrap; }
+  td { padding: 7px 12px; border: 1px solid #e6ecf7; vertical-align: top; }
+  .ok { color: #1fa463; font-weight: 600; }
+  .warn-c { color: #d97a1e; font-weight: 600; }
+  .del { color: #b0bec5; text-decoration: line-through; }
+  .card { background: #fff; border: 1px solid #e4ebf6; border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+  .card.blue { background: #eef3fe; border-color: #d3e0fb; }
+  .card.green { background: #ecfaf2; border-color: #c9ecd7; }
+  .card.warn { background: #fff8ec; border-color: #f5e3c0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  pre { background: #1f2d3d; color: #d8e4f5; border-radius: 10px; padding: 16px 18px; overflow-x: auto; font-size: 12.5px; line-height: 1.7; font-family: Consolas, monospace; margin: 10px 0; }
+  pre .cm { color: #7f93ad; }
+  code { background: #eef1f7; border-radius: 4px; padding: 1px 6px; font-family: Consolas, monospace; font-size: 12.5px; color: #c0392b; }
+  ul.dot { padding-left: 20px; }
+  ul.dot li { margin: 4px 0; }
+  .tag { display: inline-block; border-radius: 4px; padding: 1px 8px; font-size: 12px; white-space: nowrap; }
+  .tag.g { background: #e6f7ee; color: #1fa463; }
+  .tag.r { background: #fdecea; color: #d64541; }
+  .tag.o { background: #fdf0e2; color: #d97a1e; }
+  .footer { margin-top: 50px; padding-top: 18px; border-top: 1px solid #e6ecf7; color: #a0a8b8; font-size: 12px; text-align: center; }
+  @media (max-width: 860px) { .summary { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hero">
+  <h1>上线准备报告</h1>
+  <p>赛诺美生管理系统 V3.0 — 测试数据清理 · 数据库检查 · 优化建议 · 上线检查清单</p>
+  <div class="meta">
+    <span><i></i>执行日期：2026-12-31</span>
+    <span><i></i>数据库：MySQL 8.0.12 · fuchenpro</span>
+    <span><i></i>全量备份：backup/fuchenpro_backup_20261231.sql</span>
+  </div>
+</div>
+
+<div class="summary">
+  <div class="cell"><div class="num">61</div><div class="lbl">清理数据表（清空/部分删除）</div></div>
+  <div class="cell"><div class="num">1,023</div><div class="lbl">清理测试数据行</div></div>
+  <div class="cell"><div class="num">26+12</div><div class="lbl">接口验证通过（业务+系统）</div></div>
+  <div class="cell"><div class="num">100%</div><div class="lbl">保留数据完整性核对</div></div>
+</div>
+
+<!-- ================= 1 ================= -->
+<h2 id="r1">1. 测试数据清理明细</h2>
+<h3>1.1 清理原则</h3>
+<ul class="dot">
+  <li>用户指定清理：企业管理、门店管理、销售开单、订单管理、方案管理、回访管理、回访问卷、客户管理、收货地址、客户卡管理、考勤管理数据记录、进销存全部数据、用户管理、企业介绍。</li>
+  <li>仅保留：系统必须的参数与字典数据、菜单数据、必要的设置项、管理员账号。</li>
+  <li>以<b>数据内容</b>判定边界：明显测试数据（"测试xx/1111/333"等）一律清除；出厂默认配置与疑似正式数据保留并列入报告确认。</li>
+</ul>
+
+<h3>1.2 清理结果（前后行数对比，完整快照见 backup/cleanup_counts_before.txt / after.txt）</h3>
+<table>
+  <tr><th>模块</th><th>数据表</th><th>清理前</th><th>清理后</th></tr>
+  <tr><td>企业/门店/地址</td><td>biz_enterprise、biz_store、biz_enterprise_address、biz_customer_archive</td><td>9 / 14 / 7 / 6</td><td class="ok">0</td></tr>
+  <tr><td>客户/客户卡</td><td>biz_customer、biz_customer_package、biz_package_item</td><td>5 / 6 / 9</td><td class="ok">0</td></tr>
+  <tr><td>销售/订单</td><td>biz_sales_order、biz_order_item、biz_order_item_payment、biz_order_refund(+item)、biz_repayment_record、biz_operation_record</td><td>6 / 9 / 21 / 1+2 / 0 / 0</td><td class="ok">0</td></tr>
+  <tr><td>方案管理</td><td>biz_plan、biz_plan_item、biz_plan_order、biz_plan_ledger</td><td>4 / 3 / 3 / 3</td><td class="ok">0</td></tr>
+  <tr><td>回访/问卷</td><td>biz_visit_task、biz_visit_answer、biz_visit_template(+item)</td><td>0 / 0 / 3+7</td><td class="ok">0</td></tr>
+  <tr><td>考勤数据</td><td>biz_attendance_record、biz_leave、biz_schedule、biz_holiday、biz_rest_* 等</td><td>14 / 1 / 0 / 1 / 0</td><td class="ok">0</td></tr>
+  <tr><td>进销存全部</td><td>biz_product、biz_warehouse、biz_supplier、biz_inventory、biz_stock_*（6 张单据+明细）</td><td>3 / 2 / 1 / 6 / 若干</td><td class="ok">0</td></tr>
+  <tr><td>培训资料</td><td>biz_train_material(+auth/record/score/studyLog/reviewPlan)</td><td>4 / 1</td><td class="ok">0</td></tr>
+  <tr><td>通知/日志痕迹</td><td>sys_notice(+read)、sys_oper_log、sys_logininfor、sys_import_record、sys_db_backup</td><td>2+2 / 202 / 37 / 3 / 20</td><td class="ok">0</td></tr>
+  <tr><td>用户管理</td><td>sys_user、sys_user_detail、sys_user_post、sys_user_role</td><td>11 / 7 / 9 / 12</td><td class="ok">1（仅 admin）</td></tr>
+  <tr><td>员工/考勤配置</td><td>biz_employee_config、biz_attendance_config</td><td>7 / 3</td><td class="ok">1（仅 admin）/ 0</td></tr>
+  <tr><td>卡项</td><td>biz_card_item</td><td>4</td><td class="ok">3（删测试项"卡项1"）</td></tr>
+  <tr><td>考勤规则</td><td>biz_attendance_rule</td><td>4</td><td class="ok">2（保留标准班/外勤弹性班）</td></tr>
+</table>
+
+<h3>1.3 保留清单（逐表核对，行数零变化）</h3>
+<div class="grid2">
+  <div class="card green">
+    <b>系统基础数据</b>
+    <ul class="dot">
+      <li>数据字典：sys_dict_type 42 类 / sys_dict_data 166 条</li>
+      <li>系统参数：sys_config 46 条（已去重去死键）</li>
+      <li>菜单：sys_menu 350 条、sys_app_menu 54 条、app_menu_config 45 条</li>
+      <li>权限：sys_role 3 个、sys_role_menu 600 条、sys_post 4 个、sys_dept 12 个</li>
+    </ul>
+  </div>
+  <div class="card green">
+    <b>必要设置项</b>
+    <ul class="dot">
+      <li>默认轮播图 sys_banner 3 张（出厂默认）</li>
+      <li>请假类型 8 种、薪资类型 6 种</li>
+      <li>考勤规则：标准班、外勤弹性班（备注"默认"）</li>
+      <li>目标数据：biz_goal 1 条 + biz_goal_daily 365 条</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card warn">
+  <b>需要您确认的一项保留数据</b>：目标管理中的「集团年度目标」（2026 年度、目标额 1,000 万、创建于 2026-12-30）判断为正式业务目标予以保留。若为测试数据，请告知，我将一并清除（含 365 条每日分解）。
+</div>
+
+<h3>1.4 特殊处理说明</h3>
+<ul class="dot">
+  <li><b>企业介绍</b>（biz_about）：按要求清理测试内容，重置为占位（标题"企业介绍"、内容/封面清空），待上线后在「行政管理 → 企业介绍」填写正式图文。</li>
+  <li><b>考勤配置</b>：3 条均为测试配置（"333/2121212/部门测试1"）且绑定测试账号，全部清除；上线后需在「考勤配置」重新给员工绑定考勤规则。</li>
+  <li><b>卡项-货品配货关系</b>（biz_card_item_product 5 条）：因进销存货品全部清空，配货关系同步清除，避免悬空引用。</li>
+  <li><b>App 菜单孤儿记录</b> 2 条（menu_id 3044/3186 已无对应菜单）：属无效残留，已删除；App 端工作台本就不显示它们，删除对界面零影响。</li>
+  <li><b>回访问卷</b>：3 个问卷模板（含"1111/测试模板"）按指定全量清除，上线后重新创建问卷。</li>
+</ul>
+
+<h3>1.5 清理后验证 <span class="tag g">全部通过</span></h3>
+<table>
+  <tr><th>验证项</th><th>方法</th><th>结果</th></tr>
+  <tr><td>管理员登录</td><td>API 实测：验证码 → 登录 → 获取身份</td><td class="ok">通过（code=200）</td></tr>
+  <tr><td>菜单完整性</td><td>菜单接口返回 350 条、App 菜单 54 条</td><td class="ok">通过</td></tr>
+  <tr><td>字典/参数完整性</td><td>42 字典类型 / 166 字典数据 / 46 参数</td><td class="ok">通过</td></tr>
+  <tr><td>业务列表接口 26 个</td><td>企业/门店/客户/销售/订单/方案/客户卡/回访/考勤/进销存/培训/目标/财务等</td><td class="ok">全部 code=200，空数据不报错</td></tr>
+  <tr><td>系统接口 12 个</td><td>用户/角色/菜单/字典/参数/企业介绍等</td><td class="ok">通过</td></tr>
+  <tr><td>保留数据可见</td><td>卡项 3、考勤规则 2、目标 1、轮播 3、请假类型 8</td><td class="ok">正常</td></tr>
+</table>
+<p class="muted" style="font-size:12px;color:#8492a6">注：「用户管理」列表为空属预期——系统设计上管理员账号不显示在用户列表（SysUserService 主动排除 user_id=1），并非数据异常。</p>
+
+<!-- ================= 2 ================= -->
+<h2 id="r2">2. 数据库检查结果</h2>
+
+<h3>2.1 冗余数据（已在本次一并清理）</h3>
+<table>
+  <tr><th>问题</th><th>明细</th><th>处理</th></tr>
+  <tr><td>重复参数键 3 组</td><td>sys.backup.enabled / time / retainDays 各存两份（id 125-127 与 128-130），值完全相同</td><td class="ok">已删重复组</td></tr>
+  <tr><td>死参数 3 个</td><td>sys.security.captchaExpire / pwdErrMaxCount / pwdErrLockTime——后端实际读取的是 sys.account.* 同名参数，这三个零引用</td><td class="ok">已删</td></tr>
+  <tr><td>孤儿 App 菜单 2 条</td><td>sys_app_menu 中 menu_id=3044/3186 在 sys_menu 中已不存在</td><td class="ok">已删</td></tr>
+</table>
+
+<h3>2.2 冗余字段分析</h3>
+<div id="field-analysis">
+<div class="card">
+  <b>快照式冗余字段</b>（同一数据在多表重复存储，属"以空间换查询"的设计，其中一处已出现数据错位）：
+  <ul class="dot">
+    <li><b class="warn-c">biz_employee_config.dept_name / post_name / user_name</b>：部门/岗位/员工名称快照，读取实际走联表（见下方分析），快照值曾与实际组织架构不一致（已同步修正），属只写不读的冗余存储。</li>
+    <li>biz_customer_package.enterprise_name / store_name / customer_name：企业/门店/客户名称快照，订单类数据留快照有历史价值（客户改名不影响历史单据），<b>建议保留</b>。</li>
+    <li>biz_package_item.product_name、biz_plan_order.customer_name、biz_operation_record.customer_name / package_no、biz_repayment_record.*_name：同类快照字段，同上建议保留。</li>
+  </ul>
+</div>
+<div class="card" id="field-agent-report">
+  <b>字段引用深度分析</b>（对 biz_sales_order、biz_order_item、biz_customer_package、biz_employee_config 等核心表逐列核对代码引用）：
+  <ul class="dot">
+    <li><b class="warn-c">biz_employee_config.user_name / post_name / dept_name</b>：唯一发现的「只写不读」快照列——写入时保存快照，但读取全部走 sys_user / sys_post / sys_dept 联表（BizEmployeeConfigService），且快照值已与实际组织架构脱节（历史数据中曾出现"测试部门"而实际为"事业3部"）。属纯冗余存储。<b>已处理</b>：快照值已同步为最新组织架构数据（超级管理员/董事长/事业1部）；列结构保留，后续版本可去除。</li>
+    <li><b>其余快照列均为有意设计并被实际读取</b>：biz_sales_order.dept_name / store_name / customer_name / salesperson_names 等在导出、导入、方案服务、统计服务中直接读取（留历史快照防改名错位），<b>建议保留</b>。</li>
+    <li><b>无废弃字段</b>：抽查的可疑列（store_dealer、plan_selectable、refunded_quantity/refunded_amount、is_our_operation、before_photo/after_photo、based_return_id）均有代码引用（开单/退款/统计/客户档案流程），未发现零引用废列。</li>
+    <li><b>新旧并存字段 1 处（兼容设计，勿删）</b>：biz_order_item.payment_method（主付款方式）与 payment_details（付款拆分 JSON）并存——新数据写两者，旧数据只有前者，客户卡金额拆分按前者兜底归类（BizCustomerPackageService），属兼容旧数据的双写设计。</li>
+    <li><b>同义重复字段</b>：未发现真正意义上的重复列；订单级 customer_feedback 与品项级 customer_feedback 为不同粒度（订单反馈 vs 品项反馈），非重复。</li>
+    <li><b>其他数据质量风险</b>：暂无。核心表金额字段口径清晰（deal/paid/owed 分列），无双语义列。</li>
+  </ul>
+</div>
+</div>
+
+<h3>2.3 索引检查</h3>
+<div class="grid2">
+  <div class="card warn">
+    <b>冗余索引 8 处</b>（单列索引已被复合索引最左前缀覆盖，属重复维护负担）
+    <ul class="dot">
+      <li>biz_attendance_clock.idx_user_id、biz_attendance_record.idx_user_id</li>
+      <li>biz_goal_daily.idx_goal、biz_rest_day.idx_user_date</li>
+      <li>biz_schedule.idx_enterprise_id、biz_schedule.idx_user_id</li>
+      <li>biz_train_material_auth.idx_material_id、biz_train_study_log.idx_user_id</li>
+    </ul>
+  </div>
+  <div class="card warn">
+    <b>缺失索引（数据增长后有性能隐患）</b>
+    <ul class="dot">
+      <li>biz_customer_package：enterprise_id+store_id、order_no、expire_date（客户卡筛选高频）</li>
+      <li>biz_operation_record：order_id、package_item_id（卡项金额拆分回查高频）</li>
+      <li>biz_repayment_record / biz_plan_order：order_no、企业+门店</li>
+      <li>biz_stock_*_item.product_id、biz_sales_order.dept_id 等</li>
+    </ul>
+  </div>
+</div>
+<p>当前表数据量小（清理后多为空表），暂无慢查询压力；但客户卡、操作记录、进销存为上线后增长最快的表，建议上线前或数据量破万前执行补索引（SQL 见第 3 节）。</p>
+
+<h3>2.4 字符集不统一 <span class="tag g">已处理</span></h3>
+<p>69 张表为 <code>utf8mb4_0900_ai_ci</code>（全部 biz_* 业务表），35 张表仍为 <code>utf8_general_ci</code>（sys_* 系统表、hr_*、qrtz_*、gen_*）。跨字符集 JOIN 时 MySQL 隐式转换会导致索引失效甚至报错（Illegal mix of collations）。当前业务表与系统表存在多处关联查询（用户/部门/角色），属于隐患。<b>已于 2026-12-31 完成统一</b>：93 张表已统一为 utf8mb4_0900_ai_ci；仅 qrtz_* 11 张 Quartz 调度框架表因框架内部外键约束保留 utf8_general_ci（表间自洽、仅调度器自身读取，零业务影响）。</p>
+
+<h3>2.5 其他风险提示</h3>
+<table>
+  <tr><th>风险</th><th>说明</th><th>建议</th></tr>
+  <tr><td>第三方密钥明文</td><td>云存储 SecretId/SecretKey、地图安全密钥存于 sys_config，为明文</td><td>限制参数查看权限、上线后定期轮换密钥</td></tr>
+  <tr><td>高德地图 Key 双键并存</td><td>sys.amap.jsKey（地图组件实际读取、有值）与 sys.amap.jsApiKey（设置页表单映射、为空）；在设置页修改"JS API Key"存在不生效的可能</td><td class="ok">已统一：前端映射改指 sys.amap.jsKey，空参数行已删除，设置页修改即刻生效</td></tr>
+  <tr><td>初始密码双轨</td><td>sys.user.initPassword 与 sys.security.initPassword 并存（同为 123456），两处代码均在使用</td><td>暂不合并；如需统一须同步修改代码，勿单删任一条</td></tr>
+  <tr><td>备份文件留存</td><td>sys_db_backup 记录已清空，但历史备份文件仍在磁盘</td><td>上线后清理旧备份文件；本次全量备份请异地保存</td></tr>
+</table>
+
+<!-- ================= 3 ================= -->
+<h2 id="r3">3. 优化执行记录（2026-12-31 已全部执行）</h2>
+<p>原始脚本留档：<code>backup\optimize_suggestions_20261231.sql</code>，执行明细：</p>
+<ul class="dot">
+  <li><b>一、删除 8 处冗余索引</b> <span class="tag g">已执行</span> 全部删除，复查仅剩 Quartz 框架自带 1 处（非业务索引，不动）；</li>
+  <li><b>二、补充业务索引</b> <span class="tag g">已执行</span> 共 19 个（计划 18 个 + 调拨明细 product_id 补漏 1 个）；执行中发现 3 个进销存明细表已有同名索引，自动跳过未重复创建；</li>
+  <li><b>三、字符集统一</b> <span class="tag g">已执行</span> 22 张 sys/hr 表 + 2 张 gen 表转为 utf8mb4_0900_ai_ci；qrtz_* 11 张因框架外键约束保留（零业务影响）；</li>
+  <li><b>四、参数配置</b> <span class="tag g">已执行</span> 高德 Key 统一为 sys.amap.jsKey（前端 sysConfig 映射已同步修改并重建），空参数行已删；员工配置快照值已同步为最新组织数据；初始密码双轨按计划暂不合并（需同步改代码）。</li>
+</ul>
+<pre><span class="cm">-- 示例（完整内容见 optimize_suggestions_20261231.sql）</span>
+<span class="cm">-- 删冗余索引</span>
+ALTER TABLE biz_attendance_clock DROP INDEX idx_user_id;
+<span class="cm">-- 补业务索引</span>
+ALTER TABLE biz_customer_package ADD INDEX idx_enterprise_store (enterprise_id, store_id);
+ALTER TABLE biz_operation_record ADD INDEX idx_order_id (order_id);
+<span class="cm">-- 字符集统一</span>
+ALTER TABLE sys_user CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;</pre>
+<div class="card blue"><b>执行说明</b>：全部优化已于 2026-12-31 执行完毕（执行前备份：<code>backup\fuchenpro_backup_20261231.sql</code>）。执行后回归验证：管理员登录 + 9 个核心接口全部 code=200，冗余索引复查清零，字符集 93/104 张统一，参数 45 条（去重去死后）。</div>
+
+<!-- ================= 4 ================= -->
+<h2 id="r4">4. 上线检查清单</h2>
+<table>
+  <tr><th>#</th><th>事项</th><th>状态/建议</th></tr>
+  <tr><td>1</td><td>全量数据库备份</td><td class="ok">已完成（2026-12-31）</td></tr>
+  <tr><td>2</td><td>测试数据清理与验证</td><td class="ok">已完成</td></tr>
+  <tr><td>3</td><td>前端生产构建（web + App H5）</td><td class="ok">已完成（front/dist、AppV3/dist/build/h5）</td></tr>
+  <tr><td>4</td><td>软件使用说明书</td><td class="ok">已交付（软件使用说明书.html）</td></tr>
+  <tr><td>5</td><td>执行优化 SQL（索引/字符集/参数统一）</td><td class="ok">已完成（2026-12-31）</td></tr>
+  <tr><td>6</td><td>修改 admin 初始密码、开启密码策略</td><td>上线首日必做</td></tr>
+  <tr><td>7</td><td>核对第三方密钥（云存储/地图）并限制参数权限</td><td>上线首日必做</td></tr>
+  <tr><td>8</td><td>创建组织架构/员工账号/角色分配</td><td>按说明书「6. 上线初始化说明」操作</td></tr>
+  <tr><td>9</td><td>录入基础资料（卡项/货品/供应商/仓库）</td><td>按说明书操作</td></tr>
+  <tr><td>10</td><td>配置考勤规则绑定、核对系统配置项</td><td>按说明书操作</td></tr>
+  <tr><td>11</td><td>生产服务器部署与备份任务开启（02:00 自动备份）</td><td>部署时验证</td></tr>
+</table>
+
+<div class="footer">
+  赛诺美生管理系统 · 上线准备报告 ｜ 生成于 2026-12-31 ｜ 配套文件：backup\fuchenpro_backup_20261231.sql（全量备份）、backup\cleanup_test_data_20261231.sql（清理脚本）、backup\optimize_suggestions_20261231.sql（优化建议）
+</div>
+
+</div>
+</body>
+</html>

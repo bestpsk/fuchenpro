@@ -17,8 +17,8 @@
         class="menu-item"
         @click="handleMenuClick(item)"
       >
-        <view class="icon-wrapper" :style="{ background: getIconBg(item, index) }">
-          <u-icon :name="item.icon" size="20" color="#FFFFFF" />
+        <view class="icon-wrapper" :style="getIconBg(item, index)">
+          <u-icon :name="item.icon" size="20" :color="item.iconColor || '#fff'" />
         </view>
         <text class="menu-text">{{ item.title }}</text>
       </view>
@@ -29,6 +29,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useMenuStore } from '@/store/modules/menu'
+import { gradientFrom, shadowFrom } from '@/utils/color'
 
 const menuStore = useMenuStore()
 
@@ -36,18 +37,18 @@ const displayMenus = computed(() => {
   return menuStore.quickMenus.slice(0, 5)
 })
 
-/** 4 色循环渐变（钉钉/企业微信风：增强品牌识别度） */
+/** 明快渐变基色（与工作台菜单一致）：数据库配置优先 */
 const colorPalette = [
-  'linear-gradient(135deg, #3D6DF7 0%, #5B8FF9 100%)',  // 蓝
-  'linear-gradient(135deg, #00B42A 0%, #4ECB3D 100%)',  // 绿
-  'linear-gradient(135deg, #FF7D00 0%, #FFA940 100%)',  // 橙
-  'linear-gradient(135deg, #722ED1 0%, #B36EFF 100%)',  // 紫
-  'linear-gradient(135deg, #0FC6C2 0%, #2BD4D0 100%)'   // 青
+  '#3D6DF7',  // 业务蓝
+  '#2F9E6E',  // 进销存绿
+  '#FF7D35',  // 考勤橙
+  '#7C5CE7',  // 财务紫
+  '#2DA8A8'   // 行政青
 ]
 
 function getIconBg(item, index) {
-  if (item.bgColor) return item.bgColor
-  return colorPalette[index % colorPalette.length]
+  const base = item.bgColor || colorPalette[index % colorPalette.length]
+  return { background: gradientFrom(base), boxShadow: `0 4rpx 12rpx ${shadowFrom(base, 0.25)}` }
 }
 
 function handleMenuClick(item) {
@@ -148,10 +149,10 @@ function handleMore() {
     align-items: center;
     justify-content: center;
     transition: all 150ms cubic-bezier(0.16, 1, 0.3, 1);
-    box-shadow: 0 4rpx 12rpx rgba(61, 109, 247, 0.20);
+    box-shadow: 0 4rpx 12rpx rgba(31, 41, 59, 0.06);
 
     &:active {
-      box-shadow: 0 2rpx 6rpx rgba(61, 109, 247, 0.30);
+      box-shadow: 0 2rpx 6rpx rgba(31, 41, 59, 0.10);
     }
   }
 

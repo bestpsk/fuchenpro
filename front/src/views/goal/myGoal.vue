@@ -204,8 +204,8 @@ const metricMap = {
   3: { label: '出货金额', unit: '元' },
   4: { label: '品项件数', unit: '件' },
   5: { label: '品项金额', unit: '元' },
-  6: { label: '到店客次', unit: '人次' },
-  7: { label: '新客数', unit: '人次' },
+  6: { label: '到店客数', unit: '人' },
+  7: { label: '新客数', unit: '人' },
   8: { label: '活跃门店数', unit: '家' }
 }
 

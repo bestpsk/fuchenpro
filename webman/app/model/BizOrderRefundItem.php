@@ -15,6 +15,7 @@ class BizOrderRefundItem extends Model
 
     protected $fillable = [
         'refund_id', 'order_item_id', 'card_item_id', 'product_name',
-        'unit_price', 'quantity', 'used_quantity', 'consumed_amount'
+        'unit_price', 'quantity', 'used_quantity', 'consumed_amount',
+        'refund_quantity', 'refund_amount',
     ];
 }

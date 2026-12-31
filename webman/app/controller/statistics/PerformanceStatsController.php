@@ -107,7 +107,7 @@ class PerformanceStatsController
             'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 5],
             'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 6],
             'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 7],
-            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 8],
+            'giftAmount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 8],
             'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 9],
         ];
         $excelUtil = new ExcelUtil();
@@ -140,7 +140,7 @@ class PerformanceStatsController
             'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 6],
             'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 7],
             'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 8],
-            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 9],
+            'giftAmount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 9],
             'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 10],
         ];
         $excelUtil = new ExcelUtil();
@@ -172,7 +172,7 @@ class PerformanceStatsController
             'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 5],
             'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 6],
             'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 7],
-            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 8],
+            'giftAmount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 8],
             'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 9],
         ];
         $excelUtil = new ExcelUtil();
@@ -205,7 +205,7 @@ class PerformanceStatsController
             'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 6],
             'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 7],
             'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 8],
-            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 9],
+            'giftAmount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 9],
             'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 10],
         ];
         $excelUtil = new ExcelUtil();
@@ -254,7 +254,7 @@ class PerformanceStatsController
             'owedAmount' => ['name' => '欠款金额', 'cellType' => 'numeric', 'sort' => 5],
             'cashAmount' => ['name' => '现金金额', 'cellType' => 'numeric', 'sort' => 6],
             'cardAmount' => ['name' => '耗卡金额', 'cellType' => 'numeric', 'sort' => 7],
-            'giftCount' => ['name' => '赠送次数', 'cellType' => 'numeric', 'sort' => 8],
+            'giftAmount' => ['name' => '赠送金额', 'cellType' => 'numeric', 'sort' => 8],
             'operationCustomerCount' => ['name' => '操作客数', 'cellType' => 'numeric', 'sort' => 9],
         ];
         $excelUtil = new ExcelUtil();

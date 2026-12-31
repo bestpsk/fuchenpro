@@ -44,7 +44,7 @@
           <text class="label">货值合计</text>
           <text class="value">¥{{ formatAmount(planInfo.goodsAmount) }}</text>
         </view>
-        <view class="info-row" v-if="planInfo.discountDiff != null">
+        <view class="info-row" v-if="planInfo.discountDiff != null && planInfo.planType !== '1'">
           <u-icon name="rmb-circle" size="20" color="#86909C" />
           <text class="label">让利差额(货品侧)</text>
           <text class="value">¥{{ formatAmount(planInfo.discountDiff) }}</text>

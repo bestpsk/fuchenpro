@@ -12,6 +12,14 @@
         <text>{{ selectedEnterpriseName || '全部企业' }}</text>
         <text class="filter-arrow">▾</text>
       </view>
+      <view class="filter-item" :class="{ active: !!queryParams.storeId }" @click="openStorePicker">
+        <text>{{ selectedStoreName || '门店' }}</text>
+        <text class="filter-arrow">▾</text>
+      </view>
+      <view class="filter-item" :class="{ active: !!queryParams.status }" @click="openStatusPicker">
+        <text>{{ selectedStatusLabel || '套餐状态' }}</text>
+        <text class="filter-arrow">▾</text>
+      </view>
       <view class="filter-item" :class="{ active: queryParams.remaining === '1' }" @click="setRemaining('1')">有卡余</view>
       <view class="filter-item" :class="{ active: queryParams.remaining === '0' }" @click="setRemaining('0')">已用完</view>
       <view v-if="hasFilter" class="filter-item filter-clear" @click="resetFilter">重置</view>
@@ -21,23 +29,24 @@
     <view v-if="list.length === 0 && !loading" class="empty-tip">暂无客户卡数据</view>
     <view v-for="item in list" :key="item.packageItemId" class="card-item">
       <view class="card-header">
-        <text class="card-title">{{ item.customerName || '-' }}</text>
+        <view style="display: flex; align-items: center;">
+          <u-icon name="tags-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+          <text class="card-title">{{ item.customerName || '-' }}</text>
+        </view>
         <text class="status-badge" :class="statusClass(item.status)">{{ statusText(item.status) }}</text>
       </view>
       <view class="card-line">{{ item.enterpriseName || '-' }} · {{ item.storeName || '-' }}</view>
-      <view class="card-line">套餐：{{ item.packageName || '-' }}（{{ item.packageNo || '-' }}）</view>
       <view class="card-line">
-        卡项：{{ item.cardItemName || item.productName || '-' }}
+        卡项：{{ item.cardItemName || item.productName || '-' }} · 单次价 {{ money(item.unitPrice) }}
         <text v-if="String(item.serviceType) === '1'" class="type-tag tag-warning">门店操作</text>
         <text v-else-if="String(item.serviceType) === '2'" class="type-tag tag-primary">驻店操作</text>
       </view>
-      <view class="card-line">品项：{{ item.productName || '-' }} · 单次价 {{ money(item.unitPrice) }}</view>
       <view class="stat-row">
         <view class="stat-col"><text class="stat-num">{{ item.totalQuantity ?? 0 }}</text><text class="stat-label">总次数</text></view>
         <view class="stat-col"><text class="stat-num">{{ item.usedQuantity ?? 0 }}</text><text class="stat-label">已用</text></view>
         <view class="stat-col"><text class="stat-num" :class="Number(item.remainingQuantity) > 0 ? 'num-good' : 'num-zero'">{{ item.remainingQuantity ?? 0 }}</text><text class="stat-label">剩余次数</text></view>
       </view>
-      <view class="card-line">已耗金额 {{ money(item.paidAmount) }} · 欠款 {{ money(item.owedAmount) }} · 套餐实付 {{ money(item.packagePaidAmount) }}</view>
+      <view class="card-line">实付 {{ money(item.paidAmount) }} · 欠款 {{ money(item.owedAmount) }} · 消耗 {{ money(item.consumedAmount) }}</view>
       <view class="card-foot">到期：{{ item.expireDate || '-' }} · 购买：{{ formatDate(item.createTime) }}</view>
     </view>
 
@@ -59,6 +68,38 @@
         </scroll-view>
       </view>
     </u-popup>
+
+    <!-- 套餐状态选择弹层 -->
+    <u-popup :show="showStatusPopup" mode="bottom" round="16" closeable @close="showStatusPopup = false">
+      <view class="picker-popup">
+        <view class="picker-title">选择套餐状态</view>
+        <input class="picker-search-input" v-model="statusSearchKeyword" placeholder="搜索状态" placeholder-class="field-placeholder" confirm-type="search" />
+        <scroll-view scroll-y class="picker-list">
+          <view class="picker-item" :class="{ active: !queryParams.status }" @click="onFilterStatusSelect('')">
+            <text class="picker-item-text">全部状态</text>
+          </view>
+          <view v-for="opt in filteredStatusOptions" :key="opt.value" class="picker-item" :class="{ active: queryParams.status === opt.value }" @click="onFilterStatusSelect(opt.value)">
+            <text class="picker-item-text">{{ opt.label }}</text>
+          </view>
+        </scroll-view>
+      </view>
+    </u-popup>
+
+    <!-- 门店选择弹层 -->
+    <u-popup :show="showStorePopup" mode="bottom" round="16" closeable @close="showStorePopup = false">
+      <view class="picker-popup">
+        <view class="picker-title">选择门店</view>
+        <input class="picker-search-input" v-model="storeSearchKeyword" placeholder="搜索门店名称" placeholder-class="field-placeholder" confirm-type="search" @input="onStoreSearchInput" @confirm="searchStoreForFilter" />
+        <scroll-view scroll-y class="picker-list">
+          <view class="picker-item" :class="{ active: !queryParams.storeId }" @click="onFilterStoreSelect(null)">
+            <text class="picker-item-text">全部门店</text>
+          </view>
+          <view v-for="item in storeSearchResults" :key="item.storeId" class="picker-item" :class="{ active: queryParams.storeId === item.storeId }" @click="onFilterStoreSelect(item)">
+            <text class="picker-item-text">{{ item.storeName }}</text>
+          </view>
+        </scroll-view>
+      </view>
+    </u-popup>
   </view>
 </template>
 
@@ -67,12 +108,20 @@ import { ref, computed } from 'vue'
 import { onLoad, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app'
 import { listCustomerCard } from '@/api/business/customerCard'
 import { listEnterprise } from '@/api/business/enterprise'
+import { listStore } from '@/api/business/store'
 
 const list = ref([])
 const loading = ref(false)
 const finished = ref(false)
 const total = ref(0)
-const queryParams = ref({ pageNum: 1, pageSize: 20, keyword: '', enterpriseId: null, remaining: '' })
+const queryParams = ref({ pageNum: 1, pageSize: 20, keyword: '', enterpriseId: null, storeId: null, status: '', remaining: '' })
+
+// 套餐状态选项（与 web 端一致：0=未使用 1=使用中 2=已用完）
+const statusOptions = [
+  { label: '未使用', value: '0' },
+  { label: '使用中', value: '1' },
+  { label: '已用完', value: '2' }
+]
 
 const showEnterprisePopup = ref(false)
 const enterpriseSearchKeyword = ref('')
@@ -80,7 +129,27 @@ const enterpriseSearchResults = ref([])
 const selectedEnterpriseName = ref('')
 let enterpriseSearchTimer = null
 
-const hasFilter = computed(() => !!queryParams.value.enterpriseId || !!queryParams.value.remaining)
+const showStatusPopup = ref(false)
+const statusSearchKeyword = ref('')
+
+const showStorePopup = ref(false)
+const storeSearchKeyword = ref('')
+const storeSearchResults = ref([])
+const selectedStoreName = ref('')
+let storeSearchTimer = null
+
+const hasFilter = computed(() => !!queryParams.value.enterpriseId || !!queryParams.value.storeId || !!queryParams.value.status || !!queryParams.value.remaining)
+
+const selectedStatusLabel = computed(() => {
+  const opt = statusOptions.find(o => o.value === queryParams.value.status)
+  return opt ? opt.label : ''
+})
+
+const filteredStatusOptions = computed(() => {
+  const kw = statusSearchKeyword.value.trim()
+  if (!kw) return statusOptions
+  return statusOptions.filter(o => o.label.includes(kw))
+})
 
 async function getList(reset = false) {
   if (loading.value) return
@@ -112,8 +181,49 @@ function setRemaining(val) {
 
 function resetFilter() {
   queryParams.value.enterpriseId = null
+  queryParams.value.storeId = null
+  queryParams.value.status = ''
   queryParams.value.remaining = ''
   selectedEnterpriseName.value = ''
+  selectedStoreName.value = ''
+  getList(true)
+}
+
+function openStatusPicker() {
+  statusSearchKeyword.value = ''
+  showStatusPopup.value = true
+}
+
+function onFilterStatusSelect(value) {
+  queryParams.value.status = value
+  showStatusPopup.value = false
+  getList(true)
+}
+
+function openStorePicker() {
+  showStorePopup.value = true
+  searchStoreForFilter()
+}
+
+function onStoreSearchInput() {
+  clearTimeout(storeSearchTimer)
+  storeSearchTimer = setTimeout(() => searchStoreForFilter(), 300)
+}
+
+async function searchStoreForFilter() {
+  const res = await listStore({ pageNum: 1, pageSize: 50, storeName: storeSearchKeyword.value || undefined })
+  storeSearchResults.value = res.rows || []
+}
+
+function onFilterStoreSelect(item) {
+  if (!item) {
+    queryParams.value.storeId = null
+    selectedStoreName.value = ''
+  } else {
+    queryParams.value.storeId = item.storeId
+    selectedStoreName.value = item.storeName
+  }
+  showStorePopup.value = false
   getList(true)
 }
 

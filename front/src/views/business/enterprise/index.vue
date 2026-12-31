@@ -370,7 +370,7 @@
         <el-descriptions-item label="方案金额">{{ currentPlan.planAmount }}</el-descriptions-item>
         <el-descriptions-item label="配赠金额">{{ currentPlan.giftAmount }}</el-descriptions-item>
         <el-descriptions-item label="货值合计">{{ currentPlan.goodsAmount ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="让利差额(货品侧)">
+        <el-descriptions-item v-if="currentPlan.planType !== '1'" label="让利差额(货品侧)">
           <span :style="{ color: parseFloat(currentPlan.discountDiff) > 0 ? '#e6a23c' : '' }">{{ currentPlan.discountDiff ?? '-' }}</span>
         </el-descriptions-item>
         <el-descriptions-item label="服务额度(驻店操作)">{{ currentPlan.serviceQuota ?? 0 }}</el-descriptions-item>

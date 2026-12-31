@@ -68,6 +68,7 @@
             <view v-for="(item, idx) in categoryData" :key="idx" class="category-item">
               <view class="category-header">
                 <view class="category-dot" :style="{ background: categoryColors[idx % categoryColors.length] }"></view>
+                <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="category-name">{{ item.categoryName || categoryNames[item.category] || item.category }}</text>
                 <text class="category-amount">¥{{ formatMoney(item.totalExpense || item.total_expense || 0) }}</text>
               </view>
@@ -96,7 +97,10 @@
                 <text class="rank-index-text">{{ idx + 1 }}</text>
               </view>
               <view class="rank-info">
-                <text class="rank-name">{{ item.deptName }}</text>
+                <view style="display: flex; align-items: center;">
+                  <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                  <text class="rank-name">{{ item.deptName }}</text>
+                </view>
                 <text class="rank-count">{{ item.count || 0 }}次</text>
               </view>
               <text class="rank-amount">¥{{ formatMoney(item.totalExpense || item.total_expense || 0) }}</text>
@@ -121,7 +125,10 @@
                 <text class="rank-index-text">{{ idx + 1 }}</text>
               </view>
               <view class="rank-info">
-                <text class="rank-name">{{ item.userName || item.applicantName }}</text>
+                <view style="display: flex; align-items: center;">
+                  <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                  <text class="rank-name">{{ item.userName || item.applicantName }}</text>
+                </view>
                 <text class="rank-count">{{ item.count || 0 }}次</text>
               </view>
               <text class="rank-amount">¥{{ formatMoney(item.totalExpense || item.total_expense || 0) }}</text>

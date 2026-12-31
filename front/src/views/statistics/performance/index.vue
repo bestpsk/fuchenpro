@@ -48,7 +48,11 @@
               <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="赠送次数" prop="giftCount" min-width="100" align="center" />
+          <el-table-column label="赠送金额" min-width="110" align="right">
+            <template #default="{ row }">
+              <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作客数" prop="operationCustomerCount" min-width="100" align="center" />
         </el-table>
       </el-tab-pane>
@@ -101,7 +105,11 @@
               <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="赠送次数" prop="giftCount" min-width="100" align="center" />
+          <el-table-column label="赠送金额" min-width="110" align="right">
+            <template #default="{ row }">
+              <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作客数" prop="operationCustomerCount" min-width="100" align="center" />
         </el-table>
       </el-tab-pane>
@@ -153,7 +161,11 @@
               <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="赠送次数" prop="giftCount" min-width="100" align="center" />
+          <el-table-column label="赠送金额" min-width="110" align="right">
+            <template #default="{ row }">
+              <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作客数" prop="operationCustomerCount" min-width="100" align="center" />
         </el-table>
       </el-tab-pane>
@@ -206,7 +218,11 @@
               <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="赠送次数" prop="giftCount" min-width="100" align="center" />
+          <el-table-column label="赠送金额" min-width="110" align="right">
+            <template #default="{ row }">
+              <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作客数" prop="operationCustomerCount" min-width="100" align="center" />
         </el-table>
       </el-tab-pane>
@@ -258,7 +274,11 @@
               <span class="amount-blue">{{ formatMoney(row.cardAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="赠送次数" prop="giftCount" min-width="100" align="center" />
+          <el-table-column label="赠送金额" min-width="110" align="right">
+            <template #default="{ row }">
+              <span class="amount-blue">{{ formatMoney(row.giftAmount) }}</span>
+            </template>
+          </el-table-column>
           <el-table-column label="操作客数" prop="operationCustomerCount" min-width="100" align="center" />
         </el-table>
       </el-tab-pane>
@@ -541,11 +561,11 @@ function buildSummary({ columns, data }, skipColumns = 1) {
       sums[index] = ''
       return
     }
-    const fields = ['dealCustomerCount', 'dealAmount', 'paidAmount', 'owedAmount', 'cashAmount', 'cardAmount', 'giftCount', 'operationCustomerCount']
+    const fields = ['dealCustomerCount', 'dealAmount', 'paidAmount', 'owedAmount', 'cashAmount', 'cardAmount', 'giftAmount', 'operationCustomerCount']
     if (fields.includes(column.property)) {
       const values = data.map(item => Number(item[column.property]))
       const sum = values.reduce((prev, curr) => prev + curr, 0)
-      const amountFields = ['dealAmount', 'paidAmount', 'owedAmount', 'cashAmount', 'cardAmount']
+      const amountFields = ['dealAmount', 'paidAmount', 'owedAmount', 'cashAmount', 'cardAmount', 'giftAmount']
       sums[index] = amountFields.includes(column.property) ? formatMoney(sum) : sum
     } else {
       sums[index] = ''

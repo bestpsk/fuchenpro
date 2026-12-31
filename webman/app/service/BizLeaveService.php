@@ -20,6 +20,17 @@ class BizLeaveService
     {
         $query = BizLeave::query()->with('leaveType');
 
+        if (!empty($params['keyword'])) {
+            // 关键词搜索：单号 / 申请人 / 休假类型
+            $kw = trim($params['keyword']);
+            $query->where(function ($q) use ($kw) {
+                $q->where('leave_no', 'like', '%' . $kw . '%')
+                  ->orWhere('user_name', 'like', '%' . $kw . '%')
+                  ->orWhereHas('leaveType', function ($q2) use ($kw) {
+                      $q2->where('type_name', 'like', '%' . $kw . '%');
+                  });
+            });
+        }
         if (!empty($params['user_name'])) {
             $query->where('user_name', 'like', '%' . $params['user_name'] . '%');
         }
@@ -30,7 +41,12 @@ class BizLeaveService
             $query->where('leave_type_id', $params['leave_type_id']);
         }
         if (isset($params['status']) && $params['status'] !== '') {
-            $query->where('status', $params['status']);
+            // 支持多状态查询（如 1,2,3 表示已处理）
+            if (strpos($params['status'], ',') !== false) {
+                $query->whereIn('status', array_filter(explode(',', $params['status']), 'strlen'));
+            } else {
+                $query->where('status', $params['status']);
+            }
         }
         if (!empty($params['start_date']) && !empty($params['end_date'])) {
             $query->where(function ($q) use ($params) {
@@ -145,6 +161,14 @@ class BizLeaveService
             throw new \Exception('休假类型不存在');
         }
 
+        // 日期校验：起止日期必填且结束不早于开始（防止负数天数并绕过重复请假检查）
+        if (empty($data['start_date']) || empty($data['end_date'])) {
+            throw new \Exception('请选择请假起止日期');
+        }
+        if ($data['end_date'] < $data['start_date']) {
+            throw new \Exception('结束日期不能早于开始日期');
+        }
+
         // 验证重复请假（排除已撤销 status=3 和已拒绝 status=2）
         $overlapping = BizLeave::where('user_id', $data['user_id'])
             ->whereIn('status', ['0', '1'])
@@ -159,6 +183,18 @@ class BizLeaveService
             ->first();
         if ($overlapping) {
             throw new \Exception('该日期范围已有请假记录（' . $overlapping->leave_no . '），不能重复请假');
+        }
+
+        // 冲突预检（与审批通过时校验一致）：未取消行程 + 其他来源休息日，提前拦截避免"提交成功却永远无法审批"
+        $conflictDates = [];
+        for ($d = strtotime($data['start_date']); $d <= strtotime($data['end_date']); $d += 86400) {
+            $conflictDates[] = date('Y-m-d', $d);
+        }
+        $restDayService = new \app\service\BizRestDayService();
+        $conflicts = $restDayService->checkConflicts($data['user_id'], $conflictDates, 'leave');
+        if (!empty($conflicts)) {
+            $messages = array_map(fn($c) => $c['date'] . '(' . $c['reason'] . ')', $conflicts);
+            throw new \Exception('请假日期存在冲突：' . implode('、', $messages) . '。请先处理冲突行程或休息日');
         }
 
         // 重试机制：处理并发情况下 leave_no 唯一键冲突
@@ -272,14 +308,15 @@ class BizLeaveService
             throw new \Exception('只能撤销待审核或已通过的请假单');
         }
 
-        // 如果是已通过的请假单，需要删除对应的 biz_rest_day 记录
-        if ($leave->status == '1') {
-            $restDayService = new BizRestDayService();
-            $restDayService->removeLeaveRestDates($leaveId);
-        }
-
-        $leave->status = '3';
-        $leave->save();
+        // 如果是已通过的请假单，需要删除对应的 biz_rest_day 记录（与状态变更同事务，避免只删一半）
+        Db::transaction(function () use ($leave, $leaveId) {
+            if ($leave->status == '1') {
+                $restDayService = new BizRestDayService();
+                $restDayService->removeLeaveRestDates($leaveId);
+            }
+            $leave->status = '3';
+            $leave->save();
+        });
         return true;
     }
 
@@ -288,12 +325,14 @@ class BizLeaveService
      */
     public function deleteByIds($leaveIds)
     {
-        // 删除关联的休息日记录
-        $restDayService = new BizRestDayService();
-        foreach ($leaveIds as $leaveId) {
-            $restDayService->removeLeaveRestDates($leaveId);
-        }
-        return BizLeave::whereIn('leave_id', $leaveIds)->delete();
+        // 删除关联的休息日记录与请假单同事务
+        return Db::transaction(function () use ($leaveIds) {
+            $restDayService = new BizRestDayService();
+            foreach ($leaveIds as $leaveId) {
+                $restDayService->removeLeaveRestDates($leaveId);
+            }
+            return BizLeave::whereIn('leave_id', $leaveIds)->delete();
+        });
     }
 
     /**

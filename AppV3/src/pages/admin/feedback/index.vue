@@ -40,6 +40,7 @@
       <view v-if="feedbackList.length > 0" class="card-list">
         <view v-for="item in feedbackList" :key="item.feedbackId" class="feedback-card" @click="goDetail(item)">
           <view class="card-header">
+            <u-icon name="edit-pen-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="feedback-title">{{ item.title || '-' }}</text>
             <view class="status-badge" :class="'status-' + String(item.status)">{{ getStatusLabel(item.status) }}</view>
           </view>

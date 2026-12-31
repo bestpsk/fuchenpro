@@ -14,6 +14,7 @@ class SysBanner extends Model
         'title',
         'image',
         'link_url',
+        'link_title',
         'sort_order',
         'status',
         'remark',

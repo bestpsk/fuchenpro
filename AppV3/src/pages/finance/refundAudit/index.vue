@@ -35,6 +35,7 @@
         <view v-for="item in orderList" :key="fOrderId(item)" class="refund-card">
           <view class="card-header">
             <view class="header-left">
+              <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="order-no">{{ fOrderNo(item) || '-' }}</text>
             </view>
             <view class="status-tag" :class="'status-' + fRefundStatus(item)">{{ getRefundStatusName(fRefundStatus(item)) }}</view>
@@ -90,8 +91,8 @@
           <view class="ri-items-title">品项消耗明细</view>
           <view v-for="(ri, idx) in refundAuditForm.items" :key="idx" class="ri-item-row">
             <text class="ri-item-name">{{ ri.productName }}</text>
-            <text class="ri-item-qty">购{{ ri.quantity }}次/耗{{ ri.usedQuantity }}次</text>
-            <text class="ri-item-amt">¥{{ Number(ri.consumedAmount || 0).toFixed(2) }}</text>
+            <text class="ri-item-qty">购{{ ri.quantity }}次/耗{{ ri.usedQuantity }}次/退{{ ri.refundQuantity || 0 }}次</text>
+            <text class="ri-item-amt">¥{{ Number(ri.refundAmount || 0).toFixed(2) }}</text>
           </view>
         </view>
         <view class="refund-form-item">
@@ -101,7 +102,7 @@
             <text class="refund-max-btn" @click="refundAuditForm.finalAmount = refundAuditForm.refundAmount">申请额</text>
           </view>
         </view>
-        <view class="refund-warn">退款生效后订单立即终结、套餐作废，不可恢复！</view>
+        <view class="refund-warn">退款生效后：全部退完=订单终结、套餐作废不可恢复；部分退=核减对应次数/金额后继续使用。</view>
         <view class="refund-actions">
           <u-button type="info" plain text="取 消" @click="refundAuditOpen = false"></u-button>
           <u-button type="error" text="确认退款生效" :loading="refundAuditSubmitting" @click="submitRefundFinanceAudit"></u-button>
@@ -264,8 +265,8 @@ function submitRefundFinanceAudit() {
   if (!finalAmount || finalAmount <= 0) {
     return uni.$u.toast('最终退款金额必须大于0')
   }
-  if (finalAmount > Number(refundAuditForm.receivedAmount || 0) + 0.001) {
-    return uni.$u.toast('最终退款金额不能超过已收金额')
+  if (finalAmount > Number(refundAuditForm.refundAmount || 0) + 0.001) {
+    return uni.$u.toast('最终退款金额不能超过申请退款金额')
   }
   uni.showModal({
     title: '退款生效确认',

@@ -155,6 +155,13 @@
           <view class="dd-section">
             <view class="form-grid">
               <view class="form-cell">
+                <view class="fc-label"><u-icon name="order" size="14" color="#86909C"></u-icon><text>关联方案</text></view>
+                <view class="fc-field" @click="showPlanPicker = true">
+                  <text :class="{ placeholder: !form.planId }">{{ form.planName || '自动带出当前有效方案' }}</text>
+                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
+                </view>
+              </view>
+              <view class="form-cell">
                 <view class="fc-label"><u-icon name="home" size="14" color="#86909C"></u-icon><text>所属部门</text></view>
                 <view class="fc-field" @click="openDeptSelect('form')">
                   <text :class="{ placeholder: !form.deptId }">{{ getDeptNameById(form.deptId) || '搜索选择部门' }}</text>
@@ -175,13 +182,6 @@
                   <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
                 </view>
               </view>
-              <view class="form-cell">
-                <view class="fc-label"><u-icon name="order" size="14" color="#86909C"></u-icon><text>关联方案</text></view>
-                <view class="fc-field" @click="showPlanPicker = true">
-                  <text :class="{ placeholder: !form.planId }">{{ form.planName || '自动带出当前有效方案' }}</text>
-                  <u-icon name="arrow-right" size="12" color="#C9CDD4"></u-icon>
-                </view>
-              </view>
             </view>
           </view>
 
@@ -196,8 +196,8 @@
             <view class="fc-label"><u-icon name="chat" size="14" color="#86909C"></u-icon><text>顾客反馈</text></view>
             <view class="fc-textarea-wrap">
               <textarea class="fc-textarea" v-model="form.customerFeedback" placeholder="记录顾客的反馈意见..." maxlength="200"></textarea>
+              <view class="fc-textarea-counter">{{ form.customerFeedback.length }} / 200</view>
             </view>
-            <view class="fc-textarea-counter">{{ form.customerFeedback.length }} / 200</view>
           </view>
 
           <view class="dd-section">
@@ -237,8 +237,8 @@
             <view class="fc-label"><u-icon name="edit-pen" size="14" color="#86909C"></u-icon><text>备注</text></view>
             <view class="fc-textarea-wrap">
               <textarea class="fc-textarea" v-model="form.remark" placeholder="补充说明或注意事项..." maxlength="200"></textarea>
+              <view class="fc-textarea-counter">{{ form.remark.length }} / 200</view>
             </view>
-            <view class="fc-textarea-counter">{{ form.remark.length }} / 200</view>
           </view>
         </scroll-view>
 
@@ -346,8 +346,8 @@
             <view class="fc-label"><u-icon name="chat" size="14" color="#86909C"></u-icon><text>顾客反馈</text></view>
             <view class="fc-textarea-wrap">
               <textarea class="fc-textarea" v-model="trialForm.customerFeedback" placeholder="记录顾客的反馈意见..." maxlength="200"></textarea>
+              <view class="fc-textarea-counter">{{ trialForm.customerFeedback.length }} / 200</view>
             </view>
-            <view class="fc-textarea-counter">{{ trialForm.customerFeedback.length }} / 200</view>
           </view>
 
           <view class="dd-section">
@@ -387,8 +387,8 @@
             <view class="fc-label"><u-icon name="edit-pen" size="14" color="#86909C"></u-icon><text>备注</text></view>
             <view class="fc-textarea-wrap">
               <textarea class="fc-textarea" v-model="trialForm.remark" placeholder="补充说明或注意事项..." maxlength="200"></textarea>
+              <view class="fc-textarea-counter">{{ trialForm.remark.length }} / 200</view>
             </view>
-            <view class="fc-textarea-counter">{{ trialForm.remark.length }} / 200</view>
           </view>
         </scroll-view>
 
@@ -1739,13 +1739,14 @@ page { background-color: #F5F7FA; }
 /* ============ 表单 2x2 网格 ============ */
 .form-grid {
   display: flex;
+  flex-wrap: wrap;
   gap: 16rpx;
   width: 100%;
   box-sizing: border-box;
   min-width: 0;
 }
 .form-cell {
-  flex: 1;
+  flex: 1 1 48%;
   background: #F7F8FA;
   border-radius: 10rpx;
   padding: 12rpx 16rpx;

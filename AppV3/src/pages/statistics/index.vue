@@ -95,8 +95,8 @@
             <text class="sc-value">{{ currentBizData.cardAmount }}</text>
           </view>
           <view class="stat-card purple-card">
-            <text class="sc-label">赠送</text>
-            <text class="sc-value">{{ currentBizData.giftCount }}</text>
+            <text class="sc-label">赠送金额</text>
+            <text class="sc-value">{{ currentBizData.giftAmount }}</text>
           </view>
           <view class="stat-card purple-card">
             <text class="sc-label">操作客数</text>
@@ -113,7 +113,7 @@
           <view v-if="enterpriseStats.length > 0" class="enterprise-list">
             <view v-for="item in enterpriseStats" :key="item.enterpriseId" class="enterprise-item">
               <view class="enterprise-header">
-                <u-icon name="home" size="16" color="#3D6DF7"></u-icon>
+                <u-icon name="column-line" size="15" color="#3D6DF7"></u-icon>
                 <text class="enterprise-name">{{ item.enterpriseName }}</text>
               </view>
               <view class="enterprise-stats-grid">
@@ -142,8 +142,8 @@
                   <text class="es-value orange">{{ formatAmount(item.cardAmount) }}</text>
                 </view>
                 <view class="es-item">
-                  <text class="es-label">赠送</text>
-                  <text class="es-value purple">{{ item.giftCount || 0 }}</text>
+                  <text class="es-label">赠送金额</text>
+                  <text class="es-value purple">{{ formatAmount(item.giftAmount) }}</text>
                 </view>
                 <view class="es-item">
                   <text class="es-label">操作客数</text>
@@ -168,7 +168,10 @@
             <view v-for="(r, idx) in deptTop" :key="'d' + idx" class="rank-item">
               <view class="rank-no" :class="'top-' + (idx + 1)">{{ idx + 1 }}</view>
               <view class="rank-main">
-                <text class="rank-name">{{ r.deptName || '未知部门' }}</text>
+                <view class="rank-name-row">
+                  <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                  <text class="rank-name">{{ r.deptName || '未知部门' }}</text>
+                </view>
                 <text class="rank-sub">成交客数 {{ r.dealCustomerCount || 0 }}</text>
               </view>
               <text class="rank-amount">{{ formatAmount(r.dealAmount) }}</text>
@@ -179,7 +182,10 @@
             <view v-for="(r, idx) in userTop" :key="'u' + idx" class="rank-item">
               <view class="rank-no" :class="'top-' + (idx + 1)">{{ idx + 1 }}</view>
               <view class="rank-main">
-                <text class="rank-name">{{ r.userName || '-' }}</text>
+                <view class="rank-name-row">
+                  <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                  <text class="rank-name">{{ r.userName || '-' }}</text>
+                </view>
                 <text class="rank-sub">{{ r.deptName ? r.deptName + ' · ' : '' }}成交客数 {{ r.dealCustomerCount || 0 }}</text>
               </view>
               <text class="rank-amount">{{ formatAmount(r.dealAmount) }}</text>
@@ -250,6 +256,7 @@
           <view v-if="stockInExpanded" class="detail-list">
             <view v-for="(item, idx) in stockInData" :key="idx" class="detail-item">
               <view class="detail-left">
+                <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="detail-name">{{ item.productName }}</text>
               </view>
               <view class="detail-right">
@@ -271,6 +278,7 @@
           <view v-if="stockOutExpanded" class="detail-list">
             <view v-for="(item, idx) in stockOutData" :key="idx" class="detail-item">
               <view class="detail-left">
+                <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="detail-name">{{ item.productName }}</text>
               </view>
               <view class="detail-right">
@@ -291,7 +299,10 @@
           </view>
           <view v-if="turnoverExpanded" class="detail-list">
             <view v-for="(item, idx) in turnoverData" :key="idx" class="detail-item turnover-item">
-              <text class="detail-name">{{ item.productName }}</text>
+              <view class="detail-left">
+                <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
+                <text class="detail-name">{{ item.productName }}</text>
+              </view>
               <view class="turnover-row">
                 <view class="turnover-cell">
                   <text class="turnover-label">期初</text>
@@ -326,19 +337,19 @@
         </view>
 
         <view class="attend-grid">
-          <view class="attend-item">
+          <view class="attend-item green-item">
             <text class="attend-val green">{{ attendStats.normal }}</text>
             <text class="attend-label">正常</text>
           </view>
-          <view class="attend-item">
+          <view class="attend-item orange-item">
             <text class="attend-val orange">{{ attendStats.late }}</text>
             <text class="attend-label">迟到</text>
           </view>
-          <view class="attend-item">
+          <view class="attend-item orange-item">
             <text class="attend-val orange">{{ attendStats.early }}</text>
             <text class="attend-label">早退</text>
           </view>
-          <view class="attend-item">
+          <view class="attend-item red-item">
             <text class="attend-val red">{{ attendStats.absent }}</text>
             <text class="attend-label">缺勤</text>
           </view>
@@ -380,6 +391,7 @@
             <view v-for="item in overviewData.salesTop3" :key="item.rank" class="detail-item">
               <view class="detail-left">
                 <text class="rank-badge" :class="'rank-' + item.rank">{{ item.rank }}</text>
+                <u-icon name="column-line" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="detail-name">{{ item.productName }}</text>
               </view>
               <view class="detail-right">
@@ -439,10 +451,10 @@ const bizStats = reactive({
   cardAmountMonth: '¥0',
   cardAmountYear: '¥0',
   cardAmountCustom: '¥0',
-  giftCountToday: '0',
-  giftCountMonth: '0',
-  giftCountYear: '0',
-  giftCountCustom: '0',
+  giftAmountToday: '¥0',
+  giftAmountMonth: '¥0',
+  giftAmountYear: '¥0',
+  giftAmountCustom: '¥0',
   operationCustomerToday: '0',
   operationCustomerMonth: '0',
   operationCustomerYear: '0',
@@ -495,7 +507,7 @@ const currentBizData = computed(() => {
     owedAmount: bizStats['owedAmount' + suffix],
     cashAmount: bizStats['cashAmount' + suffix],
     cardAmount: bizStats['cardAmount' + suffix],
-    giftCount: bizStats['giftCount' + suffix],
+    giftAmount: bizStats['giftAmount' + suffix],
     operationCustomer: bizStats['operationCustomer' + suffix],
     operationAmount: bizStats['operationAmount' + suffix]
   }
@@ -681,7 +693,7 @@ async function loadBizData() {
     const oa_field = data.owedAmount || {}
     const ca = data.cashAmount || {}
     const cda = data.cardAmount || {}
-    const gc = data.giftCount || {}
+    const gc = data.giftAmount || {}
     const oc = data.operationCustomerCount || {}
     const oa = data.operationAmount || {}
 
@@ -703,9 +715,9 @@ async function loadBizData() {
     bizStats.cardAmountToday = formatAmount(cda.today || 0)
     bizStats.cardAmountMonth = formatAmount(cda.month || 0)
     bizStats.cardAmountYear = formatAmount(cda.year || 0)
-    bizStats.giftCountToday = String(gc.today || 0)
-    bizStats.giftCountMonth = String(gc.month || 0)
-    bizStats.giftCountYear = String(gc.year || 0)
+    bizStats.giftAmountToday = formatAmount(gc.today || 0)
+    bizStats.giftAmountMonth = formatAmount(gc.month || 0)
+    bizStats.giftAmountYear = formatAmount(gc.year || 0)
     bizStats.operationCustomerToday = String(oc.today || 0)
     bizStats.operationCustomerMonth = String(oc.month || 0)
     bizStats.operationCustomerYear = String(oc.year || 0)
@@ -731,7 +743,7 @@ async function loadBizDataCustom() {
     const oa_field = data.owedAmount || {}
     const ca = data.cashAmount || {}
     const cda = data.cardAmount || {}
-    const gc = data.giftCount || {}
+    const gc = data.giftAmount || {}
     const oc = data.operationCustomerCount || {}
     const oa = data.operationAmount || {}
 
@@ -741,7 +753,7 @@ async function loadBizDataCustom() {
     bizStats.owedAmountCustom = formatAmount(oa_field.custom || 0)
     bizStats.cashAmountCustom = formatAmount(ca.custom || 0)
     bizStats.cardAmountCustom = formatAmount(cda.custom || 0)
-    bizStats.giftCountCustom = String(gc.custom || 0)
+    bizStats.giftAmountCustom = formatAmount(gc.custom || 0)
     bizStats.operationCustomerCustom = String(oc.custom || 0)
     bizStats.operationAmountCustom = formatAmount(oa.custom || 0)
   } catch (e) {
@@ -959,26 +971,57 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   gap: 16rpx;
   overflow: hidden;
 }
+/* 经营概览：指标卡与上方页签栏、下方「销售排行」标题区块拉开间距 */
+.overview-section {
+  padding-top: 24rpx;
+}
+.overview-section .section-block {
+  margin-top: 24rpx;
+}
 .stat-card {
   flex: 1;
   min-width: calc(33.33% - 12rpx);
   box-sizing: border-box;
-  background: #fff;
   border-radius: 16rpx;
-  padding: 20rpx 16rpx;
-  box-shadow: 0 2rpx 12rpx rgba(61,109,247,0.06);
+  padding: 22rpx 16rpx;
   display: flex;
   flex-direction: column;
-  gap: 6rpx;
-  &.blue-card { border-left: 6rpx solid #3D6DF7; }
-  &.green-card { border-left: 6rpx solid #00B42A; }
-  &.red-card { border-left: 6rpx solid #F53F3F; }
-  &.orange-card { border-left: 6rpx solid #FF6B35; }
-  &.purple-card { border-left: 6rpx solid #722ED1; }
+  gap: 8rpx;
+  box-shadow: 0 4rpx 16rpx rgba(83, 92, 180, 0.08);
+  &.blue-card {
+    background: linear-gradient(135deg, #EDF2FF 0%, #DCE6FF 100%);
+    .sc-label { color: #6C82C4; }
+    .sc-value { color: #2B4FC8; }
+    .sc-sub { color: #97A8E2; }
+  }
+  &.orange-card {
+    background: linear-gradient(135deg, #ECEAFF 0%, #DAD4FF 100%);
+    .sc-label { color: #7A70C2; }
+    .sc-value { color: #4A3CC6; }
+    .sc-sub { color: #A79CE8; }
+  }
+  &.purple-card {
+    background: linear-gradient(135deg, #F3EBFF 0%, #E5D8FF 100%);
+    .sc-label { color: #8B6FC6; }
+    .sc-value { color: #6B3CC4; }
+    .sc-sub { color: #B5A0E8; }
+  }
+  &.green-card {
+    background: linear-gradient(135deg, #E7F4FA 0%, #D1E8F4 100%);
+    .sc-label { color: #5C8DA6; }
+    .sc-value { color: #1A6E94; }
+    .sc-sub { color: #8FBAD2; }
+  }
+  &.red-card {
+    background: linear-gradient(135deg, #FBEAF3 0%, #F2D6E6 100%);
+    .sc-label { color: #AE658C; }
+    .sc-value { color: #A23D74; }
+    .sc-sub { color: #D69FC0; }
+  }
 }
-.sc-label { font-size: 22rpx; color: #86909C; }
-.sc-value { font-size: 30rpx; font-weight: 700; color: #1D2129; line-height: 1.2; }
-.sc-sub { font-size: 22rpx; color: #C9CDD4; }
+.sc-label { font-size: 22rpx; }
+.sc-value { font-size: 32rpx; font-weight: 700; line-height: 1.2; }
+.sc-sub { font-size: 22rpx; }
 
 .section-block {
   background: #fff;
@@ -1026,11 +1069,11 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .es-label { font-size: 20rpx; color: #86909C; }
 .es-value {
   font-size: 26rpx; font-weight: 700; line-height: 1.2;
-  &.blue { color: #3D6DF7; }
-  &.orange { color: #FF6B35; }
-  &.green { color: #00B42A; }
-  &.red { color: #F53F3F; }
-  &.purple { color: #722ED1; }
+  &.blue { color: #2B4FC8; }
+  &.orange { color: #4A3CC6; }
+  &.green { color: #1A6E94; }
+  &.red { color: #A23D74; }
+  &.purple { color: #6B3CC4; }
 }
 
 .detail-list { display: flex; flex-direction: column; gap: 12rpx; margin-top: 16rpx; }
@@ -1053,9 +1096,9 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   display: flex; align-items: center; justify-content: center;
   font-size: 22rpx; font-weight: 700; color: #fff;
   background: #C9CDD4;
-  &.rank-1 { background: #F53F3F; }
-  &.rank-2 { background: #FF7D00; }
-  &.rank-3 { background: #FFB400; }
+  &.rank-1 { background: #6B3CC4; }
+  &.rank-2 { background: #4A3CC6; }
+  &.rank-3 { background: #2B4FC8; }
 }
 
 .turnover-item { flex-direction: column; gap: 12rpx; }
@@ -1093,19 +1136,21 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   flex: 1;
   box-sizing: border-box;
   min-width: 0;
-  background: #fff;
   border-radius: 16rpx;
   padding: 24rpx 16rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8rpx;
-  box-shadow: 0 2rpx 12rpx rgba(61,109,247,0.06);
+  box-shadow: 0 4rpx 16rpx rgba(83, 92, 180, 0.08);
+  &.green-item { background: linear-gradient(135deg, #E7F4FA 0%, #D1E8F4 100%); }
+  &.orange-item { background: linear-gradient(135deg, #ECEAFF 0%, #DAD4FF 100%); }
+  &.red-item { background: linear-gradient(135deg, #FBEAF3 0%, #F2D6E6 100%); }
 }
 .attend-val { font-size: 40rpx; font-weight: 700; line-height: 1;
-  &.green { color: #3D6DF7; }
-  &.orange { color: #FF7D00; }
-  &.red { color: #F53F3F; }
+  &.green { color: #1A6E94; }
+  &.orange { color: #4A3CC6; }
+  &.red { color: #A23D74; }
 }
 .attend-label { font-size: 24rpx; color: #86909C; }
 
@@ -1118,7 +1163,7 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #3D6DF7, #6B8FF9);
+  background: linear-gradient(90deg, #2B4FC8, #6B3CC4);
   border-radius: 8rpx;
   transition: width 0.3s ease;
 }
@@ -1126,7 +1171,7 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   display: block;
   text-align: right;
   font-size: 28rpx;
-  color: #3D6DF7;
+  color: #4A3CC6;
   font-weight: 600;
   margin-top: 8rpx;
 }
@@ -1191,11 +1236,12 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  &.top-1 { background: #FFF3E8; color: #FF7D00; }
-  &.top-2 { background: #E8F3FF; color: #3D6DF7; }
-  &.top-3 { background: #E8FFEA; color: #00B42A; }
+  &.top-1 { background: #F0E9FF; color: #6B3CC4; }
+  &.top-2 { background: #ECEAFF; color: #4A3CC6; }
+  &.top-3 { background: #E4EDFF; color: #2B4FC8; }
 }
 .rank-main { flex: 1; display: flex; flex-direction: column; gap: 4rpx; overflow: hidden; }
+.rank-name-row { display: flex; align-items: center; }
 .rank-name { font-size: 28rpx; color: #1D2129; font-weight: 500; }
 .rank-sub { font-size: 22rpx; color: #86909C; }
 .rank-amount { font-size: 28rpx; color: #3D6DF7; font-weight: 600; flex-shrink: 0; }

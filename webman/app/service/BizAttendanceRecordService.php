@@ -85,21 +85,33 @@ class BizAttendanceRecordService
             }
 
             if ($clockType === '0' && $rule) {
-                if ($rule->work_latitude && $rule->work_longitude && !empty($data['latitude']) && !empty($data['longitude'])) {
-                    $distance = $this->calculateDistance(
-                        $data['latitude'], $data['longitude'],
-                        $rule->work_latitude, $rule->work_longitude
-                    );
-                    \support\Log::info('考勤距离校验(clock)', [
-                        'user_id' => $userId,
-                        'user_location' => [$data['latitude'], $data['longitude']],
-                        'rule_location' => [$rule->work_latitude, $rule->work_longitude],
-                        'distance' => $distance,
-                        'allowed_distance' => $rule->allowed_distance,
-                        'is_in_range' => $distance <= $rule->allowed_distance
-                    ]);
-                    if ($distance > $rule->allowed_distance) {
-                        return ['error' => '不在考勤范围内，距离考勤点' . intval($distance) . '米'];
+                if ($rule->work_latitude && $rule->work_longitude) {
+                    // 规则配置了考勤点时坐标必填，防止客户端不传坐标绕过围栏；
+                    // 业务开启"手动输入地址"（biz.attendance.allowManualAddress）时放行无坐标打卡
+                    $allowManualAddress = \app\service\SysConfigService::getConfigValue('biz.attendance.allowManualAddress', 'true') !== 'false';
+                    $hasLocation = isset($data['latitude'], $data['longitude'])
+                        && $data['latitude'] !== '' && $data['longitude'] !== ''
+                        && is_numeric($data['latitude']) && is_numeric($data['longitude']);
+                    if (!$hasLocation) {
+                        if (!$allowManualAddress) {
+                            return ['error' => '无法获取定位，请开启手机定位后打卡'];
+                        }
+                    } else {
+                        $distance = $this->calculateDistance(
+                            $data['latitude'], $data['longitude'],
+                            $rule->work_latitude, $rule->work_longitude
+                        );
+                        \support\Log::info('考勤距离校验(clock)', [
+                            'user_id' => $userId,
+                            'user_location' => [$data['latitude'], $data['longitude']],
+                            'rule_location' => [$rule->work_latitude, $rule->work_longitude],
+                            'distance' => $distance,
+                            'allowed_distance' => $rule->allowed_distance,
+                            'is_in_range' => $distance <= $rule->allowed_distance
+                        ]);
+                        if ($distance > $rule->allowed_distance) {
+                            return ['error' => '不在考勤范围内，距离考勤点' . intval($distance) . '米'];
+                        }
                     }
                 }
             } else if ($clockType === '1') {
@@ -136,6 +148,14 @@ class BizAttendanceRecordService
                         throw $e;
                     }
                 }
+            }
+
+            // 30秒内重复打卡拦截（防双击/并发重复提交产生流水噪音）
+            $recentClock = \app\model\BizAttendanceClock::where('record_id', $record->record_id)
+                ->where('clock_time', '>=', date('Y-m-d H:i:s', time() - 30))
+                ->exists();
+            if ($recentClock) {
+                return ['error' => '打卡过于频繁，请稍后再试'];
             }
 
             $clockData = [
@@ -175,20 +195,23 @@ class BizAttendanceRecordService
             ->orderBy('clock_time', 'desc')
             ->first();
 
-        $attendanceStatus = $this->calculateAttendanceStatus($firstClock, $lastClock, $record->user_id);
+        $attendanceStatus = $this->calculateAttendanceStatus($firstClock, $lastClock, $record->user_id, $record->attendance_date);
+
+        // 只有上班卡（首末为同一条流水）时下班字段留空，表示"进行中"，避免下班时间显示成上班时间
+        $onlyClockIn = !$firstClock || !$lastClock || $lastClock->clock_id === $firstClock->clock_id;
 
         $updateData = [
             'clock_count' => $clockCount,
             'clock_in_time' => $firstClock ? $firstClock->clock_time : null,
-            'clock_out_time' => $lastClock ? $lastClock->clock_time : null,
+            'clock_out_time' => $onlyClockIn ? null : $lastClock->clock_time,
             'clock_in_latitude' => $firstClock ? $firstClock->latitude : null,
             'clock_in_longitude' => $firstClock ? $firstClock->longitude : null,
             'clock_in_address' => $firstClock ? $firstClock->address : '',
             'clock_in_photo' => $firstClock ? $firstClock->photo : '',
-            'clock_out_latitude' => $lastClock ? $lastClock->latitude : null,
-            'clock_out_longitude' => $lastClock ? $lastClock->longitude : null,
-            'clock_out_address' => $lastClock ? $lastClock->address : '',
-            'clock_out_photo' => $lastClock ? $lastClock->photo : '',
+            'clock_out_latitude' => $onlyClockIn ? null : $lastClock->latitude,
+            'clock_out_longitude' => $onlyClockIn ? null : $lastClock->longitude,
+            'clock_out_address' => $onlyClockIn ? '' : $lastClock->address,
+            'clock_out_photo' => $onlyClockIn ? '' : $lastClock->photo,
             'attendance_status' => $attendanceStatus,
             'rule_id' => $rule ? $rule->rule_id : ($record->rule_id ?? null),
             'outside_reason' => $firstClock ? ($firstClock->outside_reason ?? '') : '',
@@ -201,8 +224,13 @@ class BizAttendanceRecordService
         $record->update($updateData);
     }
 
-    private function calculateAttendanceStatus($firstClock, $lastClock, $userId)
+    private function calculateAttendanceStatus($firstClock, $lastClock, $userId, $attendanceDate = null)
     {
+        // 休息日/节假日/请假当天打卡不判迟到早退（与考勤自动补录排除口径一致，避免休息日打卡被标"迟到"）
+        if ($attendanceDate && $this->isRestOrHoliday($userId, $attendanceDate)) {
+            return '0';
+        }
+
         $configService = new \app\service\BizAttendanceConfigService();
         // 根据首次打卡的 work_type 确定规则类型
         $clockType = $firstClock ? ($firstClock->work_type ?? '0') : '0';
@@ -263,6 +291,29 @@ class BizAttendanceRecordService
         if ($isLate) return '1';
         if ($isEarly) return '2';
         return '0';
+    }
+
+    /**
+     * 判断某天对某员工是否休息日或法定假日（含请假审批通过生成的 leave 类型休息日）
+     * 口径与考勤自动补录的排除规则一致：biz_rest_day 行 + 生效按周方案 + 法定假日
+     */
+    private function isRestOrHoliday($userId, $date)
+    {
+        if (\app\model\BizHoliday::where('status', '0')
+            ->where('start_date', '<=', $date)
+            ->where('end_date', '>=', $date)
+            ->exists()) {
+            return true;
+        }
+        if (\app\model\BizRestDay::where('user_id', $userId)->where('rest_date', $date)->exists()) {
+            return true;
+        }
+        $plan = (new \app\service\BizRestPlanService())->getUserEffectivePlan($userId, $date);
+        if ($plan) {
+            $dayMap = [1 => 'monday', 2 => 'tuesday', 3 => 'wednesday', 4 => 'thursday', 5 => 'friday', 6 => 'saturday', 7 => 'sunday'];
+            return $plan->{$dayMap[date('N', strtotime($date))]} === '1';
+        }
+        return false;
     }
 
     public function getTodayClockList($userId)

@@ -74,7 +74,13 @@
           </div>
         </el-form-item>
         <el-form-item label="跳转链接" prop="linkUrl">
-          <el-input v-model="form.linkUrl" placeholder="请输入跳转链接（可选）" />
+          <div style="display: flex; gap: 8px; width: 100%">
+            <el-input v-model="form.linkUrl" placeholder="请输入跳转链接（可选）" />
+            <el-button icon="Connection" @click="openLinkPicker">选择</el-button>
+          </div>
+        </el-form-item>
+        <el-form-item label="链接标题" prop="linkTitle">
+          <el-input v-model="form.linkTitle" placeholder="跳转页顶部显示的标题（可选）" />
         </el-form-item>
         <el-form-item label="排序号" prop="sortOrder">
           <el-input-number v-model="form.sortOrder" :min="0" :max="999" controls-position="right" />
@@ -92,6 +98,39 @@
         <div class="dialog-footer">
           <el-button type="primary" @click="submitForm">确 定</el-button>
           <el-button @click="cancel">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <el-dialog title="选择跳转链接" v-model="linkPickerOpen" width="620px" append-to-body>
+      <el-tabs v-model="linkPickerMode">
+        <el-tab-pane label="企业小报链接" name="about">
+          <el-table :data="aboutList" size="small" max-height="320" @row-click="pickAboutLink" style="width: 100%; cursor: pointer">
+            <el-table-column label="标题" prop="aboutTitle" :show-overflow-tooltip="true" />
+            <el-table-column label="创建时间" prop="createTime" width="160" />
+            <el-table-column label="操作" width="80">
+              <template #default="scope">
+                <el-button link type="primary" @click.stop="pickAboutLink(scope.row)">选用</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-empty v-if="aboutList.length === 0" description="暂无企业小报，可使用「自定义链接」" :image-size="60" />
+        </el-tab-pane>
+        <el-tab-pane label="自定义链接" name="custom">
+          <el-form label-width="80px">
+            <el-form-item label="链接地址">
+              <el-input v-model="customLink.url" placeholder="https://..." />
+            </el-form-item>
+            <el-form-item label="链接标题">
+              <el-input v-model="customLink.title" placeholder="跳转页顶部显示的标题（可选）" />
+            </el-form-item>
+          </el-form>
+        </el-tab-pane>
+      </el-tabs>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button v-if="linkPickerMode === 'custom'" type="primary" @click="confirmCustomLink">确 定</el-button>
+          <el-button @click="linkPickerOpen = false">取 消</el-button>
         </div>
       </template>
     </el-dialog>
@@ -138,6 +177,7 @@
 
 <script setup>
 import { listBanner, getBanner, addBanner, updateBanner, delBanner } from "@/api/system/banner"
+import { listAbout } from "@/api/admin/about"
 import "vue-cropper/dist/index.css"
 import { VueCropper } from "vue-cropper"
 import request from '@/utils/request'
@@ -262,10 +302,41 @@ function cancel() {
 }
 
 function reset() {
-  form.value = { bannerId: undefined, title: undefined, image: undefined, linkUrl: undefined, sortOrder: 0, status: "0", remark: undefined }
+  form.value = { bannerId: undefined, title: undefined, image: undefined, linkUrl: undefined, linkTitle: undefined, sortOrder: 0, status: "0", remark: undefined }
   proxy.resetForm("bannerRef")
 }
 
+// ===== 跳转链接选择弹窗 =====
+const linkPickerOpen = ref(false)
+const linkPickerMode = ref('about')
+const aboutList = ref([])
+const customLink = ref({ url: '', title: '' })
+
+function openLinkPicker() {
+  linkPickerMode.value = 'about'
+  if (aboutList.value.length === 0) {
+    listAbout({ pageNum: 1, pageSize: 50 }).then(res => {
+      aboutList.value = res.rows || []
+    })
+  }
+  linkPickerOpen.value = true
+}
+
+function pickAboutLink(row) {
+  form.value.linkUrl = `/pages/admin/about/detail?aboutId=${row.aboutId}`
+  form.value.linkTitle = row.aboutTitle || ''
+  linkPickerOpen.value = false
+}
+
+function confirmCustomLink() {
+  if (!customLink.value.url) {
+    proxy.$modal.msgWarning('请输入链接地址')
+    return
+  }
+  form.value.linkUrl = customLink.value.url
+  form.value.linkTitle = customLink.value.title || ''
+  linkPickerOpen.value = false
+}
 function handleQuery() {
   queryParams.value.pageNum = 1
   getList()

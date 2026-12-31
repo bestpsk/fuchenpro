@@ -68,3 +68,8 @@ export function changePlanStatus(planId, status) {
 export function handlePlanRemaining(data) {
   return request({ url: '/business/plan/remaining/handle', method: 'post', data })
 }
+
+/** 查询方案额度变动流水（发货/操作/回滚/退款回收/手工调整） */
+export function listPlanLedger(planId) {
+  return request({ url: '/business/plan/ledger', method: 'get', params: { planId } })
+}

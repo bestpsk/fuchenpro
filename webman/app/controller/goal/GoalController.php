@@ -36,6 +36,9 @@ class GoalController
         $service = new BizGoalService();
         $goal = $service->selectGoalById($goalId);
         if (!$goal) return AjaxResult::error('目标不存在');
+        if (!$service->checkGoalInScope($goalId, $request->loginUser)) {
+            return AjaxResult::error('目标不在您的数据权限范围内');
+        }
         return AjaxResult::success($goal);
     }
 
@@ -76,6 +79,17 @@ class GoalController
             $data = convert_to_snake_case($request->post());
             $data['update_by'] = $request->loginUser->user->user_name ?? '';
             $service = new BizGoalService();
+
+            // 越权校验：目标须在数据可见范围内
+            if (!$service->checkGoalInScope(intval($data['goal_id'] ?? 0), $request->loginUser)) {
+                return AjaxResult::error('目标不在您的数据权限范围内');
+            }
+            // 归属变更时校验新归属对象是否在数据权限内
+            if (isset($data['owner_type'], $data['owner_id'])
+                && !$service->checkOwnerScope(strval($data['owner_type']), intval($data['owner_id']), $request->loginUser)) {
+                return AjaxResult::error('归属对象不在您的数据权限范围内');
+            }
+
             $result = $service->updateGoal($data);
             return AjaxResult::toAjax($result ? 1 : 0);
         } catch (\Throwable $e) {
@@ -97,6 +111,12 @@ class GoalController
         $goalIds = explode(',', $goalIds);
         $goalIds = array_map('intval', array_filter($goalIds));
         $service = new BizGoalService();
+        // 越权校验：批量删除不允许夹带数据权限外的目标
+        foreach ($goalIds as $goalId) {
+            if (!$service->checkGoalInScope($goalId, $request->loginUser)) {
+                return AjaxResult::error('包含不在您数据权限范围内的目标，无法删除');
+            }
+        }
         $result = $service->deleteGoalByIds($goalIds);
         return AjaxResult::toAjax($result ? 1 : 0);
     }
@@ -112,6 +132,9 @@ class GoalController
             $service = new BizGoalService();
             $goal = $service->selectGoalById(intval($goalId));
             if (!$goal) return AjaxResult::error('目标不存在');
+            if (!$service->checkGoalInScope(intval($goalId), $request->loginUser)) {
+                return AjaxResult::error('目标不在您的数据权限范围内');
+            }
             return AjaxResult::success($progressService->calculateProgress($goal));
         }
 
@@ -171,6 +194,10 @@ class GoalController
             $adjustBy = $request->loginUser->user->user_name ?? '';
 
             $service = new BizGoalService();
+            // 越权校验
+            if (!$service->checkGoalInScope($goalId, $request->loginUser)) {
+                return AjaxResult::error('目标不在您的数据权限范围内');
+            }
             $goal = $service->adjustGoal($goalId, $newValue, $reason, $adjustBy);
             return AjaxResult::success($goal);
         } catch (\Throwable $e) {
@@ -188,7 +215,11 @@ class GoalController
             $parentGoalId = intval($request->post('parentGoalId'));
             $children = $request->post('children', []);
             $service = new BizGoalService();
-            $service->splitGoal($parentGoalId, $children);
+            // 越权校验：父目标须在数据可见范围内（子项归属范围在服务层校验）
+            if (!$service->checkGoalInScope($parentGoalId, $request->loginUser)) {
+                return AjaxResult::error('父目标不在您的数据权限范围内');
+            }
+            $service->splitGoal($parentGoalId, $children, $request->loginUser);
             return AjaxResult::success('拆解成功');
         } catch (\Throwable $e) {
             return AjaxResult::error($e->getMessage());
@@ -203,6 +234,9 @@ class GoalController
             return AjaxResult::error('参数 parentGoalId 不能为空');
         }
         $service = new BizGoalService();
+        if (!$service->checkGoalInScope($parentGoalId, $request->loginUser)) {
+            return AjaxResult::error('目标不在您的数据权限范围内');
+        }
         $list = $service->getChildrenGoals($parentGoalId);
         return AjaxResult::success(['children' => $list]);
     }
@@ -216,6 +250,10 @@ class GoalController
             $goalId = intval(end($parts));
         }
         $service = new BizGoalService();
+        // 越权校验：不允许对权限外目标触发重算
+        if (!$service->checkGoalInScope($goalId, $request->loginUser)) {
+            return AjaxResult::error('目标不在您的数据权限范围内');
+        }
         $result = $service->generateDailyGoals($goalId);
         return AjaxResult::toAjax($result ? 1 : 0);
     }
@@ -271,6 +309,9 @@ class GoalController
             return AjaxResult::error('参数 goalId 不能为空');
         }
         $service = new BizGoalService();
+        if (!$service->checkGoalInScope($goalId, $request->loginUser)) {
+            return AjaxResult::error('目标不在您的数据权限范围内');
+        }
         $data = $service->selectDailyDetail($goalId);
         if (!$data) {
             return AjaxResult::error('目标不存在');

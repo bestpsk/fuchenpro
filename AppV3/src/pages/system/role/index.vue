@@ -79,7 +79,7 @@
         >
           <view class="card-header">
             <view class="role-name">
-              <u-icon name="account-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="server-man" size="15" color="#3D6DF7"></u-icon>
               <text class="name-text">{{ item.roleName }}</text>
             </view>
             <view v-if="item.roleId !== 1" class="status-switch">

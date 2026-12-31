@@ -13,6 +13,7 @@
     <view v-if="warehouseList.length > 0" class="card-list">
       <view v-for="item in warehouseList" :key="item.warehouseId" class="warehouse-card" @click="goDetail(item)">
         <view class="card-header">
+          <u-icon name="folder" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
           <text class="warehouse-name">{{ item.warehouseName || '-' }}</text>
           <view class="status-badge" :class="'status-' + item.status">{{ item.status === '0' ? '正常' : '停用' }}</view>
         </view>

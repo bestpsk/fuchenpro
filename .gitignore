@@ -31,6 +31,8 @@ webman/.env.*
 
 # 数据库备份文件（含全量数据，禁止提交）
 webman/backup_*.sql
+backup/
+fuchen copy.txt
 
 # 根目录临时文件（防止误提交）
 fuchen.sql

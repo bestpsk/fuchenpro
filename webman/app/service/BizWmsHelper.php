@@ -47,6 +47,18 @@ class BizWmsHelper
                 $item[$priceField] = bcdiv((string)$item['_main_price'], (string)$packQty, 4);
             }
         }
+
+        // 数量统一归一为最小单位整数（防小数被数据库 int 列静默截断），并校验明细合法性
+        $item['quantity'] = intval(round(floatval($item['quantity'])));
+        if (floatval($item['original_quantity']) <= 0) {
+            throw new \Exception('明细录入数量必须大于0');
+        }
+        if (intval($item['quantity']) < 1) {
+            throw new \Exception('明细换算后数量不足1（最小单位），请检查录入数量');
+        }
+        if (isset($item[$priceField]) && $item[$priceField] !== '' && $item[$priceField] !== null && floatval($item[$priceField]) < 0) {
+            throw new \Exception('明细单价不能为负数');
+        }
     }
 
     /**

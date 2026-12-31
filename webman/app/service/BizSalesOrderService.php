@@ -14,7 +14,9 @@ use app\model\BizOperationRecord;
 use app\model\BizOrderRefund;
 use app\model\BizOrderRefundItem;
 use app\model\BizPlan;
+use app\model\BizPlanOrder;
 use app\service\BizCustomerArchiveService;
+use app\service\BizPlanService;
 use app\service\BizRepaymentService;
 use app\service\DataScopeService;
 use app\service\SysConfigService;
@@ -346,6 +348,10 @@ class BizSalesOrderService
             if (!$order) {
                 throw new \Exception('订单不存在');
             }
+            // 方案占用锁（防历史双关脏数据绕过）：订单实付是方案配货基准，改单会漂移基准（仅开单订单）
+            if ($order->source_type === '0' && BizPlanOrder::where('order_id', $order->order_id)->exists()) {
+                throw new \Exception('订单已被订单方案占用，订单实付为方案配货基准，不可修改');
+            }
             if (in_array($order->finance_audit_status, ['1', '2'])) {
                 throw new \Exception('订单财务已审核，不可修改');
             }
@@ -360,6 +366,10 @@ class BizSalesOrderService
             }
             if (in_array($order->refund_status, ['1', '2'])) {
                 throw new \Exception('订单退单审核中，不可修改');
+            }
+            // 已发生退款（部分退/整单退）的订单不可再编辑：已退数量/金额挂在明细上，改数量会错乱
+            if (floatval($order->refund_amount) > 0) {
+                throw new \Exception('订单已发生退款（部分退款/已退款），不可修改');
             }
 
             // 操作/还款订单不可修改，请取消后重新开单（退单方案重构决策）
@@ -581,6 +591,29 @@ class BizSalesOrderService
         });
     }
 
+    /**
+     * 开单订单关闭审核前置校验（关审只服务于纯净草稿订单的改单/取消）：
+     * ① 已被订单方案占用（biz_plan_order）：订单实付是方案配货基准，关审→改单会漂移基准，锁死；
+     * ② 已发生退款（refund_amount>0）：关审会造成"未审核却带退款"残留态并留二次退缺口，锁死；
+     * ③ 有还款/操作痕迹：生效事实不可回退，只能走退单流程冲销。
+     * 仅对 source_type='0' 开单订单生效（钉死点6）：操作/还款订单（'1'/'2'）关审即回滚机制，不得拦截。
+     */
+    private function assertSalesOrderAuditClosable($order)
+    {
+        if ($order->source_type !== '0') {
+            return;
+        }
+        if (BizPlanOrder::where('order_id', $order->order_id)->exists()) {
+            throw new \Exception('订单已被订单方案占用，订单实付为方案配货基准，不可关闭审核');
+        }
+        if (floatval($order->refund_amount) > 0) {
+            throw new \Exception('订单已发生退款，不可关闭审核（已生效退款不可回退为未审核态）');
+        }
+        if ($this->hasRepaymentOrOperationTrace($order)) {
+            throw new \Exception('订单存在还款/操作记录，不可关闭审核，请走退单流程冲销');
+        }
+    }
+
     // 企业审核订单
 
     public function enterpriseAudit($orderId, $auditBy, $action = 'open')
@@ -619,6 +652,11 @@ class BizSalesOrderService
                 if ($order->finance_audit_status === '1') {
                     throw new \Exception('财务已审核，不能取消企业审核');
                 }
+                // 钉死点3：退单冻结期显式拦截（不依赖"先关财务才能关企业"的间接链）
+                if (in_array($order->refund_status, ['1', '2'])) {
+                    throw new \Exception('订单退单审核中，不可关闭审核');
+                }
+                $this->assertSalesOrderAuditClosable($order);
                 return BizSalesOrder::where('order_id', $orderId)->update([
                     'enterprise_audit_status' => '0',
                     'enterprise_audit_by' => null,
@@ -647,6 +685,8 @@ class BizSalesOrderService
                 if (in_array($order->refund_status, ['1', '2'])) {
                     throw new \Exception('订单退单审核中，不可取消财务审核');
                 }
+                // 开单订单关审加锁（方案占用/已退款/有痕迹禁止关审）；操作/还款订单放行走下方回滚
+                $this->assertSalesOrderAuditClosable($order);
                 $result = BizSalesOrder::where('order_id', $orderId)->update([
                     'finance_audit_status' => '0',
                     'finance_audit_by' => null,
@@ -753,6 +793,10 @@ class BizSalesOrderService
         return Db::transaction(function () use ($orderId) {
             $order = BizSalesOrder::find($orderId);
             if (!$order) return false;
+            // 方案占用锁（防历史双关脏数据绕过）：订单实付是方案配货基准，取消会破坏方案基准（仅开单订单，不误伤操作/还款取消回滚）
+            if ($order->source_type === '0' && BizPlanOrder::where('order_id', $orderId)->exists()) {
+                throw new \Exception('订单已被订单方案占用，订单实付为方案配货基准，不可取消');
+            }
             // 所有订单取消须双审核开关关闭（先关财务→再关企业→才可取消）
             if ($order->finance_audit_status === '1') {
                 throw new \Exception('财务审核已开启，请先关闭财务审核再取消订单');
@@ -769,6 +813,10 @@ class BizSalesOrderService
             // 退单审核中的订单不可取消
             if (in_array($order->refund_status, ['1', '2'])) {
                 throw new \Exception('订单退单审核中，不可取消');
+            }
+            // 已发生退款（部分退）的订单不可直接取消：剩余部分请继续走退单流程
+            if (floatval($order->refund_amount) > 0) {
+                throw new \Exception('订单已发生部分退款，剩余部分请通过退单流程处理，不可直接取消');
             }
 
             // 开单订单：存在还款记录（任何状态）或操作消耗痕迹时不可取消，须走退单流程
@@ -1037,6 +1085,8 @@ class BizSalesOrderService
 
     /**
      * 保存订单明细的付款方式子表记录（订单服务内部与历史数据导入共用）
+     * 付款拆分双写主从：biz_order_item_payment 表是统计查询主数据（HomeStats/EnterpriseStats 按方式/槽位聚合），
+     * biz_order_item.payment_details JSON 仅作列表展示快照；两处由同一事务维护，勿单改其一
      * @param int $itemId 订单明细ID
      * @param array $validDetails 付款方式明细 [['method'=>'cash','amount'=>1000],...]（耗卡行可带 slot）
      */
@@ -1291,6 +1341,7 @@ class BizSalesOrderService
 
     /**
      * 换算内部实现（订单已加载，避免重复查询），返回 received/consumed/calc 与品项消耗明细
+     * 铁律1：可退量 = 初始量 − 已核销量 − 已退款量；铁律4：退款金额=Σ(退数量×实付单价)，与权益减量同口径
      */
     private function calcRefundAmountInternal($order)
     {
@@ -1298,9 +1349,13 @@ class BizSalesOrderService
             throw new \Exception('操作/还款订单不支持退单，请直接取消订单');
         }
 
-        // 双关校验：与取消订单规则一致，须先关闭财务审核与企业审核才能退单
-        if ($order->finance_audit_status === '1' || $order->enterprise_audit_status === '1') {
-            throw new \Exception('订单审核已开启，请先关闭企业审核和财务审核后再操作退单');
+        // 双开校验（退单=对已生效交易的冲销，前置=双审开启）：未生效订单走取消，不走退单
+        if ($order->enterprise_audit_status !== '1' || $order->finance_audit_status !== '1') {
+            if ($order->enterprise_audit_status === '1') {
+                // 部分审核态（企业已审、财务未审）：定为未生效不可退，不落"能退一半"灰区
+                throw new \Exception('订单未生效（企业已审、财务未审），不可退单：请先完成财务审核，或关闭企业审核后取消订单');
+            }
+            throw new \Exception('订单未生效（审核开关未开启），不可退单：未生效订单请直接取消');
         }
 
         // 开单订单：按套餐项已消耗次数换算
@@ -1317,19 +1372,27 @@ class BizSalesOrderService
 
         $items = [];
         $consumedTotal = '0';
+        $refundableTotal = '0';
         foreach ($order->items as $orderItem) {
             $key = ($orderItem->card_item_id ?? 0) . '|' . $orderItem->product_name;
             $usedQty = $usedMap[$key] ?? 0;
+            $refundedQty = intval($orderItem->refunded_quantity ?? 0);
+            $qty = intval($orderItem->quantity ?? 0);
+            // 铁律1：可退量 = 初始量 − 已核销量 − 已退款量
+            $refundableQty = max(0, $qty - $usedQty - $refundedQty);
             $unitPrice = floatval($orderItem->unit_price ?? 0);
             $consumedAmount = bcmul((string)$usedQty, (string)$unitPrice, 2);
             $consumedTotal = bcadd($consumedTotal, $consumedAmount, 2);
+            $refundableTotal = bcadd($refundableTotal, bcmul((string)$refundableQty, (string)$unitPrice, 2), 2);
             $items[] = [
                 'order_item_id' => $orderItem->item_id,
                 'card_item_id' => $orderItem->card_item_id,
                 'product_name' => $orderItem->product_name,
                 'unit_price' => $unitPrice,
-                'quantity' => intval($orderItem->quantity ?? 0),
+                'quantity' => $qty,
                 'used_quantity' => $usedQty,
+                'refunded_quantity' => $refundedQty,
+                'refundable_quantity' => $refundableQty,
                 'consumed_amount' => floatval($consumedAmount),
             ];
         }
@@ -1339,18 +1402,24 @@ class BizSalesOrderService
             ->where('status', '1')
             ->sum('repayment_amount');
         $received = bcadd((string)$order->paid_amount, (string)$repayTotal, 2);
+        // 已退款累计（铁律1 防超退）
+        $refundedTotal = bcadd((string)$order->refund_amount, '0', 2);
         $calc = bccomp($received, $consumedTotal, 2) > 0 ? bcsub($received, $consumedTotal, 2) : '0';
         return [
             'source_type' => '0',
             'received_amount' => floatval($received),
             'consumed_amount' => floatval($consumedTotal),
             'calc_amount' => floatval($calc),
+            'refunded_amount' => floatval($refundedTotal),
+            'refundable_amount' => floatval($refundableTotal),
             'items' => $items,
         ];
     }
 
     /**
      * 申请退单：服务端重新换算（不信任前端金额），创建退单记录与明细快照，订单进入申请中
+     * 支持部分退：$data['items'] = [{order_item_id, refund_quantity}]，缺省=全部可退数量（整单退）
+     * 铁律1：可退量=初始−已核销−已退，逐品项校验防超退；铁律3：退单关联 order_item 明细行
      */
     public function applyRefund($orderId, $data, $applyBy)
     {
@@ -1369,10 +1438,6 @@ class BizSalesOrderService
             if ($order->source_type !== '0') {
                 throw new \Exception('操作/还款订单不支持退单，请直接取消订单');
             }
-            // 开单订单必须存在还款/操作关联，否则走普通取消即可
-            if (!$this->hasRepaymentOrOperationTrace($order)) {
-                throw new \Exception('订单无还款/操作记录，请直接取消订单');
-            }
 
             $reason = trim($data['refund_reason'] ?? '');
             if ($reason === '') {
@@ -1382,14 +1447,51 @@ class BizSalesOrderService
                 throw new \Exception('退单原因不能超过500字');
             }
 
-            // 服务端重新换算
+            // 服务端重新换算（铁律1/4：可退量=初始−已核销−已退，退款金额=Σ(退数量×实付单价)）
             $calc = $this->calcRefundAmountInternal($order);
-            $refundAmount = round(floatval($data['refund_amount'] ?? $calc['calc_amount']), 2);
-            if ($refundAmount <= 0) {
-                throw new \Exception('退款金额必须大于0');
+
+            // 部分退：前端传 items=[{order_item_id|orderItemId, refund_quantity|refundQuantity}]；缺省=全部可退数量（整单退）
+            $requestItems = [];
+            if (isset($data['items']) && is_array($data['items']) && !empty($data['items'])) {
+                foreach ($data['items'] as $ri) {
+                    $itemId = intval($ri['order_item_id'] ?? $ri['orderItemId'] ?? 0);
+                    $qty = intval($ri['refund_quantity'] ?? $ri['refundQuantity'] ?? 0);
+                    if ($itemId > 0) {
+                        $requestItems[$itemId] = $qty;
+                    }
+                }
             }
-            if ($refundAmount > $calc['received_amount'] + 0.001) {
-                throw new \Exception('退款金额不能超过已收金额 ' . $calc['received_amount']);
+            $refundItems = [];
+            $refundAmount = '0';
+            foreach ($calc['items'] as $item) {
+                $refundQty = array_key_exists($item['order_item_id'], $requestItems)
+                    ? $requestItems[$item['order_item_id']]
+                    : $item['refundable_quantity'];
+                if ($refundQty < 0) {
+                    throw new \Exception('品项【' . $item['product_name'] . '】退数量不能为负数');
+                }
+                if ($refundQty > $item['refundable_quantity']) {
+                    throw new \Exception('品项【' . $item['product_name'] . '】超出可退数量（可退 ' . $item['refundable_quantity'] . '，本次退 ' . $refundQty . '）：已核销/已退部分不可退');
+                }
+                if ($refundQty === 0) {
+                    continue;
+                }
+                $itemRefund = bcmul((string)$refundQty, (string)$item['unit_price'], 2);
+                $refundAmount = bcadd($refundAmount, $itemRefund, 2);
+                $refundItems[] = $item + ['refund_quantity' => $refundQty, 'refund_amount' => floatval($itemRefund)];
+            }
+
+            // 铁律1 防超退：退款金额不超过「已收 − 已消耗 − 已退款」
+            $maxRefundable = bcsub(bcsub((string)$calc['received_amount'], (string)$calc['consumed_amount'], 2), (string)$calc['refunded_amount'], 2);
+            if (bccomp($maxRefundable, '0', 2) < 0) {
+                $maxRefundable = '0';
+            }
+            if (bccomp($refundAmount, $maxRefundable, 2) > 0) {
+                throw new \Exception('退款金额超出可退上限（可退 ' . $maxRefundable . '，本次申请 ' . $refundAmount . '）：已核销/已退部分不可退');
+            }
+            $refundAmount = round(floatval($refundAmount), 2);
+            if ($refundAmount <= 0) {
+                throw new \Exception('退款金额必须大于0（无剩余可退数量）');
             }
 
             $now = date('Y-m-d H:i:s');
@@ -1397,7 +1499,7 @@ class BizSalesOrderService
                 'order_id' => $orderId,
                 'received_amount' => $calc['received_amount'],
                 'consumed_amount' => $calc['consumed_amount'],
-                'calc_amount' => $calc['calc_amount'],
+                'calc_amount' => $refundAmount,
                 'refund_amount' => $refundAmount,
                 'refund_reason' => $reason,
                 'status' => '0',
@@ -1407,8 +1509,8 @@ class BizSalesOrderService
                 'update_time' => $now,
             ]);
 
-            // 明细快照（换算依据留档）
-            foreach ($calc['items'] as $item) {
+            // 明细快照（换算依据留档，铁律3：退单关联 order_item 明细行）
+            foreach ($refundItems as $item) {
                 BizOrderRefundItem::create([
                     'refund_id' => $refund->refund_id,
                     'order_item_id' => $item['order_item_id'],
@@ -1418,6 +1520,8 @@ class BizSalesOrderService
                     'quantity' => $item['quantity'],
                     'used_quantity' => $item['used_quantity'],
                     'consumed_amount' => $item['consumed_amount'],
+                    'refund_quantity' => $item['refund_quantity'],
+                    'refund_amount' => $item['refund_amount'],
                 ]);
             }
 
@@ -1496,15 +1600,19 @@ class BizSalesOrderService
                 }
             }
 
-            // 财务微调最终退款额
+            // 财务微调最终退款额（铁律1：可退上限 = 已收 − 已核销 − 已退）
             $refundAmount = $refund->refund_amount;
             if ($finalAmount !== null && $finalAmount !== '') {
                 $finalAmount = round(floatval($finalAmount), 2);
                 if ($finalAmount <= 0) {
                     throw new \Exception('退款金额必须大于0');
                 }
-                if ($finalAmount > floatval($refund->received_amount) + 0.001) {
-                    throw new \Exception('退款金额不能超过已收金额 ' . $refund->received_amount);
+                $maxRefundable = bcsub(bcsub((string)$refund->received_amount, (string)$refund->consumed_amount, 2), (string)$order->refund_amount, 2);
+                if (bccomp($maxRefundable, '0', 2) < 0) {
+                    $maxRefundable = '0';
+                }
+                if ($finalAmount > floatval($maxRefundable) + 0.001) {
+                    throw new \Exception('退款金额不能超过可退上限 ' . $maxRefundable . '（已收 ' . $refund->received_amount . ' − 已核销 ' . $refund->consumed_amount . ' − 已退 ' . $order->refund_amount . '）');
                 }
                 $refundAmount = $finalAmount;
             }
@@ -1520,15 +1628,16 @@ class BizSalesOrderService
                 'update_time' => $now,
             ]);
 
-            // 按订单类型执行级联回滚并终结订单
-            $this->executeRefundEffective($order, $refundAmount, $now);
+            // 按订单类型执行级联回滚并终结订单（部分退=核减继续用，整单退=终结）
+            $this->executeRefundEffective($order, $refundAmount, $now, $refundId);
 
-            return true;
+            // 返回生效后订单状态（'5'=整单退终结 / '2'=部分退继续生效），供调用方区分文案
+            return BizSalesOrder::where('order_id', $order->order_id)->value('order_status');
         });
     }
 
     /**
-     * 撤回退单：'0'申请中/'1'企业已审 → '3'已撤回，订单 refund_status 归 '0'（明细保留供追溯）
+     * 撤回退单：'0'申请中/'1'企业已审 → '3'已撤回，订单 refund_status 归 '0'（若此前已部分退款则恢复'4'；明细保留供追溯）
      */
     public function refundCancel($refundId)
     {
@@ -1545,8 +1654,11 @@ class BizSalesOrderService
                 'status' => '3',
                 'update_time' => $now,
             ]);
+            // 已发生过部分退款的订单恢复'4'（可再次申请退单），否则恢复'0'
+            $order = BizSalesOrder::find($refund->order_id);
+            $restoreStatus = ($order && floatval($order->refund_amount) > 0) ? '4' : '0';
             BizSalesOrder::where('order_id', $refund->order_id)->update([
-                'refund_status' => '0',
+                'refund_status' => $restoreStatus,
                 'update_time' => $now,
             ]);
             return true;
@@ -1555,64 +1667,160 @@ class BizSalesOrderService
 
     /**
      * 退单生效级联（仅开单订单，按参考.txt 规则）：
-     * 套餐作废+欠款清零+剩余次数清零；关联操作订单批量置'5'并标记操作记录 return_order_id；
-     * 有效还款记录（0/1）置'2'、对应还款订单置'5'；档案与操作记录保留（快照留痕）；
-     * 不做金额/次数还原——原单已退，所有关联单据一并锁死作为历史记录。
-     * 最后主订单置 '5' 已退款终结（移出统计口径，审核开关永久锁定）。
+     * 部分退：按退单明细行核减持卡次数/金额，订单转「部分退款」继续可用（减量后继续用）；
+     * 整单退（无可退数量剩余）：套餐作废+欠款清零+剩余次数清零，关联操作订单批量置'5'，订单终结'5'；
+     * 两种情况都做方案额度回收（铁律4：退款金额与权益减量同口径）。
+     * 档案与操作记录保留（快照留痕）。
      */
-    private function executeRefundEffective($order, $refundAmount, $now)
+    private function executeRefundEffective($order, $refundAmount, $now, $refundId = null)
     {
         $orderId = $order->order_id;
 
-        if ($order->source_type === '0') {
-            // 套餐作废、欠款清零、剩余次数清零（不再作为备货/消耗依据）
-            $package = BizCustomerPackage::where('order_id', $orderId)->first();
-            if ($package) {
-                BizCustomerPackage::where('package_id', $package->package_id)->update([
-                    'status' => '3',
-                    'owed_amount' => 0,
-                    'update_time' => $now,
-                ]);
-                BizPackageItem::where('package_id', $package->package_id)->update([
-                    'owed_amount' => 0,
-                    'remaining_quantity' => 0,
-                ]);
-                // 关联操作订单批量终结（系统级联，不受审核开关规则约束）+ 操作记录标记退单来源
-                $opOrderIds = BizOperationRecord::where('package_id', $package->package_id)
-                    ->whereNull('return_order_id')->pluck('order_id')->filter()->unique()->toArray();
-                if (!empty($opOrderIds)) {
-                    BizSalesOrder::whereIn('order_id', $opOrderIds)->whereIn('order_status', ['0', '1', '2'])
-                        ->whereNotIn('refund_status', ['1', '2'])
-                        ->update(['order_status' => '5', 'refund_status' => '3', 'update_time' => $now]);
-                }
-                BizOperationRecord::where('package_id', $package->package_id)
-                    ->whereNull('return_order_id')->update(['return_order_id' => $orderId]);
+        // 退单明细（铁律3：退数量挂在 order_item 行上）
+        $refundItems = $refundId
+            ? BizOrderRefundItem::where('refund_id', $refundId)->get()
+            : collect();
+        $refundQtyMap = [];
+        foreach ($refundItems as $ri) {
+            $refundQtyMap[intval($ri->order_item_id)] = ($refundQtyMap[intval($ri->order_item_id)] ?? 0) + intval($ri->refund_quantity);
+        }
+
+        // 累计已退（含本次），用于判定是否整单退完（铁律1：可退量=初始−已核销−已退）
+        $refundedTotal = round(floatval($order->refund_amount) + floatval($refundAmount), 2);
+        $package = BizCustomerPackage::where('order_id', $orderId)->first();
+        $usedMap = [];
+        if ($package) {
+            foreach (BizPackageItem::where('package_id', $package->package_id)->get() as $pi) {
+                $usedMap[($pi->card_item_id ?? 0) . '|' . $pi->product_name] = intval($pi->used_quantity);
             }
-            // 有效还款记录（0/1）置'2'，对应还款订单终结为'5'（移出统计）
-            $repayments = BizRepaymentRecord::where('order_id', $orderId)->whereIn('status', ['0', '1'])->get();
-            foreach ($repayments as $repayment) {
-                BizRepaymentRecord::where('repayment_id', $repayment->repayment_id)->update([
-                    'status' => '2',
-                    'update_time' => $now,
-                ]);
-                if ($repayment->repayment_order_id) {
-                    BizSalesOrder::where('order_id', $repayment->repayment_order_id)->update([
-                        'order_status' => '5',
-                        'refund_status' => '3',
-                        'refund_amount' => (float) bcadd((string)$repayment->repayment_amount, '0', 2),
+        }
+        // 兼容历史退单记录（明细无退数量）：按整单退语义生效
+        $legacyFullRefund = $refundItems->isNotEmpty() && $refundItems->sum('refund_quantity') == 0;
+        $isFullRefund = true;
+        if (!$legacyFullRefund) {
+            foreach ($order->items as $orderItem) {
+                $usedQty = $usedMap[($orderItem->card_item_id ?? 0) . '|' . $orderItem->product_name] ?? 0;
+                $refundedQty = intval($orderItem->refunded_quantity) + ($refundQtyMap[intval($orderItem->item_id)] ?? 0);
+                if ($refundedQty < intval($orderItem->quantity) - $usedQty) {
+                    $isFullRefund = false;
+                    break;
+                }
+            }
+        }
+
+        if ($order->source_type === '0') {
+            if ($package) {
+                if ($isFullRefund) {
+                    // 整单退：套餐作废、欠款清零、剩余次数清零（不再作为备货/消耗依据）
+                    BizCustomerPackage::where('package_id', $package->package_id)->update([
+                        'status' => '3',
+                        'owed_amount' => 0,
+                        'update_time' => $now,
+                    ]);
+                    BizPackageItem::where('package_id', $package->package_id)->update([
+                        'owed_amount' => 0,
+                        'remaining_quantity' => 0,
+                    ]);
+                    // 关联操作订单批量终结（系统级联，不受审核开关规则约束）+ 操作记录标记退单来源
+                    $opOrderIds = BizOperationRecord::where('package_id', $package->package_id)
+                        ->whereNull('return_order_id')->pluck('order_id')->filter()->unique()->toArray();
+                    if (!empty($opOrderIds)) {
+                        BizSalesOrder::whereIn('order_id', $opOrderIds)->whereIn('order_status', ['0', '1', '2'])
+                            ->whereNotIn('refund_status', ['1', '2'])
+                            ->update(['order_status' => '5', 'refund_status' => '3', 'update_time' => $now]);
+                    }
+                    BizOperationRecord::where('package_id', $package->package_id)
+                        ->whereNull('return_order_id')->update(['return_order_id' => $orderId]);
+                } else {
+                    // 部分退：按退单明细行核减次数与金额（权益减量与退款同口径），套餐继续可用
+                    foreach ($refundItems as $ri) {
+                        $refundQty = intval($ri->refund_quantity);
+                        if ($refundQty <= 0) {
+                            continue;
+                        }
+                        $pi = BizPackageItem::where('package_id', $package->package_id)
+                            ->where('card_item_id', $ri->card_item_id)
+                            ->where('product_name', $ri->product_name)
+                            ->first();
+                        if ($pi) {
+                            $newTotal = max(0, intval($pi->total_quantity) - $refundQty);
+                            $newRemaining = max(0, $newTotal - intval($pi->used_quantity));
+                            BizPackageItem::where('package_item_id', $pi->package_item_id)->update([
+                                'total_quantity' => $newTotal,
+                                'remaining_quantity' => $newRemaining,
+                            ]);
+                        }
+                    }
+                    // 套餐金额同步核减（实付口径，与退款金额同源）；owed = max(0, total-paid) 不变式由还款服务维护
+                    $newTotalAmount = max(0, round(floatval($package->total_amount) - floatval($refundAmount), 2));
+                    $newPaidAmount = max(0, round(floatval($package->paid_amount) - floatval($refundAmount), 2));
+                    BizCustomerPackage::where('package_id', $package->package_id)->update([
+                        'total_amount' => $newTotalAmount,
+                        'paid_amount' => $newPaidAmount,
                         'update_time' => $now,
                     ]);
                 }
             }
+            if ($isFullRefund) {
+                // 有效还款记录（0/1）置'2'，对应还款订单终结为'5'（移出统计）
+                $repayments = BizRepaymentRecord::where('order_id', $orderId)->whereIn('status', ['0', '1'])->get();
+                foreach ($repayments as $repayment) {
+                    BizRepaymentRecord::where('repayment_id', $repayment->repayment_id)->update([
+                        'status' => '2',
+                        'update_time' => $now,
+                    ]);
+                    if ($repayment->repayment_order_id) {
+                        BizSalesOrder::where('order_id', $repayment->repayment_order_id)->update([
+                            'order_status' => '5',
+                            'refund_status' => '3',
+                            'refund_amount' => (float) bcadd((string)$repayment->repayment_amount, '0', 2),
+                            'update_time' => $now,
+                        ]);
+                    }
+                }
+            }
             // 开单/还款档案保留（真实历史：买过也退过）；操作记录保留（服务已发生，业绩留痕）
+
+            // 品项累计已退回写（铁律1：可退量=初始−已核销−已退）
+            foreach ($refundItems as $ri) {
+                if (intval($ri->refund_quantity) <= 0) {
+                    continue;
+                }
+                BizOrderItem::where('item_id', $ri->order_item_id)->update([
+                    'refunded_quantity' => \support\Db::raw('refunded_quantity + ' . intval($ri->refund_quantity)),
+                    'refunded_amount' => \support\Db::raw('refunded_amount + ' . round(floatval($ri->refund_amount), 2)),
+                ]);
+            }
         }
 
-        // 主订单终结：置'5'已退款，审核开关永久锁定，只能重新开单
-        BizSalesOrder::where('order_id', $orderId)->update([
-            'order_status' => '5',
-            'refund_status' => '3',
-            'refund_amount' => $refundAmount,
-            'update_time' => $now,
-        ]);
+        // 方案额度回收（铁律4：退款金额与权益减量同口径，铁律2：走流水）
+        // 不变量（钉死点5）：退款只回收方案额度（refund_recycled_amount 走流水），绝不回写 biz_sales_order.paid_amount。
+        // 订单实付是订单方案 gift_amount 的配货基准，回写会导致 updatePlan 重算基准二次缩水、平账对不上。
+        $planIds = BizPlanOrder::where('order_id', $orderId)->pluck('plan_id')->filter()->unique()->toArray();
+        if (empty($planIds) && !empty($order->plan_id)) {
+            $planIds = [intval($order->plan_id)];
+        }
+        $planService = new BizPlanService();
+        foreach ($planIds as $planId) {
+            $planService->recycleRefundAmount($planId, $refundAmount, $refundId,
+                ($isFullRefund ? '订单整单退款回收' : '订单部分退款回收') . '，订单 ' . $order->order_no);
+        }
+
+        if ($isFullRefund) {
+            // 主订单终结：置'5'已退款，审核开关永久锁定，只能重新开单
+            BizSalesOrder::where('order_id', $orderId)->update([
+                'order_status' => '5',
+                'refund_status' => '3',
+                'refund_amount' => $refundedTotal,
+                'update_time' => $now,
+            ]);
+        } else {
+            // 部分退款生效：订单继续可用（减量后继续用），可再次申请退单
+            BizSalesOrder::where('order_id', $orderId)->update([
+                'refund_status' => '4',
+                'refund_amount' => $refundedTotal,
+                'update_time' => $now,
+            ]);
+        }
     }
 }

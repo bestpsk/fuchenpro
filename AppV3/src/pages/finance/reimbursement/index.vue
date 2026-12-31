@@ -101,7 +101,7 @@
         >
           <view class="card-header">
             <view class="reimbursement-no">
-              <u-icon name="order" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="rmb-circle" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="no-text">{{ item.reimbursementNo }}</text>
             </view>
             <view class="status-tag" :class="'status-' + item.status">

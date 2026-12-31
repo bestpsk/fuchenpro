@@ -58,7 +58,7 @@
     <!-- 退单财务终审对话框（与订单管理页一致：换算明细 + 最终退款金额微调） -->
     <el-dialog title="退单财务审核（终审）" v-model="refundAuditOpen" width="860px" append-to-body>
       <el-alert type="error" :closable="false" style="margin-bottom: 12px"
-        title="退款生效后订单立即终结、关联套餐作废、不可恢复，请仔细核对换算明细与退款金额！" />
+        title="退款生效后：全部退完=订单终结、套餐作废不可恢复；部分退=核减对应次数/金额后继续使用。请仔细核对明细与退款金额！" />
       <el-descriptions :column="2" border size="small">
         <el-descriptions-item label="订单编号">{{ refundAuditForm.orderNo }}</el-descriptions-item>
         <el-descriptions-item label="申请人">{{ refundAuditForm.applyBy || '-' }}</el-descriptions-item>
@@ -78,11 +78,15 @@
         <el-table-column label="消耗价值" min-width="90" align="right">
           <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
         </el-table-column>
+        <el-table-column label="本次退数量" prop="refundQuantity" min-width="90" align="center" />
+        <el-table-column label="本次退金额" min-width="95" align="right">
+          <template #default="scope">¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</template>
+        </el-table-column>
       </el-table>
       <el-form label-width="120px" style="margin-top: 12px">
         <el-form-item label="最终退款金额" required>
-          <el-input-number v-model="refundAuditForm.finalAmount" :min="0.01" :max="Number(refundAuditForm.receivedAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
-          <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=申请退款金额，上限=已收金额，可微调</span>
+          <el-input-number v-model="refundAuditForm.finalAmount" :min="0.01" :max="Number(refundAuditForm.refundAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
+          <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=申请退款金额，可微调（不超过申请金额）</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -172,13 +176,13 @@ function submitRefundFinanceAudit() {
   if (!form.finalAmount || form.finalAmount <= 0) {
     return proxy.$modal.msgWarning('最终退款金额必须大于0')
   }
-  if (form.finalAmount > form.receivedAmount + 0.001) {
-    return proxy.$modal.msgWarning('最终退款金额不能超过已收金额')
+  if (form.finalAmount > form.refundAmount + 0.001) {
+    return proxy.$modal.msgWarning('最终退款金额不能超过申请退款金额')
   }
-  proxy.$modal.confirm(`确认退款生效？\n最终退款金额：¥${Number(form.finalAmount).toFixed(2)}\n退款生效后订单立即终结、套餐作废，不可恢复！`).then(() => {
+  proxy.$modal.confirm(`确认退款生效？\n最终退款金额：¥${Number(form.finalAmount).toFixed(2)}\n全部退完=订单终结、套餐作废不可恢复；部分退=核减后继续使用。`).then(() => {
     return refundFinanceAudit(form.refundId, form.finalAmount)
   }).then(() => {
-    proxy.$modal.msgSuccess("退款已生效，订单已终结")
+    proxy.$modal.msgSuccess("退款已生效（全部退完订单终结，部分退核减后继续可用）")
     refundAuditOpen.value = false
     getList()
   }).catch(() => {})

@@ -183,6 +183,7 @@
             </view>
             <view class="header-info">
               <view class="name-row">
+                <u-icon name="account" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
                 <text class="name-text">{{ item.customerName }}</text>
                 <text class="gender-tag" :class="item.gender === '1' ? 'female' : 'male'">{{ item.gender === '1' ? '女' : '男' }}</text>
                 <text class="age-tag" v-if="item.age">{{ item.age }}岁</text>
@@ -217,6 +218,12 @@
               <view class="info-item">
                 <text class="label">门店</text>
                 <text class="value">{{ getStoreNameById(item.storeId) || '-' }}</text>
+              </view>
+            </view>
+            <view class="info-row">
+              <view class="info-item">
+                <text class="label">卡余</text>
+                <text class="value card-balance" :class="{ empty: !hasCardBalance(item) }">{{ formatCardBalance(item) }}</text>
               </view>
             </view>
           </view>
@@ -367,6 +374,17 @@ function getTagLabel(value) {
 function formatTime(time) {
   if (!time) return ''
   return time.substring(0, 10)
+}
+
+/** 是否有卡余（剩余次数或剩余金额大于0） */
+function hasCardBalance(item) {
+  return Number(item.remainingCount || 0) > 0 || Number(item.remainingAmount || 0) > 0
+}
+
+/** 卡余展示：剩余次数 + 剩余金额（剩余次数×单次价折算） */
+function formatCardBalance(item) {
+  if (!hasCardBalance(item)) return '暂无卡余'
+  return `剩余 ${item.remainingCount || 0}次 · ¥${item.remainingAmount || 0}`
 }
 
 function getAvatarUrl(avatar) {
@@ -1025,6 +1043,16 @@ page {
     &.highlight {
       color: #FF6B35;
       font-weight: 500;
+    }
+
+    &.card-balance {
+      color: #FF6B35;
+      font-weight: 500;
+
+      &.empty {
+        color: #C9CDD4;
+        font-weight: 400;
+      }
     }
 
     &.phone-text {

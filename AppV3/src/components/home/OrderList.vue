@@ -18,7 +18,9 @@
         >
           <view class="order-left">
             <u-avatar v-if="item.avatar" :src="item.avatar" size="64" mode="aspectFill" />
-            <u-avatar v-else :text="item.name ? item.name.charAt(0) : ''" size="64" bg-color="#3D6DF7" color="#fff" fontSize="24" />
+            <view v-else class="avatar-fallback" :style="avatarStyle(item.name)">
+              <text class="avatar-fallback-text">{{ item.name ? item.name.charAt(0) : '' }}</text>
+            </view>
             <view class="customer-info">
               <view class="customer-name">
                 <text class="name-text">{{ item.name }}</text>
@@ -68,6 +70,7 @@
  * 点击订单项根据来源类型跳转到订单/操作/还款详情页
  */
 import { ref, computed } from 'vue'
+import { avatarStyle } from '@/utils/color'
 
 const props = defineProps({
   /** 订单数据数组，每项包含id/name/store/amount/status/createTime/sourceType/sourceId */
@@ -174,6 +177,26 @@ function handleMore() {
     align-items: center;
     gap: 16rpx;
     flex: 1;
+
+    /* 顾客未上传头像时的默认占位：渐变底 + 同色柔影，与工作台菜单图标同风格。
+       尺寸/字号与 u-avatar(size=64, fontSize=24) 的 px 口径保持一致 */
+    .avatar-fallback {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+
+      .avatar-fallback-text {
+        font-size: 24px;
+        font-weight: 600;
+        color: #fff;
+        line-height: 1;
+      }
+    }
 
     .customer-info {
       display: flex;

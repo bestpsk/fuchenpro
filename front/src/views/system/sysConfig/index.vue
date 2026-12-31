@@ -351,7 +351,7 @@ const systemKeyMap = {
    'sys.cos.domain': { field: 'cosDomain', type: 'string' },
    // 高德地图
    'sys.amap.webServiceKey': { field: 'amapWebServiceKey', type: 'string' },
-   'sys.amap.jsApiKey': { field: 'amapJsApiKey', type: 'string' },
+   'sys.amap.jsKey': { field: 'amapJsApiKey', type: 'string' },
    'sys.amap.securityJsCode': { field: 'amapSecurityJsCode', type: 'string' }
 }
 

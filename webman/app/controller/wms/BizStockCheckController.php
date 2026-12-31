@@ -58,7 +58,7 @@ class BizStockCheckController
             return AjaxResult::toAjax($result ? 1 : 0);
         } catch (\Throwable $e) {
             \support\Log::error('新增盘点单失败: ' . $e->getMessage());
-            return AjaxResult::error('操作失败，请稍后重试');
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
         }
     }
 
@@ -81,7 +81,7 @@ class BizStockCheckController
             return AjaxResult::success();
         } catch (\Throwable $e) {
             \support\Log::error('修改盘点单失败: ' . $e->getMessage());
-            return AjaxResult::error('操作失败，请稍后重试');
+            return AjaxResult::error($e->getMessage() ?: '操作失败，请稍后重试');
         }
     }
 
@@ -100,6 +100,7 @@ class BizStockCheckController
             $params['login_user'] = $request->loginUser;
             $service = new BizStockCheckService();
             $result = $service->deleteStockCheckByIds($stockCheckIds, $params);
+            if (is_array($result) && empty($result['success'])) return AjaxResult::error($result['msg'] ?? '删除失败');
             if (!$result) return AjaxResult::error('删除失败，已确认的盘点单不可删除');
             return AjaxResult::success();
         } catch (\Throwable $e) {

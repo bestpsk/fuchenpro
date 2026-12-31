@@ -182,28 +182,40 @@
       <u-datetime-picker :show="showEndDatePicker" mode="date" v-model="endDatePickerModel" @confirm="onEndDateConfirm" @cancel="showEndDatePicker = false" @close="showEndDatePicker = false"></u-datetime-picker>
     </view>
 
-    <!-- 退单申请弹窗 -->
+    <!-- 退单申请弹窗（支持品项/数量级部分退：勾选品项+退数量） -->
     <u-popup :show="refundApplyOpen" mode="bottom" round="16" @close="refundApplyOpen = false">
       <view class="refund-popup">
         <view class="refund-title">退单申请</view>
         <view class="refund-info-card">
           <view class="refund-info-row"><text class="ri-label">已收金额</text><text class="ri-value">¥{{ Number(refundCalc.receivedAmount || 0).toFixed(2) }}</text></view>
-          <view class="refund-info-row"><text class="ri-label">已消耗价值</text><text class="ri-value">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</text></view>
-          <view class="refund-info-row"><text class="ri-label">系统建议退款额</text><text class="ri-value primary">¥{{ Number(refundCalc.calcAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">已核销价值</text><text class="ri-value">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">可退上限</text><text class="ri-value">¥{{ Number(refundCalc.refundableAmount || 0).toFixed(2) }}</text></view>
+          <view class="refund-info-row"><text class="ri-label">本次退款金额</text><text class="ri-value primary">¥{{ refundSelectedAmount.toFixed(2) }}</text></view>
         </view>
         <view v-if="refundCalc.items && refundCalc.items.length > 0" class="refund-items">
-          <view class="ri-items-title">品项消耗明细</view>
+          <view class="ri-items-title">退单品项（勾选并填写退数量，可退=购买−已核销−已退）</view>
           <view v-for="(ri, idx) in refundCalc.items" :key="idx" class="ri-item-row">
-            <text class="ri-item-name">{{ ri.productName }}</text>
-            <text class="ri-item-qty">退{{ ri.refundQuantity }}次</text>
-            <text class="ri-item-amt">¥{{ Number(ri.refundAmount || 0).toFixed(2) }}</text>
-          </view>
-        </view>
-        <view class="refund-form-item">
-          <view class="refund-form-label"><text>*</text> 退款金额</view>
-          <view class="refund-amount-row">
-            <input class="refund-amount-input" type="digit" v-model="refundApplyForm.refundAmount" placeholder="0.00" />
-            <text class="refund-max-btn" @click="refundApplyForm.refundAmount = refundCalc.calcAmount">建议额</text>
+            <view class="ri-item-check" @click="toggleRefundItem(ri)">
+              <u-icon :name="ri._checked ? 'checkbox-mark' : ''" :color="ri._checked ? '#2979ff' : '#c8c9cc'" size="16" />
+            </view>
+            <view class="ri-item-main">
+              <view class="ri-item-line">
+                <text class="ri-item-name">{{ ri.productName }}</text>
+                <text class="ri-item-amt">¥{{ ((ri._checked ? (ri.refundQuantity || 0) : 0) * ri.unitPrice).toFixed(2) }}</text>
+              </view>
+              <view class="ri-item-line">
+                <text class="ri-item-sub">¥{{ Number(ri.unitPrice || 0).toFixed(2) }} × 可退 {{ ri.refundableQuantity }}</text>
+                <view class="ri-item-qty" v-if="ri._checked">
+                  <text class="qty-btn" @click="stepRefundQty(ri, -1)">−</text>
+                  <input class="qty-input" type="number" v-model="ri.refundQuantity" :disabled="ri.refundableQuantity <= 0" />
+                  <text class="qty-btn" @click="stepRefundQty(ri, 1)">+</text>
+                </view>
+              </view>
+              <!-- 已核销/已退 独立第二行显示，避免长文本折行不规整 -->
+              <view class="ri-item-line">
+                <text class="ri-item-sub">（已核销 {{ ri.usedQuantity }}、已退 {{ ri.refundedQuantity || 0 }}）</text>
+              </view>
+            </view>
           </view>
         </view>
         <view class="refund-form-item">
@@ -257,6 +269,7 @@
         <view v-for="item in orderList" :key="item.order_id || item.orderId" class="order-card" @click="goDetail(item)">
           <view class="card-header">
             <view class="header-left">
+              <u-icon name="order" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="order-no">{{ displayOrderNo(item) }}</text>
               <u-tag :text="getSourceTypeLabel(item)" size="mini" :type="getSourceTagType(item)" />
               <u-tag v-if="getPaymentMethodLabel(item)" :text="getPaymentMethodLabel(item)" size="mini" :type="getPaymentMethodTagType(item)" />
@@ -313,6 +326,7 @@
           <view class="card-actions" v-if="hasAnyAction(item)">
             <view class="action-btn edit" v-if="canEditOrder(item) && checkPermi('business:sales:edit')" @click.stop="goEdit(item)">编辑</view>
             <view class="action-btn refund" v-if="canRefundOrder(item) && checkPermi('business:order:refund')" @click.stop="handleRefundApply(item)">退单</view>
+            <view class="action-btn refund disabled" v-else-if="isRefundHint(item) && checkPermi('business:order:refund')" @click.stop="showRefundHint">退单</view>
             <view class="action-btn refund" v-if="canWithdrawRefund(item) && checkPermi('business:order:refund')" @click.stop="handleRefundCancel(item)">撤回退单</view>
             <view class="action-btn audit" v-if="canRefundAudit(item) && checkPermi('business:order:refundAudit')" @click.stop="handleRefundAudit(item)">退单审核</view>
             <view class="action-btn reorder" v-if="canReorder(item) && checkPermi('business:sales:add')" @click.stop="handleReorder(item)">重新开单</view>
@@ -368,7 +382,8 @@ const orderStatusOptions = ref([
   { label: '待确认', value: '0' },
   { label: '企业已审', value: '1' },
   { label: '财务已审', value: '2' },
-  { label: '已取消', value: '4' }
+  { label: '已取消', value: '4' },
+  { label: '已退款', value: '5' }
 ])
 
 const sourceTypeOptions = ref([
@@ -748,7 +763,19 @@ function canCancelOrder(item) {
 }
 function canRefundOrder(item) {
   const os = fOrderStatus(item)
-  return fSourceType(item) === '0' && (item.has_trace || item.hasTrace) && os !== '4' && os !== '5' && !['1', '2'].includes(fRefundStatus(item)) && fEnterpriseAudit(item) === '0' && fFinanceAudit(item) === '0'
+  // 双开（企业+财务均审核）才可退单：退单=对已生效交易的冲销；未生效订单走取消
+  return fSourceType(item) === '0' && os !== '4' && os !== '5' && !['1', '2'].includes(fRefundStatus(item)) && fEnterpriseAudit(item) === '1' && fFinanceAudit(item) === '1'
+}
+/** 部分审核态（企业已审、财务未审）：未生效不可退，仅作灰字提示 */
+function isRefundHint(item) {
+  const os = fOrderStatus(item)
+  return fSourceType(item) === '0' && os !== '4' && os !== '5' && !['1', '2'].includes(fRefundStatus(item)) && fEnterpriseAudit(item) === '1' && fFinanceAudit(item) !== '1'
+}
+function refundHintText() {
+  return '订单未生效（企业已审、财务未审），不可退单：请先完成财务审核，或关闭企业审核后取消订单'
+}
+function showRefundHint() {
+  uni.$u.toast(refundHintText())
 }
 function canWithdrawRefund(item) {
   return ['1', '2'].includes(fRefundStatus(item))
@@ -762,6 +789,7 @@ function canReorder(item) {
 function hasAnyAction(item) {
   return (canEditOrder(item) && checkPermi('business:sales:edit'))
     || (canRefundOrder(item) && checkPermi('business:order:refund'))
+    || (isRefundHint(item) && checkPermi('business:order:refund'))
     || (canWithdrawRefund(item) && checkPermi('business:order:refund'))
     || (canRefundAudit(item) && checkPermi('business:order:refundAudit'))
     || (canReorder(item) && checkPermi('business:sales:add'))
@@ -775,6 +803,7 @@ function getStatusTagText(item) {
   if (rs === '2') return '退单审核中'
   const os = fOrderStatus(item)
   if (os === '5') return `已退款 ¥${Number(item.refund_amount ?? item.refundAmount ?? 0).toFixed(2)}`
+  if (rs === '4') return '部分退款'
   return getOrderStatusName(os)
 }
 function getStatusTagClass(item) {
@@ -782,6 +811,7 @@ function getStatusTagClass(item) {
   if (rs === '1' || rs === '2') return 'status-refund'
   const os = fOrderStatus(item)
   if (os === '5') return 'status-4'
+  if (rs === '4') return 'status-refund'
   return 'status-' + os
 }
 
@@ -797,6 +827,25 @@ const refundCalc = ref({})
 const refundSubmitting = ref(false)
 const refundApplyForm = reactive({ orderId: null, refundAmount: 0, refundReason: '' })
 
+// 退单品项勾选/步进（铁律3：退某几项不退某几项，铁律4：退款=Σ退数量×实付单价）
+function toggleRefundItem(ri) {
+  if ((ri.refundableQuantity || 0) <= 0) return
+  ri._checked = !ri._checked
+  if (ri._checked && !(Number(ri.refundQuantity) > 0)) {
+    ri.refundQuantity = ri.refundableQuantity
+  }
+}
+function stepRefundQty(ri, delta) {
+  const max = Number(ri.refundableQuantity) || 0
+  let v = Number(ri.refundQuantity) || 0
+  v = Math.max(0, Math.min(max, v + delta))
+  ri.refundQuantity = v
+}
+const refundSelectedAmount = computed(() => {
+  const items = refundCalc.value.items || []
+  return items.reduce((sum, ri) => sum + (ri._checked ? (Number(ri.refundQuantity) || 0) * (Number(ri.unitPrice) || 0) : 0), 0)
+})
+
 function handleRefundApply(item) {
   refundApplyForm.orderId = fOrderId(item)
   refundApplyForm.refundAmount = 0
@@ -806,6 +855,10 @@ function handleRefundApply(item) {
   uni.showLoading({ title: '计算中', mask: true })
   calcRefund(fOrderId(item)).then(res => {
     const d = res.data ?? res ?? {}
+    // 默认全退：预填全部可退数量并勾选
+    if (Array.isArray(d.items)) {
+      d.items = d.items.map(it => ({ ...it, _checked: (it.refundableQuantity || 0) > 0, refundQuantity: it.refundableQuantity || 0 }))
+    }
     refundCalc.value = d
     refundApplyForm.refundAmount = Number(d.calcAmount || 0)
     refundApplyOpen.value = true
@@ -818,15 +871,37 @@ function handleRefundApply(item) {
 }
 
 function submitRefundApply() {
+  if (!refundApplyForm.refundReason || !refundApplyForm.refundReason.trim()) {
+    return uni.$u.toast('请填写退单原因')
+  }
+  // 开单订单：按勾选品项+退数量提交（部分退/整单退统一走明细行）
+  const items = (refundCalc.value.items || [])
+    .filter(ri => ri._checked && (Number(ri.refundQuantity) || 0) > 0)
+    .map(ri => ({ orderItemId: ri.orderItemId, refundQuantity: Number(ri.refundQuantity) }))
+  if ((refundCalc.value.sourceType ?? '0') === '0') {
+    if (items.length === 0) {
+      return uni.$u.toast('请勾选退单品项并填写退数量')
+    }
+    if (refundSelectedAmount.value <= 0) {
+      return uni.$u.toast('本次退款金额必须大于0')
+    }
+    refundSubmitting.value = true
+    applyRefund({ orderId: refundApplyForm.orderId, items, refundReason: refundApplyForm.refundReason }).then(() => {
+      uni.$u.toast('退单申请已提交，请等待企业审核与财务审核')
+      refundApplyOpen.value = false
+      getList(true)
+    }).finally(() => {
+      refundSubmitting.value = false
+    })
+    return
+  }
+  // 还款/操作订单：仅金额
   const amount = Number(refundApplyForm.refundAmount)
   if (!amount || amount <= 0) {
     return uni.$u.toast('退款金额必须大于0')
   }
   if (amount > Number(refundCalc.value.receivedAmount || 0) + 0.001) {
     return uni.$u.toast('退款金额不能超过已收金额')
-  }
-  if (!refundApplyForm.refundReason || !refundApplyForm.refundReason.trim()) {
-    return uni.$u.toast('请填写退单原因')
   }
   refundSubmitting.value = true
   applyRefund({ orderId: refundApplyForm.orderId, refundAmount: amount, refundReason: refundApplyForm.refundReason }).then(() => {
@@ -1030,6 +1105,7 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
   &.cancel { color: #F53F3F; background: #FFF2F0; }
   &.edit { color: #3D6DF7; background: #E8F0FE; }
   &.refund { color: #FF7D00; background: #FFF7E8; }
+  &.disabled { color: #C9CDD4; background: #F2F3F5; }
   &.audit { color: #00B42A; background: #E8FFEA; }
   &.reorder { color: #3D6DF7; background: #E8F0FE; }
 }
@@ -1056,10 +1132,17 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 }
 .refund-items { background: #FAFBFC; border-radius: 12rpx; padding: 20rpx 24rpx; margin-bottom: 24rpx; }
 .ri-items-title { font-size: 24rpx; color: #86909C; margin-bottom: 12rpx; }
-.ri-item-row { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 0;
+.ri-item-row { display: flex; align-items: flex-start; padding: 12rpx 0; border-bottom: 1rpx solid #F2F3F5;
+  .ri-item-check { width: 44rpx; height: 44rpx; display: flex; align-items: center; justify-content: center; margin-right: 12rpx; }
+  .ri-item-main { flex: 1; }
+  .ri-item-line { display: flex; align-items: center; justify-content: space-between; min-height: 44rpx; }
   .ri-item-name { flex: 1; font-size: 26rpx; color: #1D2129; }
-  .ri-item-qty { font-size: 24rpx; color: #86909C; margin: 0 16rpx; }
-  .ri-item-amt { font-size: 26rpx; color: #FF7D00; font-weight: 500; }
+  .ri-item-sub { flex: 1; font-size: 22rpx; color: #86909C; }
+  .ri-item-amt { font-size: 26rpx; color: #FF7D00; font-weight: 500; margin-left: 12rpx; }
+  .ri-item-qty { display: flex; align-items: center; margin-left: 12rpx;
+    .qty-btn { width: 48rpx; height: 48rpx; line-height: 48rpx; text-align: center; background: #F2F3F5; border-radius: 8rpx; font-size: 28rpx; color: #1D2129; }
+    .qty-input { width: 88rpx; height: 48rpx; line-height: 48rpx; text-align: center; background: #FFF; border: 1rpx solid #E5E6EB; border-radius: 8rpx; margin: 0 8rpx; font-size: 26rpx; }
+  }
 }
 .refund-form-item { margin-bottom: 24rpx; }
 .refund-form-label { font-size: 26rpx; color: #1D2129; font-weight: 500; margin-bottom: 12rpx;
@@ -1068,9 +1151,11 @@ page { background-color: #F5F7FA; height: 100%; overflow: hidden; }
 .refund-amount-row { display: flex; align-items: center; gap: 16rpx; }
 .refund-amount-input { flex: 1; height: 72rpx; background: #F5F7FA; border-radius: 8rpx; padding: 0 24rpx; font-size: 28rpx; color: #1D2129; }
 .refund-max-btn { flex-shrink: 0; padding: 12rpx 20rpx; background: #E8F0FE; color: #3D6DF7; border-radius: 8rpx; font-size: 24rpx; }
-.refund-reason-input { width: 100%; min-height: 120rpx; background: #F5F7FA; border-radius: 8rpx; padding: 16rpx 24rpx; font-size: 26rpx; color: #1D2129; box-sizing: border-box; }
+/* 固定高度+内部滚动：内容多长都不会把底部按钮顶出可视区 */
+.refund-reason-input { width: 100%; height: 200rpx; min-height: 200rpx; max-height: 200rpx; overflow-y: auto; background: #F5F7FA; border-radius: 8rpx; padding: 16rpx 24rpx; font-size: 26rpx; color: #1D2129; box-sizing: border-box; }
 .refund-warn { background: #FFF7E8; color: #FF7D00; font-size: 24rpx; border-radius: 8rpx; padding: 16rpx 20rpx; margin-bottom: 24rpx; }
-.refund-actions { display: flex; gap: 20rpx; .u-button { flex: 1; } }
+/* 吸底按钮：弹窗内容超出滚动时始终可见 */
+.refund-actions { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 20rpx; background: #fff; padding-top: 20rpx; .u-button { flex: 1; } }
 
 /* ===== 订单双审开关行 ===== */
 .audit-row { display: flex; gap: 32rpx; padding: 20rpx 0 4rpx; border-top: 1rpx solid #F0F1F5; margin-top: 16rpx; }

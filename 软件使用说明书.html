@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赛诺美生管理系统 · 软件使用说明书</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: #2c3e50; background: #f4f6fa; line-height: 1.75; font-size: 14px; }
+  .layout { display: flex; max-width: 1280px; margin: 0 auto; }
+  /* 侧边目录 */
+  .sidebar { width: 240px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 24px 16px 40px 24px; }
+  .sidebar .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .sidebar .logo .mark { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #3D6DF7, #6A9BFF); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px; flex-shrink: 0; }
+  .sidebar .logo b { font-size: 15px; color: #1f2d3d; }
+  .sidebar .logo span { display: block; font-size: 11px; color: #8492a6; font-weight: 400; }
+  .sidebar h4 { font-size: 11px; color: #a0a8b8; margin: 16px 0 6px; letter-spacing: 2px; }
+  .sidebar a { display: block; color: #4a5568; text-decoration: none; font-size: 13px; padding: 5px 10px; border-radius: 6px; border-left: 2px solid transparent; }
+  .sidebar a:hover { background: #e8eefc; color: #3D6DF7; border-left-color: #3D6DF7; }
+  /* 主内容 */
+  .main { flex: 1; min-width: 0; background: #fff; border-radius: 16px 0 0 16px; box-shadow: -4px 0 24px rgba(61,109,247,.06); padding: 40px 48px 80px; }
+  .hero { background: linear-gradient(135deg, #3D6DF7 0%, #5B8CFF 60%, #7BA6FF 100%); border-radius: 16px; color: #fff; padding: 36px 40px; margin-bottom: 32px; }
+  .hero h1 { font-size: 26px; margin-bottom: 8px; }
+  .hero p { opacity: .92; font-size: 14px; }
+  .hero .meta { display: flex; gap: 24px; margin-top: 18px; font-size: 12.5px; }
+  .hero .meta i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; margin-right: 6px; vertical-align: 2px; }
+  h2 { font-size: 20px; margin: 44px 0 16px; padding-left: 12px; border-left: 4px solid #3D6DF7; color: #1f2d3d; scroll-margin-top: 20px; }
+  h3 { font-size: 16px; margin: 26px 0 10px; color: #2a3b52; scroll-margin-top: 20px; }
+  h4 { font-size: 14px; margin: 18px 0 8px; color: #3a4a63; }
+  p { margin: 8px 0; }
+  .card { background: #f8fafd; border: 1px solid #e4ebf6; border-radius: 10px; padding: 16px 20px; margin: 12px 0; }
+  .card.blue { background: #eef3fe; border-color: #d3e0fb; }
+  .card.warn { background: #fff8ec; border-color: #f5e3c0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; }
+  th { background: #eef3fe; color: #2a3b52; text-align: left; padding: 8px 12px; border: 1px solid #dfe7f4; white-space: nowrap; }
+  td { padding: 7px 12px; border: 1px solid #e6ecf7; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafcff; }
+  .tag { display: inline-block; background: #e8eefc; color: #3D6DF7; border-radius: 4px; padding: 1px 8px; font-size: 12px; margin: 1px 2px 1px 0; white-space: nowrap; }
+  .tag.green { background: #e6f7ee; color: #1fa463; }
+  .tag.orange { background: #fdf0e2; color: #d97a1e; }
+  .steps { counter-reset: step; margin: 12px 0; }
+  .steps li { list-style: none; position: relative; padding: 6px 0 6px 36px; }
+  .steps li::before { counter-increment: step; content: counter(step); position: absolute; left: 0; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: #3D6DF7; color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+  ul.dot { padding-left: 20px; }
+  ul.dot li { margin: 4px 0; }
+  code { background: #eef1f7; border-radius: 4px; padding: 1px 6px; font-family: Consolas, monospace; font-size: 12.5px; color: #c0392b; }
+  .muted { color: #8492a6; font-size: 12.5px; }
+  .kbd { display: inline-block; border: 1px solid #c8d2e4; border-bottom-width: 2px; border-radius: 4px; padding: 0 6px; font-size: 12px; background: #fff; }
+  .footer { margin-top: 60px; padding-top: 20px; border-top: 1px solid #e6ecf7; color: #a0a8b8; font-size: 12px; text-align: center; }
+  @media (max-width: 960px) { .sidebar { display: none; } .main { border-radius: 0; padding: 24px 18px 60px; } .grid2, .grid3 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- ========== 侧边目录 ========== -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="mark">赛</div>
+    <div><b>赛诺美生管理系统</b><span>软件使用说明书</span></div>
+  </div>
+  <h4>入门</h4>
+  <a href="#s1">1. 系统概述</a>
+  <a href="#s1-2">1.2 登录与账号</a>
+  <a href="#s1-3">1.3 角色与权限</a>
+  <h4>Web 端</h4>
+  <a href="#s2-1">2.1 业务管理</a>
+  <a href="#s2-1-2">　销售开单</a>
+  <a href="#s2-1-3">　订单管理</a>
+  <a href="#s2-1-4">　方案管理</a>
+  <a href="#s2-1-5">　回访与问卷</a>
+  <a href="#s2-1-6">　客户卡管理</a>
+  <a href="#s2-2">2.2 考勤管理</a>
+  <a href="#s2-3">2.3 数据统计</a>
+  <a href="#s2-4">2.4 进销存管理</a>
+  <a href="#s2-5">2.5 财务管理</a>
+  <a href="#s2-6">2.6 行政管理</a>
+  <a href="#s2-7">2.7 培训管理</a>
+  <a href="#s2-8">2.8 目标管理</a>
+  <a href="#s2-9">2.9 系统管理</a>
+  <h4>App 端</h4>
+  <a href="#s3-1">3.1 首页</a>
+  <a href="#s3-2">3.2 工作台</a>
+  <a href="#s3-3">3.3 功能对照表</a>
+  <a href="#s3-4">3.4 我的</a>
+  <h4>流程与附录</h4>
+  <a href="#s4">4. 典型业务流程</a>
+  <a href="#s5">5. 常见问题</a>
+  <a href="#s6">6. 上线初始化说明</a>
+</nav>
+
+<!-- ========== 主内容 ========== -->
+<main class="main">
+
+<div class="hero">
+  <h1>赛诺美生管理系统 · 软件使用说明书</h1>
+  <p>面向企业管理端（Web）与员工移动办公端（App）的一体化业务管理平台，覆盖客户、销售、方案、回访、考勤、进销存、财务、培训与目标管理。</p>
+  <div class="meta">
+    <span><i></i>适用版本：V3.0</span>
+    <span><i></i>Web 管理端 / App 移动端（Android · iOS · H5）</span>
+    <span><i></i>文档日期：2026-12-31</span>
+  </div>
+</div>
+
+<!-- ================= 1 ================= -->
+<h2 id="s1">1. 系统概述</h2>
+<p>赛诺美生管理系统围绕「企业 — 门店 — 客户」主线，将日常经营中的开单销售、方案配货、客户回访、员工考勤、进销存与财务审批整合到一个平台：</p>
+<div class="grid3">
+  <div class="card"><h4>业务经营</h4><p class="muted">企业管理、门店管理、客户管理、销售开单、订单管理、方案管理、客户卡管理、回访管理</p></div>
+  <div class="card"><h4>内部协同</h4><p class="muted">考勤打卡与统计、请假休假、行程安排、培训学习、目标管理、报销审批</p></div>
+  <div class="card"><h4>后台支撑</h4><p class="muted">进销存管理、数据统计、用户/角色/菜单、字典与参数、数据库备份</p></div>
+</div>
+<ul class="dot">
+  <li><b>Web 管理端</b>：浏览器访问，功能最全，适合管理岗、财务、行政进行数据管理与审批。</li>
+  <li><b>App 移动端</b>：手机安装或 H5 访问，与 Web 端数据实时同步，覆盖全部核心业务功能，适合一线员工移动开单、打卡、学习。</li>
+</ul>
+
+<h3 id="s1-2">1.2 登录与账号</h3>
+<div class="steps">
+  <li><b>Web 端</b>：浏览器打开系统地址，输入账号、密码与图片验证码，点击登录。连续输错密码超过限制次数（默认 5 次）账号将被临时锁定（默认 10 分钟），可在「系统管理 → 参数设置」调整。</li>
+  <li><b>App 端</b>：打开 App 输入账号密码登录；登录状态默认保持 24 小时，到期需重新登录。</li>
+  <li><b>初始密码</b>：新建用户默认密码为系统参数「用户初始密码」（出厂为 <code>123456</code>），首次登录后请及时修改。用户管理中可对任意账号「重置密码」。</li>
+</div>
+<div class="card warn"><b>提示</b>：管理员账号（admin）仅用于系统管理，不出现在「用户管理」列表中，但可正常登录并拥有全部权限。</div>
+
+<h3 id="s1-3">1.3 角色与权限</h3>
+<ul class="dot">
+  <li>系统采用「用户 — 角色 — 菜单/按钮」权限模型。给用户分配角色即决定其可见菜单与可执行操作。</li>
+  <li>角色支持<b>数据权限</b>设置：全部数据 / 本部门及以下 / 本部门 / 仅本人 / 自定义部门。业务列表（订单、客户卡、考勤等）会按数据权限自动过滤。</li>
+  <li>业务数据按「企业 / 门店」维度隔离归属，登录用户只能看到权限范围内的企业与门店数据。</li>
+</ul>
+
+<!-- ================= 2 ================= -->
+<h2 id="s2-1">2.1 业务管理</h2>
+<p>业务管理是系统的核心模块，包含从建档、开单到售后回访的完整经营链路。</p>
+
+<h4>企业管理 / 门店管理</h4>
+<ul class="dot">
+  <li>维护合作企业与下辖门店档案（名称、联系方式、状态、收货地址等），是所有业务数据的归属主体。</li>
+  <li>列表支持关键词搜索、状态筛选、启停用与导出；门店从属于企业，开单前须先建立企业与门店。</li>
+</ul>
+
+<h4>客户管理</h4>
+<ul class="dot">
+  <li>维护客户档案：姓名、手机号、性别、头像、客户标签、备注；支持搜索、导出。</li>
+  <li>客户详情页集中展示：<b>持卡明细（卡余）</b>、历史订单、回访记录与满意度评分，便于查账与跟进。</li>
+  <li>「客户转移」功能可将客户在门店间转移并留档（转移档案可在业务管理中查询）。</li>
+</ul>
+
+<h4>卡项管理 <span class="tag">基础资料</span></h4>
+<ul class="dot">
+  <li>卡项即可售服务品项的定义：卡项名称、编码、类别、<b>服务类别</b>（门店操作 / 驻店操作）、默认次数、建议价、单次价。</li>
+  <li>卡项是销售开单的选品基础，可关联货品（配货类卡项）。上线后请先在此录入正式品项。</li>
+</ul>
+
+<h3 id="s2-1-2">销售开单</h3>
+<p>销售开单用于为客户办理购卡/购套餐，生成订单并自动发放客户卡。</p>
+<div class="steps">
+  <li><b>选择企业、门店</b>：页面顶部选择当前企业与门店，系统加载该门店的客户列表。</li>
+  <li><b>选择客户</b>：左侧列表点击客户（可搜索、可直接「新增客户」）。</li>
+  <li><b>填写开单信息</b>：输入套餐名称、开单时间（受参数「允许修改开单时间」控制）。</li>
+  <li><b>添加品项</b>：点击「添加品项」，选择卡项、次数、单次价，填写成交金额；系统按 <code>成交金额 = 次数 × 单次价</code> 自动计算，也可手动调整（受参数控制）。</li>
+  <li><b>付款方式</b>：支持组合付款——现金、消卡、赠送、欠款可多笔拆分录入，各笔金额之和应等于实付金额。</li>
+  <li><b>提交</b>：生成销售订单（待企业/财务审核），审核通过后自动生成客户套餐与卡项明细。</li>
+</div>
+<div class="card blue"><b>金额口径</b>：成交价 = 现金 + 消卡 + 赠送 + 欠款；「实付」指已收金额（不含欠款）；欠款可在后续「回款管理」中补录回款。</div>
+<p class="muted">相关参数（系统管理 → 参数设置）：允许修改套餐次数 / 成交金额 / 实付金额、是否允许欠款。</p>
+
+<h3 id="s2-1-3">订单管理</h3>
+<ul class="dot">
+  <li>订单列表按企业、门店、客户、时间等条件检索，查看订单详情（品项、次数、付款拆分明细、审核状态）。</li>
+  <li><b>审核</b>：企业审核 → 财务审核两级流程；未通过可取消。</li>
+  <li><b>重新开单</b>：基于历史订单一键复制再开单，减少重复录入。</li>
+  <li><b>退款</b>：发起退款申请时系统自动计算可退金额（按已用次数扣减），退款同样走企业审核 → 财务审核，支持撤销。</li>
+</ul>
+
+<h3 id="s2-1-4">方案管理</h3>
+<p>方案是与合作企业约定的配货/让利政策，分两种类型：</p>
+<table>
+  <tr><th>方案类型</th><th>含义</th><th>关键字段</th></tr>
+  <tr><td><b>预付方案</b></td><td>合作企业预付一笔款项，后续按货品价格与<b>回款比例</b>折算余额出货</td><td>方案金额（预存金额）、回款比例、出货金额、剩余金额</td></tr>
+  <tr><td><b>让利方案</b></td><td>按货品给予让利折扣配货</td><td>方案金额、配货明细、让利差额（货品侧）、出货金额、剩余金额</td></tr>
+</table>
+<ul class="dot">
+  <li><b>出货金额</b>：方案下已实际出货（配货）消耗的金额；<b>剩余金额</b>：方案额度扣减出货后的可用余额。</li>
+  <li>方案创建后进入「财务管理 → 方案审核」，审核通过后生效；「方案流水」记录每一笔额度变动，便于对账。</li>
+  <li>方案到期或结束时可通过「剩余处理」对余额做收尾处理。</li>
+</ul>
+
+<h3 id="s2-1-5">回访管理 / 回访问卷</h3>
+<ul class="dot">
+  <li><b>回访问卷</b>：设计问卷模板（单选/多选/评分/文本等题目），如「满意度问卷」。</li>
+  <li><b>回访管理</b>：创建回访任务（关联客户/门店/问卷），可生成<b>公开回访链接</b>发给客户填写，无需登录；客户提交后答案自动归档。</li>
+  <li>支持回访统计（满意度分布等）与导出。</li>
+</ul>
+
+<h3 id="s2-1-6">客户卡管理</h3>
+<p>按「卡项粒度」核查每位客户持卡与消费情况，是查账对账的核心视图。</p>
+<table>
+  <tr><th>字段</th><th>说明</th><th>字段</th><th>说明</th></tr>
+  <tr><td>总次数 / 已用次数 / 剩余次数</td><td>卡项的次数消耗</td><td>成交价</td><td>该卡项成交金额</td></tr>
+  <tr><td>实付</td><td>已收金额</td><td>现金 / 消卡 / 赠送 / 欠款</td><td>付款方式拆分（之和 = 成交价）</td></tr>
+  <tr><td>消耗</td><td>已用次数 × 单次价</td><td>套餐状态 / 到期日期</td><td>未使用 / 使用中 / 已用完</td></tr>
+</table>
+<ul class="dot">
+  <li>支持按企业、门店、关键词（客户/套餐编号/品项）、套餐状态、卡余（有卡余/已用完）筛选，并可导出 Excel。</li>
+</ul>
+
+<h4>回款管理 / 操作记录</h4>
+<ul class="dot">
+  <li><b>回款管理</b>：对订单欠款补录回款，含审核流程；「欠款套餐」列表快速定位待回款客户。</li>
+  <li><b>操作记录</b>：记录卡项的核销、退还等每一次操作，形成完整审计链。</li>
+</ul>
+
+<!-- 2.2 -->
+<h2 id="s2-2">2.2 考勤管理</h2>
+<table>
+  <tr><th>功能</th><th>说明</th></tr>
+  <tr><td>考勤打卡</td><td>App 端定位打卡（打卡范围由考勤规则的经纬度与距离控制）；Web 端可查看当日打卡情况</td></tr>
+  <tr><td>考勤记录 / 考勤统计</td><td>按人、按月查看出勤明细与统计，支持导出</td></tr>
+  <tr><td>考勤规则</td><td>定义班次：上班/下班时间、工时、迟到早退阈值、打卡方式（固定/外勤弹性）、打卡地址与允许距离</td></tr>
+  <tr><td>考勤配置</td><td>将考勤规则应用到指定员工或部门（人员范围与规则的绑定）</td></tr>
+  <tr><td>请假管理</td><td>员工发起请假（事假/病假/年假等），按配置走审批；审批人在 App/Web 处理</td></tr>
+  <tr><td>休假管理</td><td>维护休假类型、休息日配置、假期日历（法定假日/公司假期）</td></tr>
+  <tr><td>行程安排</td><td>为企业/门店安排拜访行程，员工查看个人行程（支持日历视图）</td></tr>
+  <tr><td>我的休息日</td><td>查看与设置个人固定休息日</td></tr>
+</table>
+<div class="card"><b>上线建议</b>：先在「考勤规则」确认标准班与外勤弹性班的时间与打卡范围，再用「考勤配置」把规则绑定到员工，员工才能正常打卡。</div>
+
+<!-- 2.3 -->
+<h2 id="s2-3">2.3 数据统计</h2>
+<p class="muted">仅 Web 端提供。六大分析看板，帮助管理者掌握经营全貌：</p>
+<ul class="dot">
+  <li><b>业绩统计</b>：销售额、回款额、成交走势与排行。</li>
+  <li><b>库存统计 / 货品统计</b>：库存结构、货品出入库与动销分析。</li>
+  <li><b>方案执行统计</b>：方案出货进度、额度使用率。</li>
+  <li><b>客户统计</b>：客户增长、消费与分布分析。</li>
+  <li><b>财务统计</b>：收支、报销与回款汇总。</li>
+</ul>
+
+<!-- 2.4 -->
+<h2 id="s2-4">2.4 进销存管理</h2>
+<table>
+  <tr><th>功能</th><th>说明</th></tr>
+  <tr><td>供货商管理</td><td>供应商档案维护</td></tr>
+  <tr><td>货品管理</td><td>货品档案：名称、编码、规格、单位、成本价/售价、状态</td></tr>
+  <tr><td>仓库管理</td><td>多仓库维护，可指定仓库管理人员</td></tr>
+  <tr><td>入库管理</td><td>采购入库单（供应商、仓库、批次、生产/失效日期、数量），审核后增加库存</td></tr>
+  <tr><td>出库管理</td><td>销售/发货出库单，含收货地址与联系人，审核后扣减库存</td></tr>
+  <tr><td>库存查看</td><td>按仓库/货品查看实时库存与批次效期</td></tr>
+  <tr><td>库存盘点</td><td>盘点单录入实际数量，系统计算盈亏并调整库存</td></tr>
+  <tr><td>调拨管理</td><td>仓库间货品调拨</td></tr>
+  <tr><td>进销存报表</td><td>出入库汇总、库存周转等报表</td></tr>
+</table>
+
+<!-- 2.5 -->
+<h2 id="s2-5">2.5 财务管理</h2>
+<ul class="dot">
+  <li><b>方案审核</b>：对业务端提交的方案进行财务审核，通过后方案生效。</li>
+  <li><b>报销管理</b>：员工提交报销单（多明细、费用类型），审批 → 打款；「报销统计」提供按月/分类/部门/人员/费用类型的多维报表。</li>
+  <li><b>卡项管理</b>：财务口径的品项维护入口（与业务管理的卡项为同一数据）。</li>
+  <li><b>退单审核</b>：对退款申请进行财务复核。</li>
+</ul>
+
+<!-- 2.6 -->
+<h2 id="s2-6">2.6 行政管理</h2>
+<ul class="dot">
+  <li><b>问题反馈</b>：收集 App 端员工反馈并回复处理。</li>
+  <li><b>留言板</b>：内部留言互动。</li>
+  <li><b>企业介绍</b>：维护 App 端展示的企业介绍图文（富文本 + 封面）。</li>
+  <li><b>用户管理</b>：账号增删改查、分配角色/岗位、重置密码、启停用；支持按部门筛选与导入。</li>
+  <li><b>部门管理 / 岗位管理</b>：组织架构与岗位维护。</li>
+  <li><b>通知公告</b>：发布系统公告，可查看已读人员。</li>
+</ul>
+
+<!-- 2.7 -->
+<h2 id="s2-7">2.7 培训管理</h2>
+<ul class="dot">
+  <li><b>学习材料</b>：上传课件（PPT / Word 等），设置分类、封面、学习时长，并可授权给指定人员。</li>
+  <li><b>在线学习</b>：学员在线学习，系统自动计时（开始/心跳/结束）并记录学习日志。</li>
+  <li><b>学习记录 / 学习统计</b>：查看个人与团队的学习时长、完成情况。</li>
+</ul>
+
+<!-- 2.8 -->
+<h2 id="s2-8">2.8 目标管理</h2>
+<ul class="dot">
+  <li><b>目标列表</b>：创建周期目标（年度/季度/月度），设定指标类型（金额/次数）与目标值，支持目标拆解到部门/个人。</li>
+  <li><b>目标看板 / 我的目标</b>：可视化展示完成进度、排行与每日走势。</li>
+  <li><b>调整记录</b>：目标调整留痕，全程可追溯。</li>
+  <li><b>目标预警</b>：临近周期结束且完成率低于阈值时自动预警（参数可调：预警天数、完成率阈值）。</li>
+</ul>
+
+<!-- 2.9 -->
+<h2 id="s2-9">2.9 系统管理</h2>
+<table>
+  <tr><th>功能</th><th>说明</th></tr>
+  <tr><td>角色管理</td><td>角色与菜单权限、数据权限配置</td></tr>
+  <tr><td>菜单管理</td><td>系统菜单与按钮权限维护（Web 菜单树）</td></tr>
+  <tr><td>字典管理</td><td>下拉选项、标签等数据字典维护（客户标签、服务类别等）</td></tr>
+  <tr><td>参数设置</td><td>业务与安全参数（开单限制、欠款开关、密码策略、登录有效期、地图 Key、备份策略等）</td></tr>
+  <tr><td>轮播图管理</td><td>App 首页轮播图配置</td></tr>
+  <tr><td>系统配置</td><td>安全设置、地图服务、开单设置、数据库备份等分组配置</td></tr>
+  <tr><td>App 菜单配置</td><td>配置 App 工作台的入口、图标、颜色、排序与显示/隐藏</td></tr>
+  <tr><td>数据导入中心</td><td>批量导入用户等基础数据，自动使用初始密码</td></tr>
+  <tr><td>数据库备份</td><td>支持每日自动备份（默认 02:00，保留 30 天），可手动备份与下载恢复</td></tr>
+  <tr><td>日志管理</td><td>操作日志、登录日志审计</td></tr>
+</table>
+<div class="card warn"><b>安全提醒</b>：参数中的第三方密钥（云存储、地图服务等）仅管理员可见，请勿泄露；数据库备份文件请定期下载到异地保存。</div>
+
+<!-- ================= 3 ================= -->
+<h2 id="s3-1">3.1 App 端 · 首页</h2>
+<ul class="dot">
+  <li><b>轮播区</b>：展示公司宣传轮播图（Web 端「轮播图管理」配置）。</li>
+  <li><b>数据概览</b>：今日/本月关键经营数据速览。</li>
+  <li><b>快捷入口</b>：常用功能一键直达（可在 App 菜单配置中维护）。</li>
+  <li><b>最近订单</b>：最近开单记录快速查看。</li>
+</ul>
+
+<h2 id="s3-2">3.2 App 端 · 工作台</h2>
+<p>工作台按分组展示全部功能入口，与 Web 端共用同一套数据，实时同步：</p>
+<div class="grid2">
+  <div class="card"><h4>业务管理</h4><p class="muted">企业管理 · 门店管理 · 销售开单 · 订单管理 · 方案管理 · 回访管理 · 客户管理 · 收货地址 · 客户卡管理 · 卡项管理</p></div>
+  <div class="card"><h4>考勤管理</h4><p class="muted">考勤打卡 · 考勤记录 · 考勤规则 · 考勤配置 · 请假管理 · 我的休息日</p></div>
+  <div class="card"><h4>进销存管理</h4><p class="muted">供货商 · 货品 · 入库 · 出库 · 库存查看 · 库存盘点 · 调拨 · 仓库 · 进销存报表</p></div>
+  <div class="card"><h4>财务管理</h4><p class="muted">方案审核 · 报销管理 · 报销统计 · 退单审核</p></div>
+  <div class="card"><h4>行政管理</h4><p class="muted">用户管理 · 部门管理 · 岗位管理 · 问题反馈 · 留言板 · 通知公告</p></div>
+  <div class="card"><h4>培训 / 目标管理</h4><p class="muted">学习材料 · 在线学习 · 学习记录 · 学习统计 · 目标列表 · 目标看板 · 我的目标 · 调整记录</p></div>
+</div>
+
+<h2 id="s3-3">3.3 功能对照表</h2>
+<table>
+  <tr><th>模块</th><th>Web 端</th><th>App 端</th><th>说明</th></tr>
+  <tr><td>销售开单 / 订单 / 客户卡</td><td>✔</td><td>✔</td><td>两端完全同步，App 支持移动端开单与卡余查询</td></tr>
+  <tr><td>方案管理（含配货/详情）</td><td>✔</td><td>✔</td><td>方案列表、详情、配货两端一致</td></tr>
+  <tr><td>回访管理 / 问卷</td><td>✔</td><td>✔</td><td>公开回访链接可直接发给客户填写</td></tr>
+  <tr><td>考勤打卡</td><td>查看</td><td>✔</td><td>打卡依赖手机定位，以 App 端为主</td></tr>
+  <tr><td>进销存 / 财务 / 培训 / 目标</td><td>✔</td><td>✔</td><td>两端同步</td></tr>
+  <tr><td>数据统计看板</td><td>✔</td><td>—</td><td>六大统计看板仅 Web 端提供</td></tr>
+  <tr><td>菜单/参数/字典/备份等系统配置</td><td>✔</td><td>部分</td><td>App 提供常用项，完整配置请在 Web 端操作</td></tr>
+</table>
+
+<h2 id="s3-4">3.4 App 端 · 我的</h2>
+<ul class="dot">
+  <li>查看与修改个人资料、更换头像。</li>
+  <li><b>应用设置</b>：修改登录密码、清理缓存、退出登录。</li>
+  <li><b>常见问题</b>：内置 FAQ；<b>企业介绍</b>：查看公司介绍图文。</li>
+</ul>
+
+<!-- ================= 4 ================= -->
+<h2 id="s4">4. 典型业务流程</h2>
+
+<h3>4.1 开单到消卡全流程</h3>
+<div class="steps">
+  <li>「企业管理」新增企业 → 「门店管理」新增门店。</li>
+  <li>「卡项管理」录入正式品项（名称、次数、建议价/单次价、服务类别）。</li>
+  <li>「客户管理」新增客户（或开单页直接新增）。</li>
+  <li>「销售开单」选客户 → 选卡项与次数 → 录入成交金额与付款拆分 → 提交。</li>
+  <li>订单经企业/财务审核后，「客户卡管理」生成卡项与卡余。</li>
+  <li>日后服务时在 App「卡项操作」中核销次数，消耗与卡余自动更新；欠款通过「回款管理」补录。</li>
+</div>
+
+<h3>4.2 预付方案配货流程</h3>
+<div class="steps">
+  <li>「方案管理」新建方案，选择<b>预付方案</b>，填写方案金额（预存）与回款比例。</li>
+  <li>进入「财务管理 → 方案审核」审核通过后生效。</li>
+  <li>「方案管理 → 配货」按货品出货：出货金额按货品价格与回款比例折算扣减方案余额。</li>
+  <li>随时在方案详情查看<b>出货金额 / 剩余金额</b>与「方案流水」；方案结束时做剩余处理。</li>
+</div>
+
+<h3>4.3 客户回访流程</h3>
+<div class="steps">
+  <li>「回访问卷」新建问卷模板（如满意度问卷）并设计题目。</li>
+  <li>「回访管理」创建回访任务，关联客户与问卷，生成<b>公开回访链接</b>。</li>
+  <li>将链接发给客户（短信/微信），客户填写提交。</li>
+  <li>在回访列表查看回收结果、满意度统计并导出。</li>
+</div>
+
+<h3>4.4 考勤启用流程</h3>
+<div class="steps">
+  <li>「考勤规则」设置标准班/外勤弹性班（时间、工时、打卡范围）。</li>
+  <li>「考勤配置」将规则绑定到员工或部门。</li>
+  <li>员工每日 App「考勤打卡」，管理员在「考勤记录/考勤统计」核查。</li>
+  <li>请假在「请假管理」发起并审批，「假期日历」维护法定假日与公司假期。</li>
+</div>
+
+<!-- ================= 5 ================= -->
+<h2 id="s5">5. 常见问题</h2>
+<div class="card">
+  <h4>赛诺美生如何获取账号？</h4>
+  <p>请联系公司管理员获取员工的登录账号。</p>
+  <h4>可以在不同的设备登录吗？</h4>
+  <p>可以，但请注意保管好账号密码，不要在不信任的设备登录。</p>
+  <h4>如何修改登录密码？</h4>
+  <p>App：「我的 → 应用设置 → 修改密码」；Web：点击右上角头像 → 个人资料 → 修改密码。</p>
+  <h4>如何更换头像？</h4>
+  <p>App：「我的 → 选择头像 → 提交」；Web：个人资料页上传头像。</p>
+  <h4>如何退出登录？</h4>
+  <p>App：「我的 → 应用设置 → 退出登录」；Web：点击右上角头像 → 退出登录。</p>
+  <h4>忘记密码怎么办？</h4>
+  <p>请联系管理员在「用户管理」中重置密码，重置后为系统初始密码。</p>
+  <h4>登录提示「账号已锁定」？</h4>
+  <p>密码连续输错达到上限会临时锁定，等待锁定时间结束或联系管理员解锁。</p>
+</div>
+
+<!-- ================= 6 ================= -->
+<h2 id="s6">6. 上线初始化说明</h2>
+<p>系统上线前已完成数据初始化，当前为干净可用状态：</p>
+<ul class="dot">
+  <li>已清理全部测试期业务数据（企业、门店、客户、订单、方案、回访、考勤记录、进销存等）。</li>
+  <li>保留系统运行所必需的配置：数据字典、系统参数、菜单、角色/岗位/部门、默认考勤规则、请假类型、薪资类型、轮播图。</li>
+  <li>仅保留管理员账号 <code>admin</code>，正式员工账号请在「用户管理 / 数据导入中心」创建。</li>
+</ul>
+<h4>上线首日建议操作顺序</h4>
+<div class="steps">
+  <li>「参数设置 / 系统配置」核对公司信息、安全策略与第三方密钥。</li>
+  <li>「部门管理 / 岗位管理」导入组织架构 → 「用户管理」创建员工账号并分配角色。</li>
+  <li>「卡项管理」「货品管理」「仓库管理」「供应商」录入基础资料。</li>
+  <li>「考勤规则 / 考勤配置」完成考勤启用。</li>
+  <li>「企业管理 / 门店管理」建档后，即可开始「销售开单」。</li>
+</div>
+
+<div class="footer">
+  赛诺美生管理系统 · 软件使用说明书 V3.0 ｜ 本文档随系统版本更新而更新 ｜ 技术支持：请联系系统管理员
+</div>
+
+</main>
+</div>
+</body>
+</html>

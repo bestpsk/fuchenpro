@@ -59,7 +59,7 @@
         <view v-for="item in addressList" :key="item.addressId" class="address-card">
           <view class="card-header">
             <view class="receiver-name">
-              <u-icon name="map-fill" size="18" color="#3D6DF7"></u-icon>
+              <u-icon name="map" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="name-text">{{ item.receiverName }}</text>
               <view v-if="item.isDefault === '1'" class="default-tag">默认</view>
             </view>

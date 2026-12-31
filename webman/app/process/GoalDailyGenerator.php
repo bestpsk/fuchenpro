@@ -29,8 +29,8 @@ class GoalDailyGenerator
     private function run()
     {
         $hour = (int) date('H');
-        // 凌晨2点重算日目标
-        if ($hour === 2) {
+        // 2点起重算日目标（当天只执行一次；进程重启后 hour>=2 仍可补跑，避免整点错过）
+        if ($hour >= 2) {
             $this->regenerateDailyGoals();
         }
         // 9点后检测预警（避免凌晨误报）
@@ -47,7 +47,6 @@ class GoalDailyGenerator
         $today = date('Y-m-d');
         $key = 'goal_daily_gen:' . $today;
         if (\support\Redis::get($key)) return; // 当天已执行
-        \support\Redis::setex($key, 86400, 1);
 
         try {
             $goals = BizGoal::where('status', '0')
@@ -65,6 +64,8 @@ class GoalDailyGenerator
                     Log::error('目标日目标重算失败', ['goal_id' => $goal->goal_id, 'error' => $e->getMessage()]);
                 }
             }
+            // 执行成功后才落锁（进程单实例，无并发重复风险；中途崩溃下个整点可补跑）
+            \support\Redis::setex($key, 86400, 1);
             Log::info('目标日目标重算完成', ['count' => $count]);
         } catch (\Throwable $e) {
             Log::error('目标日目标重算异常', ['error' => $e->getMessage()]);
@@ -93,8 +94,8 @@ class GoalDailyGenerator
                 $progress = $progressService->calculateProgress($goal);
                 if (!$progress) continue;
 
-                // 完成率低于阈值
-                if (($progress['completion_rate'] ?? 0) < $warnRate) {
+                // 完成率低于阈值（每天每目标只推一次，避免每小时重复轰炸）
+                if (($progress['completion_rate'] ?? 0) < $warnRate && !$this->isWarningNotified($goal->goal_id)) {
                     $this->pushNotice(
                         sprintf('目标预警：%s 完成率 %.0f%%', $goal->goal_name, $progress['completion_rate'] * 100),
                         sprintf('<p>目标「%s」距周期结束剩 %d 天，当前完成率 %.1f%%，低于预警阈值 %.0f%%</p>',
@@ -103,6 +104,7 @@ class GoalDailyGenerator
                             $progress['completion_rate'] * 100,
                             $warnRate * 100)
                     );
+                    $this->markWarningNotified($goal->goal_id);
                 }
 
                 // 达成里程碑（100%）
@@ -147,5 +149,16 @@ class GoalDailyGenerator
     private function markMilestoneNotified($goalId)
     {
         \support\Redis::setex('goal_milestone:' . $goalId . ':' . date('Y-m-d'), 86400, 1);
+    }
+
+    // 预警通知去重（当天每目标只推一次）
+    private function isWarningNotified($goalId)
+    {
+        return (bool) \support\Redis::get('goal_warn:' . $goalId . ':' . date('Y-m-d'));
+    }
+
+    private function markWarningNotified($goalId)
+    {
+        \support\Redis::setex('goal_warn:' . $goalId . ':' . date('Y-m-d'), 86400, 1);
     }
 }

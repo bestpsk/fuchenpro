@@ -80,6 +80,7 @@
         <view v-if="stockInList.length > 0" class="card-list">
           <view v-for="(item, idx) in stockInList" :key="idx" class="report-card">
             <view class="card-header-row">
+              <u-icon name="list" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="card-product-name">{{ item.productName || '-' }}</text>
             </view>
             <view class="card-row">
@@ -121,6 +122,7 @@
         <view v-if="stockOutList.length > 0" class="card-list">
           <view v-for="(item, idx) in stockOutList" :key="idx" class="report-card">
             <view class="card-header-row">
+              <u-icon name="list" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="card-product-name">{{ item.productName || '-' }}</text>
             </view>
             <view class="card-row">
@@ -162,6 +164,7 @@
         <view v-if="turnoverList.length > 0" class="card-list">
           <view v-for="(item, idx) in turnoverList" :key="idx" class="report-card turnover-card">
             <view class="card-header-row">
+              <u-icon name="list" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="card-product-name">{{ item.productName || '-' }}</text>
             </view>
             <view class="card-row">
@@ -202,6 +205,7 @@
         <view v-if="flowList.length > 0" class="card-list">
           <view v-for="(item, idx) in flowList" :key="idx" class="report-card flow-card">
             <view class="card-header-row">
+              <u-icon name="list" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="card-order-no">{{ item.docNo || '-' }}</text>
               <view class="flow-type-badge" :class="item.flowType === '入库' ? 'type-in' : 'type-out'">{{ item.flowType || '-' }}</view>
             </view>
@@ -239,6 +243,7 @@
         <view v-if="expiryList.length > 0" class="card-list">
           <view v-for="(item, idx) in expiryList" :key="idx" class="report-card expiry-card">
             <view class="card-header-row">
+              <u-icon name="list" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
               <text class="card-product-name">{{ item.productName || '-' }}</text>
               <view class="expiry-status-badge" :style="{ backgroundColor: getExpiryStatusColor(item.expiryStatus) + '1A', color: getExpiryStatusColor(item.expiryStatus) }">{{ item.expiryStatusText || item.expiryStatus || '-' }}</view>
             </view>

@@ -7,7 +7,7 @@
           class="search-input"
           type="text"
           v-model="queryParams.keyword"
-          placeholder="搜索单号/休假类型"
+          placeholder="搜索单号/姓名/休假类型"
           placeholder-class="search-placeholder"
           confirm-type="search"
           @input="onSearchInput"
@@ -17,6 +17,10 @@
           <u-icon name="close-circle-fill" size="14" color="#C9CDD4"></u-icon>
         </view>
       </view>
+    </view>
+
+    <view class="tabs-wrapper">
+      <u-tabs :list="tabList" :current="currentTab" @click="onTabChange" :activeStyle="{ color: '#3D6DF7', fontWeight: 'bold' }" :lineColor="'#3D6DF7'" :scrollable="false"></u-tabs>
     </view>
 
     <scroll-view
@@ -36,13 +40,19 @@
         >
           <view class="card-header">
             <view class="no-wrap">
-              <u-icon name="file-text" size="16" color="#86909C"></u-icon>
+              <u-icon name="clock" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;"></u-icon>
               <text class="no-text">{{ item.leaveNo || '-' }}</text>
             </view>
             <view class="status-tag" :class="getStatusClass(item.status)">{{ getStatusName(item.status) }}</view>
           </view>
 
           <view class="card-body">
+            <view class="info-row" v-if="showApplicant(item)">
+              <view class="info-item">
+                <u-icon name="account" size="14" color="#86909C"></u-icon>
+                <text class="info-text applicant-text">{{ item.userName || item.nickName }}</text>
+              </view>
+            </view>
             <view class="type-row">
               <view class="type-tag">{{ item.typeName || '未分类' }}</view>
               <view class="days-tag">{{ item.leaveDays || 0 }} 天</view>
@@ -62,7 +72,25 @@
 
           <view class="card-footer">
             <view class="time-text">{{ formatTime(item.createTime) }}</view>
-            <view class="action-arrow">
+            <view class="action-btns" v-if="hasRowAction(item)">
+              <view v-if="canApprove(item)" class="action-btn approve" @click.stop="handleApprove(item)">
+                <u-icon name="checkmark-circle" size="14"></u-icon>
+                <text>通过</text>
+              </view>
+              <view v-if="canApprove(item)" class="action-btn reject" @click.stop="openRejectPopup(item)">
+                <u-icon name="close-circle" size="14"></u-icon>
+                <text>驳回</text>
+              </view>
+              <view v-if="canCancel(item)" class="action-btn cancel" @click.stop="handleCancel(item)">
+                <u-icon name="reload" size="14"></u-icon>
+                <text>撤销</text>
+              </view>
+              <view v-if="hasRemovePermi" class="action-btn delete" @click.stop="handleDelete(item)">
+                <u-icon name="trash" size="14"></u-icon>
+                <text>删除</text>
+              </view>
+            </view>
+            <view class="action-arrow" v-else>
               <u-icon name="arrow-right" size="14" color="#C9CDD4"></u-icon>
             </view>
           </view>
@@ -88,18 +116,50 @@
     <view class="fab-btn" @click="goApply">
       <u-icon name="plus" size="24" color="#fff"></u-icon>
     </view>
+
+    <!-- 驳回弹窗 -->
+    <u-popup :show="showRejectPopup" mode="bottom" round="16" @close="closeRejectPopup">
+      <view class="reject-popup">
+        <view class="popup-header">
+          <text class="popup-title">驳回原因</text>
+          <view class="popup-close" @click="closeRejectPopup">
+            <u-icon name="close" size="20" color="#86909C"></u-icon>
+          </view>
+        </view>
+        <view class="popup-body">
+          <view class="form-label">审核备注</view>
+          <textarea
+            class="reject-textarea"
+            v-model="rejectForm.approveRemark"
+            placeholder="请输入驳回原因"
+            placeholder-class="field-placeholder"
+            :maxlength="500"
+            auto-height
+          ></textarea>
+        </view>
+        <view class="popup-actions">
+          <u-button type="info" plain text="取消" @click="closeRejectPopup"></u-button>
+          <u-button type="error" text="确认驳回" :loading="rejecting" @click="confirmReject" :color="'#F53F3F'"></u-button>
+        </view>
+      </view>
+    </u-popup>
   </view>
 </template>
 
 <script setup>
 /**
- * @description 我的请假列表页 - 显示当前用户请假记录
- * @description 支持关键词搜索、分页加载、下拉刷新，点击卡片跳转详情页，
+ * @description 请假列表页 - 查询请假记录（本人/他人，按数据权限）
+ * @description 支持状态页签、关键词搜索、分页加载、下拉刷新，点击卡片跳转详情页；
+ * 参考 web 端请假管理操作列：待审核可通过/驳回，本人可撤销，有删除权限可删除，
  * 右下角悬浮按钮跳转申请页
  */
-import { ref, reactive, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { listLeave } from '@/api/business/leave'
+import { listLeave, approveLeave, rejectLeave, cancelLeave, delLeave } from '@/api/business/leave'
+import { useUserStore } from '@/store/modules/user'
+import { checkPermi } from '@/utils/permission'
+
+const userStore = useUserStore()
 
 const leaveList = ref([])
 const loading = ref(false)
@@ -113,8 +173,31 @@ onUnmounted(() => { clearTimeout(searchTimer) })
 const queryParams = reactive({
   pageNum: 1,
   pageSize: 10,
-  keyword: ''
+  keyword: '',
+  status: ''
 })
+
+/** 状态页签（与 web 端请假管理页签一致） */
+const tabList = [
+  { name: '全部' },
+  { name: '待审核' },
+  { name: '已通过' },
+  { name: '已拒绝' },
+  { name: '已撤销' }
+]
+const tabStatusList = ['', '0', '1', '2', '3']
+const currentTab = ref(0)
+
+function onTabChange(e) {
+  currentTab.value = e.index
+  queryParams.status = tabStatusList[e.index]
+  getList(true)
+}
+
+/** 驳回弹窗状态 */
+const showRejectPopup = ref(false)
+const rejecting = ref(false)
+const rejectForm = reactive({ leaveId: null, approveRemark: '' })
 
 const statusMap = {
   '0': { name: '待审核', class: 'status-info' },
@@ -141,6 +224,35 @@ function getSegmentShort(value) {
 function formatTime(time) {
   if (!time) return ''
   return time.substring(0, 10)
+}
+
+const hasApprovePermi = computed(() => checkPermi('business:leave:approve'))
+const hasRemovePermi = computed(() => checkPermi('business:leave:remove'))
+
+/** 是否为当前用户自己的请假 */
+function isOwn(item) {
+  return item.userId && String(item.userId) === String(userStore.id)
+}
+
+/** 是否显示申请人（查看他人请假单时展示） */
+function showApplicant(item) {
+  return !isOwn(item) && (item.userName || item.nickName)
+}
+
+/** 是否可审核（待审核、有审核权限且非本人申请，避免自审） */
+function canApprove(item) {
+  return String(item.status) === '0' && hasApprovePermi.value && !isOwn(item)
+}
+
+/** 是否可撤销（本人待审核或已通过） */
+function canCancel(item) {
+  const s = String(item.status)
+  return (s === '0' || s === '1') && isOwn(item)
+}
+
+/** 卡片底部是否显示操作按钮 */
+function hasRowAction(item) {
+  return canApprove(item) || canCancel(item) || hasRemovePermi.value
 }
 
 /** 加载请假列表，支持分页和关键词搜索 */
@@ -219,6 +331,107 @@ function goApply() {
   })
 }
 
+/** 通过请假申请 */
+function handleApprove(item) {
+  const name = item.userName || item.nickName || ''
+  uni.showModal({
+    title: '提示',
+    content: name ? `确认通过 ${name} 的请假申请?` : '确认通过该请假申请?',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await approveLeave({ leaveId: item.leaveId })
+          uni.showToast({ title: '已通过', icon: 'success' })
+          getList(true)
+        } catch (e) {
+          console.error('通过失败:', e)
+          const msg = e?.msg || e?.message || '操作失败'
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
+function openRejectPopup(item) {
+  rejectForm.leaveId = item.leaveId
+  rejectForm.approveRemark = ''
+  showRejectPopup.value = true
+}
+
+function closeRejectPopup() {
+  showRejectPopup.value = false
+  rejectForm.leaveId = null
+  rejectForm.approveRemark = ''
+}
+
+/** 确认驳回 */
+async function confirmReject() {
+  if (!rejectForm.approveRemark) {
+    uni.showToast({ title: '请输入驳回原因', icon: 'none' })
+    return
+  }
+  rejecting.value = true
+  try {
+    await rejectLeave({
+      leaveId: rejectForm.leaveId,
+      approveRemark: rejectForm.approveRemark
+    })
+    uni.showToast({ title: '已驳回', icon: 'success' })
+    closeRejectPopup()
+    getList(true)
+  } catch (e) {
+    console.error('驳回失败:', e)
+    const msg = e?.msg || e?.message || '操作失败'
+    uni.showToast({ title: msg, icon: 'none' })
+  } finally {
+    rejecting.value = false
+  }
+}
+
+/** 撤销请假申请 */
+function handleCancel(item) {
+  const tip = String(item.status) === '1' ? '该请假单已通过，撤销后将同时移除对应的休假休息日，确认撤销?' : '确认撤销该请假申请?'
+  uni.showModal({
+    title: '提示',
+    content: tip,
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await cancelLeave({ leaveId: item.leaveId })
+          uni.showToast({ title: '撤销成功', icon: 'success' })
+          getList(true)
+        } catch (e) {
+          console.error('撤销失败:', e)
+          const msg = e?.msg || e?.message || '操作失败'
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
+/** 删除请假单 */
+function handleDelete(item) {
+  uni.showModal({
+    title: '提示',
+    content: '确认删除该请假单？删除后不可恢复。',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await delLeave(item.leaveId)
+          uni.showToast({ title: '删除成功', icon: 'success' })
+          getList(true)
+        } catch (e) {
+          console.error('删除失败:', e)
+          const msg = e?.msg || e?.message || '操作失败'
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
 onMounted(() => {
   getList(true)
 })
@@ -241,6 +454,10 @@ page {
   height: 100%;
   overflow: hidden;
   padding: 0 24rpx;
+
+  :deep(.u-popup) {
+    flex: none !important;
+  }
 }
 
 .search-section {
@@ -434,6 +651,54 @@ page {
   align-items: center;
 }
 
+.tabs-wrapper {
+  flex-shrink: 0;
+  background: #fff;
+  margin-left: -24rpx;
+  margin-right: -24rpx;
+}
+
+.applicant-text {
+  color: #1D2129;
+  font-weight: 500;
+}
+
+.action-btns {
+  display: flex;
+  gap: 16rpx;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 24rpx;
+  padding: 10rpx 20rpx;
+  border-radius: 8rpx;
+
+  &.approve {
+    color: #00B42A;
+    background: #E8FFEA;
+  }
+
+  &.reject {
+    color: #F53F3F;
+    background: #FFF1F0;
+  }
+
+  &.cancel {
+    color: #FF7D00;
+    background: #FFF7E8;
+  }
+
+  &.delete {
+    color: #F53F3F;
+    background: #FFF1F0;
+  }
+}
+
 .fab-btn {
   position: fixed;
   right: 32rpx;
@@ -450,6 +715,72 @@ page {
   &:active {
     transform: scale(0.95);
     opacity: 0.9;
+  }
+}
+
+.reject-popup {
+  background: #fff;
+  border-radius: 24rpx 24rpx 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid #F2F3F5;
+}
+
+.popup-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1D2129;
+}
+
+.popup-close {
+  padding: 8rpx;
+}
+
+.popup-body {
+  padding: 24rpx 32rpx;
+}
+
+.form-label {
+  font-size: 28rpx;
+  color: #1D2129;
+  font-weight: 500;
+  margin-bottom: 16rpx;
+}
+
+.reject-textarea {
+  width: 100%;
+  min-height: 200rpx;
+  background: #F7F8FA;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  color: #1D2129;
+  line-height: 1.6;
+  box-sizing: border-box;
+}
+
+.field-placeholder {
+  color: #C9CDD4;
+  font-size: 28rpx;
+}
+
+.popup-actions {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 32rpx 40rpx;
+
+  .u-button {
+    flex: 1;
+    height: 80rpx;
+    border-radius: 40rpx;
+    font-size: 28rpx;
   }
 }
 </style>

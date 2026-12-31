@@ -65,6 +65,16 @@ class BizOperationRecordService
             if ($data['operation_type'] === '0' && !empty($data['package_item_id'])) {
                 $packageItem = BizPackageItem::find($data['package_item_id']);
                 if ($packageItem) {
+                    // 退单审核中冻结持卡操作（参考状态机：冻结态）：防止操作改可退量导致退单快照失真
+                    if (!empty($packageItem->package_id)) {
+                        $pkg = BizCustomerPackage::find($packageItem->package_id);
+                        if ($pkg && !empty($pkg->order_id)) {
+                            $pkgOrder = BizSalesOrder::find($pkg->order_id);
+                            if ($pkgOrder && in_array($pkgOrder->refund_status, ['1', '2'])) {
+                                throw new \Exception('该订单退单审核中，套餐已冻结操作，请等待退单完成（通过或驳回）后再操作');
+                            }
+                        }
+                    }
                     if (empty($data['consume_amount'])) {
                         $data['consume_amount'] = round($packageItem->unit_price * intval($data['operation_quantity'] ?? 1), 2);
                     }

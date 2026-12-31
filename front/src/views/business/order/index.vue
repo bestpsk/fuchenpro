@@ -108,6 +108,7 @@
         <template #default="scope">
           <el-tag v-if="scope.row.refundStatus === '1'" type="warning" size="small">退单申请中</el-tag>
           <el-tag v-else-if="scope.row.refundStatus === '2'" type="warning" size="small">退单审核中</el-tag>
+          <el-tag v-else-if="scope.row.refundStatus === '4'" type="warning" size="small">部分退款 ¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</el-tag>
           <el-tag v-else-if="scope.row.orderStatus === '5'" type="info" size="small">已退款 ¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</el-tag>
           <el-tag v-else :type="getOrderStatusTagType(scope.row.orderStatus)" size="small">{{ scope.row.sourceType === '1' && scope.row.orderStatus === '0' ? '待审核' : getOrderStatusName(scope.row.orderStatus) }}</el-tag>
         </template>
@@ -134,7 +135,8 @@
           <el-button link type="primary" icon="View" @click="handleView(scope.row)" v-hasPermi="['business:order:query']">详情</el-button>
           <el-button link type="primary" icon="Edit" @click="handleEdit(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0' && scope.row.orderStatus !== '4' && scope.row.prepStatus !== '1' && !isRefundLocked(scope.row)" v-hasPermi="['business:sales:edit']">编辑</el-button>
           <el-button link type="danger" icon="Close" @click="handleCancel(scope.row)" v-if="scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && !isRefundLocked(scope.row) && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0' && (scope.row.sourceType !== '0' || (!scope.row.hasTrace && scope.row.prepStatus !== '1'))" v-hasPermi="['business:order:cancel']">取消</el-button>
-          <el-button link type="warning" icon="RefreshLeft" :loading="refundCalcLoading" @click="handleRefundApply(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.hasTrace && scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && scope.row.refundStatus !== '1' && scope.row.refundStatus !== '2' && scope.row.enterpriseAuditStatus === '0' && scope.row.financeAuditStatus === '0'" v-hasPermi="['business:order:refund']">退单</el-button>
+          <el-button link type="warning" icon="RefreshLeft" :loading="refundCalcLoading" @click="handleRefundApply(scope.row)" v-if="scope.row.sourceType === '0' && scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && scope.row.refundStatus !== '1' && scope.row.refundStatus !== '2' && scope.row.enterpriseAuditStatus === '1' && scope.row.financeAuditStatus === '1'" v-hasPermi="['business:order:refund']">退单</el-button>
+          <span v-else-if="scope.row.sourceType === '0' && scope.row.orderStatus !== '4' && scope.row.orderStatus !== '5' && scope.row.refundStatus !== '1' && scope.row.refundStatus !== '2' && scope.row.enterpriseAuditStatus === '1' && scope.row.financeAuditStatus !== '1'" title="订单未生效（企业已审、财务未审），不可退单：请先完成财务审核，或关闭企业审核后取消订单" v-hasPermi="['business:order:refund']" style="margin-left: 12px; color: #909399; cursor: not-allowed; font-size: 12px">退单</span>
           <el-button link type="warning" icon="RefreshLeft" @click="handleRefundCancel(scope.row)" v-if="scope.row.refundStatus === '1' || scope.row.refundStatus === '2'" v-hasPermi="['business:order:refund']">撤回退单</el-button>
           <el-button link type="success" icon="Checked" @click="handleRefundAudit(scope.row)" v-if="scope.row.refundStatus === '1' || scope.row.refundStatus === '2'" v-hasPermi="['business:order:refundAudit']">退单审核</el-button>
           <el-button link type="primary" icon="DocumentAdd" @click="handleReorder(scope.row)" v-if="scope.row.orderStatus === '5' && scope.row.sourceType === '0'" v-hasPermi="['business:sales:add']">重新开单</el-button>
@@ -165,6 +167,7 @@
         <el-descriptions-item label="订单状态">
           <el-tag v-if="viewForm.refundStatus === '1'" type="warning" size="small">退单申请中</el-tag>
           <el-tag v-else-if="viewForm.refundStatus === '2'" type="warning" size="small">退单审核中</el-tag>
+          <el-tag v-else-if="viewForm.refundStatus === '4'" type="warning" size="small">部分退款 ¥{{ Number(viewForm.refundAmount || 0).toFixed(2) }}</el-tag>
           <el-tag v-else-if="viewForm.orderStatus === '5'" type="info" size="small">已退款 ¥{{ Number(viewForm.refundAmount || 0).toFixed(2) }}</el-tag>
           <el-tag v-else :type="getOrderStatusTagType(viewForm.orderStatus)" size="small">{{ getOrderStatusName(viewForm.orderStatus) }}</el-tag>
         </el-descriptions-item>
@@ -239,6 +242,10 @@
           <el-table-column label="已消耗次数" prop="usedQuantity" min-width="90" align="center" />
           <el-table-column label="消耗价值" prop="consumedAmount" min-width="90" align="right">
             <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
+          </el-table-column>
+          <el-table-column label="本次退数量" prop="refundQuantity" min-width="90" align="center" />
+          <el-table-column label="本次退金额" prop="refundAmount" min-width="95" align="right">
+            <template #default="scope">¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</template>
           </el-table-column>
         </el-table>
       </div>
@@ -346,27 +353,39 @@
     </el-dialog>
 
     <!-- 退单申请对话框 -->
-    <el-dialog title="退单申请" v-model="refundApplyOpen" width="860px" append-to-body>
+    <el-dialog title="退单申请" v-model="refundApplyOpen" width="960px" append-to-body>
       <el-alert type="warning" :closable="false" style="margin-bottom: 12px"
-        title="退单经企业审核、财务审核通过后订单将终结（只保留记录），套餐作废、不能再被消耗或还款，可重新开单。" />
+        title="勾选要退的品项并填写退数量（可只退部分品项/部分数量）。退单审核通过后：全部退完=订单终结、套餐作废；部分退=核减对应次数与金额后继续使用。已核销/已退部分不可退。" />
       <div v-loading="refundCalcLoading">
-        <!-- 开单订单：换算明细表 -->
+        <!-- 开单订单：品项勾选+退数量（铁律3：退单关联 order_item 明细行） -->
         <template v-if="refundCalc.sourceType === '0' && refundCalc.items && refundCalc.items.length > 0">
-          <div class="refund-section-title">换算明细</div>
-          <el-table :data="refundCalc.items" border size="small">
+          <div class="refund-section-title">退单品项（勾选并填写退数量，可退数量=购买−已核销−已退）</div>
+          <el-table :data="refundCalc.items" border size="small" @selection-change="handleRefundItemSelect">
+            <el-table-column type="selection" width="45" :selectable="row => row.refundableQuantity > 0" />
             <el-table-column label="品项名称" prop="productName" />
             <el-table-column label="单价" min-width="80" align="right">
               <template #default="scope">¥{{ Number(scope.row.unitPrice || 0).toFixed(2) }}</template>
             </el-table-column>
             <el-table-column label="购买次数" prop="quantity" min-width="80" align="center" />
-            <el-table-column label="已消耗次数" prop="usedQuantity" min-width="90" align="center" />
-            <el-table-column label="消耗价值" min-width="90" align="right">
-              <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
+            <el-table-column label="已核销" prop="usedQuantity" min-width="80" align="center" />
+            <el-table-column label="已退" prop="refundedQuantity" min-width="70" align="center" />
+            <el-table-column label="可退数量" prop="refundableQuantity" min-width="85" align="center">
+              <template #default="scope"><span style="color: #67c23a; font-weight: 600">{{ scope.row.refundableQuantity }}</span></template>
+            </el-table-column>
+            <el-table-column label="本次退数量" min-width="140" align="center">
+              <template #default="scope">
+                <el-input-number v-model="scope.row.refundQuantity" :min="0" :max="scope.row.refundableQuantity" :precision="0" controls-position="right" size="small" style="width: 110px" :disabled="!isRefundItemSelected(scope.row)" />
+              </template>
+            </el-table-column>
+            <el-table-column label="本次退金额" min-width="95" align="right">
+              <template #default="scope">¥{{ (isRefundItemSelected(scope.row) ? (scope.row.refundQuantity || 0) * scope.row.unitPrice : 0).toFixed(2) }}</template>
             </el-table-column>
           </el-table>
           <el-descriptions :column="2" border size="small" style="margin-top: 8px">
             <el-descriptions-item label="已收金额"><span class="refund-amount received">¥{{ Number(refundCalc.receivedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
-            <el-descriptions-item label="已消耗价值合计"><span class="refund-amount consumed">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+            <el-descriptions-item label="已核销价值合计"><span class="refund-amount consumed">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
+            <el-descriptions-item label="本次退款金额"><span class="refund-amount calc">¥{{ refundSelectedAmount.toFixed(2) }}</span></el-descriptions-item>
+            <el-descriptions-item label="可退上限（已收−已核销−已退）"><span class="refund-amount consumed">¥{{ Number(refundCalc.refundableAmount || 0).toFixed(2) }}</span></el-descriptions-item>
           </el-descriptions>
         </template>
         <!-- 还款/操作订单：仅金额 -->
@@ -375,7 +394,7 @@
           <el-descriptions-item label="已消耗价值"><span class="refund-amount consumed">¥{{ Number(refundCalc.consumedAmount || 0).toFixed(2) }}</span></el-descriptions-item>
         </el-descriptions>
         <el-form label-width="120px" style="margin-top: 12px">
-          <el-form-item label="实际退款金额" required>
+          <el-form-item v-if="refundCalc.sourceType !== '0'" label="实际退款金额" required>
             <el-input-number v-model="refundApplyForm.refundAmount" :min="0.01" :max="Number(refundCalc.receivedAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
             <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=换算退款额 ¥{{ Number(refundCalc.calcAmount || 0).toFixed(2) }}，上限=已收金额，可微调</span>
           </el-form-item>
@@ -393,7 +412,7 @@
     <!-- 退单财务终审对话框 -->
     <el-dialog title="退单财务审核（终审）" v-model="refundAuditOpen" width="860px" append-to-body>
       <el-alert type="error" :closable="false" style="margin-bottom: 12px"
-        title="退款生效后订单立即终结、关联套餐作废、不可恢复，请仔细核对换算明细与退款金额！" />
+        title="退款生效后：全部退完=订单终结、套餐作废不可恢复；部分退=核减对应次数/金额后继续使用。请仔细核对明细与退款金额！" />
       <el-descriptions :column="2" border size="small">
         <el-descriptions-item label="订单编号">{{ refundAuditForm.orderNo }}</el-descriptions-item>
         <el-descriptions-item label="申请人">{{ refundAuditForm.applyBy || '-' }}</el-descriptions-item>
@@ -413,11 +432,15 @@
         <el-table-column label="消耗价值" min-width="90" align="right">
           <template #default="scope">¥{{ Number(scope.row.consumedAmount || 0).toFixed(2) }}</template>
         </el-table-column>
+        <el-table-column label="本次退数量" prop="refundQuantity" min-width="90" align="center" />
+        <el-table-column label="本次退金额" min-width="95" align="right">
+          <template #default="scope">¥{{ Number(scope.row.refundAmount || 0).toFixed(2) }}</template>
+        </el-table-column>
       </el-table>
       <el-form label-width="120px" style="margin-top: 12px">
         <el-form-item label="最终退款金额" required>
-          <el-input-number v-model="refundAuditForm.finalAmount" :min="0.01" :max="Number(refundAuditForm.receivedAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
-          <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=申请退款金额，上限=已收金额，可微调</span>
+          <el-input-number v-model="refundAuditForm.finalAmount" :min="0.01" :max="Number(refundAuditForm.refundAmount || 0)" :precision="2" controls-position="right" style="width: 220px" />
+          <span style="margin-left: 8px; color: #909399; font-size: 12px">默认=申请退款金额，可微调（不超过申请金额）</span>
         </el-form-item>
       </el-form>
       <template #footer>
@@ -450,12 +473,12 @@ function getOrderStatusTagType(status) {
 }
 
 function getRefundStatusName(status) {
-  const map = { '0': '无', '1': '申请中', '2': '企业已审', '3': '已生效' }
+  const map = { '0': '无', '1': '申请中', '2': '企业已审', '3': '已生效', '4': '部分退款' }
   return map[status] || '无'
 }
 
 function getRefundStatusTagType(status) {
-  const map = { '0': 'info', '1': 'warning', '2': 'primary', '3': 'success' }
+  const map = { '0': 'info', '1': 'warning', '2': 'primary', '3': 'success', '4': 'warning' }
   return map[status] || 'info'
 }
 
@@ -720,15 +743,34 @@ const refundApplyOpen = ref(false)
 const refundCalcLoading = ref(false)
 const refundCalc = ref({})
 const refundApplyForm = ref({ orderId: null, refundAmount: 0, refundReason: '' })
+const refundSelectedItems = ref([])
+
+// 退单品项勾选（铁律3：退某几项不退某几项）
+function handleRefundItemSelect(rows) {
+  refundSelectedItems.value = rows
+}
+function isRefundItemSelected(row) {
+  return refundSelectedItems.value.some(r => r.orderItemId === row.orderItemId)
+}
+// 本次退款金额 = Σ(勾选行的退数量 × 实付单价)（铁律4：与权益减量同口径）
+const refundSelectedAmount = computed(() => {
+  return refundSelectedItems.value.reduce((sum, r) => sum + (Number(r.refundQuantity) || 0) * (Number(r.unitPrice) || 0), 0)
+})
 
 // 打开退单申请对话框：先请求换算数据，成功后才打开弹窗（避免请求失败导致弹窗闪退）
 function handleRefundApply(row) {
   refundApplyForm.value = { orderId: row.orderId, refundAmount: 0, refundReason: '' }
   refundCalc.value = {}
+  refundSelectedItems.value = []
   refundCalcLoading.value = true
   calcRefund(row.orderId).then(res => {
     // AjaxResult 对关联数组平铺到响应根级（无 data 包装），兼容两种结构
     const d = res.data ?? res ?? {}
+    // 默认全退：预填全部可退数量并勾选（整单退=全部退完）
+    if (Array.isArray(d.items)) {
+      d.items = d.items.map(it => ({ ...it, refundQuantity: it.refundableQuantity || 0 }))
+      refundSelectedItems.value = d.items.filter(it => it.refundableQuantity > 0)
+    }
     refundCalc.value = d
     refundApplyForm.value.refundAmount = Number(d.calcAmount || 0)
     refundApplyOpen.value = true // 数据就绪后才打开弹窗；失败时弹窗从未打开，无闪退
@@ -741,14 +783,33 @@ function handleRefundApply(row) {
 
 function submitRefundApply() {
   const form = refundApplyForm.value
+  if (!form.refundReason || !form.refundReason.trim()) {
+    return proxy.$modal.msgWarning('请填写退单原因')
+  }
+  // 开单订单：按勾选品项+退数量提交（部分退/整单退统一走明细行）
+  if (refundCalc.value.sourceType === '0') {
+    const items = refundSelectedItems.value
+      .filter(r => (Number(r.refundQuantity) || 0) > 0)
+      .map(r => ({ orderItemId: r.orderItemId, refundQuantity: Number(r.refundQuantity) }))
+    if (items.length === 0) {
+      return proxy.$modal.msgWarning('请勾选退单品项并填写退数量')
+    }
+    if (refundSelectedAmount.value <= 0) {
+      return proxy.$modal.msgWarning('本次退款金额必须大于0')
+    }
+    applyRefund({ orderId: form.orderId, items, refundReason: form.refundReason }).then(() => {
+      proxy.$modal.msgSuccess("退单申请已提交，请等待企业审核与财务审核")
+      refundApplyOpen.value = false
+      getList()
+    })
+    return
+  }
+  // 还款/操作订单：仅金额
   if (!form.refundAmount || form.refundAmount <= 0) {
     return proxy.$modal.msgWarning('退款金额必须大于0')
   }
   if (Number(form.refundAmount) > Number(refundCalc.value.receivedAmount || 0) + 0.001) {
     return proxy.$modal.msgWarning('退款金额不能超过已收金额')
-  }
-  if (!form.refundReason || !form.refundReason.trim()) {
-    return proxy.$modal.msgWarning('请填写退单原因')
   }
   applyRefund({ orderId: form.orderId, refundAmount: form.refundAmount, refundReason: form.refundReason }).then(() => {
     proxy.$modal.msgSuccess("退单申请已提交，请等待企业审核与财务审核")
@@ -812,10 +873,10 @@ function submitRefundFinanceAudit() {
   if (!form.finalAmount || form.finalAmount <= 0) {
     return proxy.$modal.msgWarning('最终退款金额必须大于0')
   }
-  if (form.finalAmount > form.receivedAmount + 0.001) {
-    return proxy.$modal.msgWarning('最终退款金额不能超过已收金额')
+  if (form.finalAmount > form.refundAmount + 0.001) {
+    return proxy.$modal.msgWarning('最终退款金额不能超过申请退款金额')
   }
-  proxy.$modal.confirm(`确认退款生效？\n最终退款金额：¥${Number(form.finalAmount).toFixed(2)}\n退款生效后订单立即终结、套餐作废，不可恢复！`).then(() => {
+  proxy.$modal.confirm(`确认退款生效？\n最终退款金额：¥${Number(form.finalAmount).toFixed(2)}\n全部退完=订单终结、套餐作废不可恢复；部分退=核减后继续使用。`).then(() => {
     return refundFinanceAudit(form.refundId, form.finalAmount)
   }).then(() => {
     proxy.$modal.msgSuccess("退款已生效，订单已终结")

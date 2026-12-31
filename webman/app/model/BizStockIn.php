@@ -14,7 +14,8 @@ class BizStockIn extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'stock_in_no', 'stock_in_type', 'supplier_id', 'warehouse_id', 'total_quantity', 'total_amount',
+        // 注：supplier_id 只存在于明细表 biz_stock_in_item，主表无此列，不可放入 fillable（会触发 Unknown column）
+        'stock_in_no', 'stock_in_type', 'warehouse_id', 'total_quantity', 'total_amount',
         'stock_in_date', 'operator_id', 'operator_name', 'status', 'remark',
         'create_by', 'create_time', 'update_by', 'update_time'
     ];

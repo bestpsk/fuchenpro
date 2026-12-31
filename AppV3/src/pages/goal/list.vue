@@ -81,6 +81,7 @@
       <view v-if="list.length > 0">
         <view v-for="(item, index) in list" :key="item.goalId" class="goal-card" @click="handleDetail(item)">
           <view class="card-top">
+            <u-icon name="checkmark-circle-fill" size="15" color="#3D6DF7" style="margin-right: 8rpx; flex-shrink: 0;" />
             <text class="goal-name">{{ item.goalName }}</text>
             <view class="status-tag" :class="item.status === '0' ? 'status-active' : 'status-inactive'">
               <text>{{ item.status === '0' ? '启用' : '停用' }}</text>
@@ -121,6 +122,22 @@
                 <u-icon name="edit-pen" size="14" color="#3D6DF7"></u-icon>
                 <text>编辑</text>
               </view>
+              <view class="action-btn split" v-if="Number(item.ownerType) !== 4" @click.stop="goSplit(item)">
+                <u-icon name="share" size="14" color="#8B5CF6"></u-icon>
+                <text>拆解</text>
+              </view>
+              <view class="action-btn generate" @click.stop="handleGenerateDaily(item)">
+                <u-icon name="calendar" size="14" color="#00B42A"></u-icon>
+                <text>生成日目标</text>
+              </view>
+              <view class="action-btn daily" @click.stop="openDailyPopup(item)">
+                <u-icon name="list" size="14" color="#3D6DF7"></u-icon>
+                <text>日目标</text>
+              </view>
+              <view class="action-btn toggle" @click.stop="handleToggleStatus(item)">
+                <u-icon :name="item.status === '0' ? 'close-circle' : 'checkmark-circle'" size="14" color="#FF7D00"></u-icon>
+                <text>{{ item.status === '0' ? '停用' : '启用' }}</text>
+              </view>
               <view class="action-btn delete" @click.stop="handleDelete(item)">
                 <u-icon name="trash" size="14" color="#F53F3F"></u-icon>
                 <text>删除</text>
@@ -138,7 +155,7 @@
 
       <!-- 加载状态 -->
       <view v-if="loading" class="loading-more">
-        <u-icon name="loading" size="16" color="#3D6DF7"></u-icon>
+        <u-loading-icon mode="circle" size="16" color="#3D6DF7"></u-loading-icon>
         <text class="loading-text">加载中...</text>
       </view>
       <view v-else-if="list.length > 0 && !hasMore" class="no-more">
@@ -150,16 +167,60 @@
     <view class="fab-btn" @click="handleAdd">
       <u-icon name="plus" size="24" color="#fff"></u-icon>
     </view>
+
+    <!-- 日目标明细弹窗 -->
+    <u-popup :show="showDailyPopup" mode="bottom" round="16" @close="closeDailyPopup">
+      <view class="daily-popup">
+        <view class="popup-header">
+          <text class="popup-title">日目标明细</text>
+          <view class="popup-close" @click="closeDailyPopup">
+            <u-icon name="close" size="20" color="#86909C"></u-icon>
+          </view>
+        </view>
+        <scroll-view scroll-y class="daily-list">
+          <view v-if="dailyLoading" class="daily-loading">
+            <u-loading-icon mode="circle" size="24" color="#3D6DF7"></u-loading-icon>
+          </view>
+          <template v-else>
+            <view class="daily-summary" v-if="dailyData && dailyData.goal">
+              <text class="daily-goal-name">{{ dailyData.goal.goalName }}</text>
+              <view class="daily-goal-value">
+                <text class="d-value">{{ formatNumber(dailyData.goal.targetValue) }}</text>
+                <text class="d-unit">{{ dailyData.goal.unit || '' }}</text>
+              </view>
+            </view>
+            <view v-if="dailyData && dailyData.dailyList && dailyData.dailyList.length > 0">
+              <view
+                v-for="(row, idx) in dailyData.dailyList"
+                :key="idx"
+                class="daily-row"
+                :class="{ today: row.targetDate === dailyData.today }"
+              >
+                <view class="daily-left">
+                  <text class="daily-date">{{ row.targetDate }}</text>
+                  <view class="today-tag" v-if="row.targetDate === dailyData.today">今日</view>
+                  <view class="rest-tag" v-if="row.isRestDay">休息</view>
+                </view>
+                <text class="daily-remark" v-if="row.remark">{{ row.remark }}</text>
+                <text class="daily-value" :class="{ rest: row.isRestDay }">{{ formatNumber(row.targetValue) }}</text>
+              </view>
+            </view>
+            <view v-else class="daily-empty">暂无日目标数据，请先生成日目标</view>
+          </template>
+        </scroll-view>
+      </view>
+    </u-popup>
   </view>
 </template>
 
 <script setup>
 /**
  * @description 目标列表页 - 展示目标管理列表，支持搜索/筛选/新增/编辑/删除
+ * @description 参考 web 端目标管理操作列：拆解、生成日目标、日目标明细、启用/停用
  */
 import { ref, reactive, computed } from 'vue'
 import { onShow, onReachBottom } from '@dcloudio/uni-app'
-import { listGoal, delGoal } from '@/api/goal'
+import { listGoal, delGoal, getDailyDetail, generateDaily, updateGoal } from '@/api/goal'
 
 // 字段常量
 const ownerTypeOptions = [
@@ -180,7 +241,7 @@ const metricTypeOptions = [
   { value: '3', label: '出货金额' },
   { value: '4', label: '品项件数' },
   { value: '5', label: '品项金额' },
-  { value: '6', label: '到店客次' },
+  { value: '6', label: '到店客数' },
   { value: '7', label: '新客数' },
   { value: '8', label: '活跃门店数' }
 ]
@@ -317,6 +378,83 @@ function handleDelete(item) {
       }
     }
   })
+}
+
+/** 跳转目标拆解页 */
+function goSplit(item) {
+  uni.navigateTo({
+    url: '/pages/goal/split?goalId=' + item.goalId
+  })
+}
+
+/** 生成日目标 */
+function handleGenerateDaily(item) {
+  uni.showModal({
+    title: '提示',
+    content: `确认为目标【${item.goalName}】手动生成日目标吗？`,
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await generateDaily(item.goalId)
+          uni.showToast({ title: '生成成功', icon: 'success' })
+        } catch (e) {
+          console.error('生成日目标失败', e)
+          const msg = e?.msg || e?.message || '操作失败'
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
+/** 启用 / 停用目标 */
+function handleToggleStatus(item) {
+  const nextStatus = item.status === '0' ? '1' : '0'
+  const tip = nextStatus === '1'
+    ? `确认启用目标【${item.goalName}】吗？启用后目标恢复正常管理。`
+    : `确认停用目标【${item.goalName}】吗？停用后目标不再参与统计。`
+  uni.showModal({
+    title: '提示',
+    content: tip,
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          await updateGoal({ goalId: item.goalId, status: nextStatus })
+          uni.showToast({ title: nextStatus === '1' ? '已启用' : '已停用', icon: 'success' })
+          loadList(true)
+        } catch (e) {
+          console.error('操作失败', e)
+          const msg = e?.msg || e?.message || '操作失败'
+          uni.showToast({ title: msg, icon: 'none' })
+        }
+      }
+    }
+  })
+}
+
+/** 日目标明细弹窗 */
+const showDailyPopup = ref(false)
+const dailyLoading = ref(false)
+const dailyData = ref(null)
+
+function openDailyPopup(item) {
+  showDailyPopup.value = true
+  dailyLoading.value = true
+  dailyData.value = null
+  getDailyDetail(item.goalId).then((res) => {
+    dailyData.value = res.data || null
+  }).catch((e) => {
+    console.error('加载日目标失败', e)
+    const msg = e?.msg || e?.message || '加载失败'
+    uni.showToast({ title: msg, icon: 'none' })
+  }).finally(() => {
+    dailyLoading.value = false
+  })
+}
+
+function closeDailyPopup() {
+  showDailyPopup.value = false
+  dailyData.value = null
 }
 
 onShow(() => {
@@ -501,7 +639,7 @@ page {
 .card-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 16rpx;
   gap: 12rpx;
 }
@@ -633,8 +771,8 @@ page {
 /* 卡片底部操作按钮 */
 .card-footer {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  gap: 16rpx;
   margin-top: 16rpx;
   padding-top: 16rpx;
   border-top: 1rpx solid #F0F0F0;
@@ -647,7 +785,9 @@ page {
 
 .action-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 16rpx;
+  justify-content: flex-end;
 }
 
 .action-btn {
@@ -661,6 +801,26 @@ page {
   &.edit {
     color: #3D6DF7;
     background: #E8F0FE;
+  }
+
+  &.split {
+    color: #8B5CF6;
+    background: #F3EEFF;
+  }
+
+  &.generate {
+    color: #00B42A;
+    background: #E8FFEA;
+  }
+
+  &.daily {
+    color: #3D6DF7;
+    background: #E8F0FE;
+  }
+
+  &.toggle {
+    color: #FF7D00;
+    background: #FFF7E8;
   }
 
   &.delete {
@@ -709,5 +869,154 @@ page {
   justify-content: center;
   box-shadow: 0 8rpx 24rpx rgba(61, 109, 247, 0.4);
   z-index: 100;
+}
+
+/* 日目标明细弹窗 */
+.daily-popup {
+  background: #fff;
+  border-radius: 24rpx 24rpx 0 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid #F2F3F5;
+}
+
+.popup-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1D2129;
+}
+
+.popup-close {
+  padding: 8rpx;
+}
+
+.daily-list {
+  max-height: 620rpx;
+  padding: 0 32rpx 40rpx;
+}
+
+.daily-loading {
+  display: flex;
+  justify-content: center;
+  padding: 80rpx 0;
+}
+
+.daily-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 24rpx 8rpx;
+  border-bottom: 1rpx solid #F2F3F5;
+}
+
+.daily-goal-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1D2129;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 20rpx;
+}
+
+.daily-goal-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6rpx;
+  flex-shrink: 0;
+}
+
+.d-value {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #3D6DF7;
+}
+
+.d-unit {
+  font-size: 22rpx;
+  color: #86909C;
+}
+
+.daily-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 20rpx 8rpx;
+  border-bottom: 1rpx solid #F7F8FA;
+
+  &.today {
+    background: #F0F6FF;
+    border-radius: 8rpx;
+  }
+}
+
+.daily-left {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  width: 240rpx;
+  flex-shrink: 0;
+}
+
+.daily-date {
+  font-size: 26rpx;
+  color: #1D2129;
+
+  .today & {
+    color: #3D6DF7;
+    font-weight: 600;
+  }
+}
+
+.today-tag {
+  font-size: 20rpx;
+  color: #3D6DF7;
+  background: #E8F0FE;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+}
+
+.rest-tag {
+  font-size: 20rpx;
+  color: #86909C;
+  background: #F2F3F5;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+}
+
+.daily-remark {
+  flex: 1;
+  font-size: 22rpx;
+  color: #86909C;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.daily-value {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #1D2129;
+  flex-shrink: 0;
+
+  &.rest {
+    color: #C9CDD4;
+  }
+}
+
+.daily-empty {
+  padding: 80rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #C9CDD4;
 }
 </style>

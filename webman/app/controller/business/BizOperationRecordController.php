@@ -33,19 +33,24 @@ class BizOperationRecordController
         if (PermissionService::lacksPermi($request->loginUser, 'business:sales:operation')) {
             return json(['code' => 403, 'msg' => '没有操作权限']);
         }
-        $data = convert_to_snake_case($request->post());
-        $data['create_by'] = $request->loginUser->user->user_name ?? '';
-        if (empty($data['operator_user_id'])) {
-            $data['operator_user_id'] = $request->loginUser->user->user_id ?? 0;
+        try {
+            $data = convert_to_snake_case($request->post());
+            $data['create_by'] = $request->loginUser->user->user_name ?? '';
+            if (empty($data['operator_user_id'])) {
+                $data['operator_user_id'] = $request->loginUser->user->user_id ?? 0;
+            }
+            if (empty($data['operator_user_name'])) {
+                $data['operator_user_name'] = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
+            }
+            // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（兼容旧客户端）
+            \app\common\AttributionDefaults::fill($data, $request->loginUser);
+            $service = new BizOperationRecordService();
+            $result = $service->insertRecord($data);
+            return AjaxResult::toAjax($result ? 1 : 0);
+        } catch (\Exception $e) {
+            // 业务异常（如退单审核中冻结操作、套餐次数不足）返回具体提示，避免 500 空体
+            return AjaxResult::error($e->getMessage());
         }
-        if (empty($data['operator_user_name'])) {
-            $data['operator_user_name'] = $request->loginUser->user->nick_name ?? $request->loginUser->user->user_name ?? '';
-        }
-        // 归属字段兜底：未传时部门=登录人部门、销售人=登录人（兼容旧客户端）
-        \app\common\AttributionDefaults::fill($data, $request->loginUser);
-        $service = new BizOperationRecordService();
-        $result = $service->insertRecord($data);
-        return AjaxResult::toAjax($result ? 1 : 0);
     }
 
     // 批量删除操作记录（按ID逗号分隔）

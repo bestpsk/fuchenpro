@@ -36,7 +36,7 @@ class EnterpriseStatsService
             ->groupBy('biz_sales_order.enterprise_id', 'p.method')
             ->get();
 
-        $giftCountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
+        $giftAmountStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->join('biz_order_item_payment as p', function($join) {
                 $join->on('p.item_id', '=', 'biz_order_item.item_id')->where('p.method', '=', 'gift');
             })
@@ -47,7 +47,7 @@ class EnterpriseStatsService
             })
             ->where('biz_sales_order.create_time', '>=', $startDate . ' 00:00:00')
             ->where('biz_sales_order.create_time', '<=', $endDate . ' 23:59:59')
-            ->selectRaw('biz_sales_order.enterprise_id, COUNT(DISTINCT biz_order_item.item_id) as gift_count')
+            ->selectRaw('biz_sales_order.enterprise_id, COALESCE(SUM(p.amount), 0) as gift_amount')
             ->groupBy('biz_sales_order.enterprise_id')
             ->get()
             ->keyBy('enterprise_id');
@@ -94,7 +94,7 @@ class EnterpriseStatsService
             $op = $operationStats->get($eid);
             $enterprise = $enterprises->get($eid);
             $payment = $paymentByEnterprise[$eid] ?? ['cash' => 0, 'card' => 0];
-            $giftCountItem = $giftCountStats->get($eid);
+            $giftAmountItem = $giftAmountStats->get($eid);
 
             $result[] = [
                 'enterpriseId' => $eid,
@@ -105,7 +105,7 @@ class EnterpriseStatsService
                 'owedAmount' => $deal ? round((float)$deal->owed_amount, 2) : 0,
                 'cashAmount' => $payment['cash'],
                 'cardAmount' => $payment['card'],
-                'giftCount' => $giftCountItem ? (int)$giftCountItem->gift_count : 0,
+                'giftAmount' => $giftAmountItem ? round((float)$giftAmountItem->gift_amount, 2) : 0,
                 'operationCustomerCount' => $op ? (int)$op->operation_customer_count : 0,
                 'operationAmount' => $op ? round((float)$op->operation_amount, 2) : 0,
             ];

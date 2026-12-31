@@ -1,7 +1,7 @@
 <template>
   <view class="detail-container">
     <view v-if="loading" class="loading-wrap">
-      <u-icon name="loading" size="24" color="#3D6DF7"></u-icon>
+      <u-loading-icon mode="circle" size="24" color="#3D6DF7"></u-loading-icon>
       <text class="loading-text">加载中...</text>
     </view>
     <view v-else-if="detail" class="detail-content">
@@ -59,7 +59,7 @@
 
       <view class="detail-card">
         <view class="card-title">
-          <u-icon name="server" size="16" color="#3D6DF7"></u-icon>
+          <u-icon name="server-fill" size="16" color="#3D6DF7"></u-icon>
           <text>请求信息</text>
         </view>
         <view class="info-body">

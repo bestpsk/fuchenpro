@@ -125,7 +125,7 @@ class HomeStatsService
             'owedAmount' => ['today' => $todayStats['owedAmount'], 'month' => $monthStats['owedAmount'], 'year' => $yearStats['owedAmount']],
             'cashAmount' => ['today' => $todayStats['cashAmount'], 'month' => $monthStats['cashAmount'], 'year' => $yearStats['cashAmount']],
             'cardAmount' => ['today' => $todayStats['cardAmount'], 'month' => $monthStats['cardAmount'], 'year' => $yearStats['cardAmount']],
-            'giftCount' => ['today' => $todayStats['giftCount'], 'month' => $monthStats['giftCount'], 'year' => $yearStats['giftCount']],
+            'giftAmount' => ['today' => $todayStats['giftAmount'], 'month' => $monthStats['giftAmount'], 'year' => $yearStats['giftAmount']],
             'operationCustomerCount' => ['today' => $todayStats['operationCustomerCount'], 'month' => $monthStats['operationCustomerCount'], 'year' => $yearStats['operationCustomerCount']],
             'operationAmount' => ['today' => $todayStats['operationAmount'], 'month' => $monthStats['operationAmount'], 'year' => $yearStats['operationAmount']],
         ];
@@ -138,7 +138,7 @@ class HomeStatsService
             $result['owedAmount']['custom'] = $customStats['owedAmount'];
             $result['cashAmount']['custom'] = $customStats['cashAmount'];
             $result['cardAmount']['custom'] = $customStats['cardAmount'];
-            $result['giftCount']['custom'] = $customStats['giftCount'];
+            $result['giftAmount']['custom'] = $customStats['giftAmount'];
             $result['operationCustomerCount']['custom'] = $customStats['operationCustomerCount'];
             $result['operationAmount']['custom'] = $customStats['operationAmount'];
         }
@@ -153,7 +153,7 @@ class HomeStatsService
      * @param string $startDate 开始日期 Y-m-d
      * @param string $endDate 结束日期 Y-m-d
      * @param mixed $deptId 部门ID（可空，按单据/记录的 dept_id 精确筛选）
-     * @return array 包含 dealCustomerCount/dealAmount/paidAmount/owedAmount/cashAmount/cardAmount/giftCount/operationCustomerCount/operationAmount 的数组
+     * @return array 包含 dealCustomerCount/dealAmount/paidAmount/owedAmount/cashAmount/cardAmount/giftAmount/operationCustomerCount/operationAmount 的数组
      */
     private static function computeRangeStats($loginUser, $startDate, $endDate, $deptId = null)
     {
@@ -179,7 +179,7 @@ class HomeStatsService
         $paidAmount = floatval($orderStats->paid_amount ?? 0);
         $owedAmount = floatval($orderStats->owed_amount ?? 0);
 
-        // 合并3次 BizOrderItem JOIN 查询为1次分组聚合查询（原为 cashAmount/cardAmount/giftCount 各一次）
+        // 合并3次 BizOrderItem JOIN 查询为1次分组聚合查询（原为 cashAmount/cardAmount/giftAmount 各一次）
         $paymentStats = BizOrderItem::join('biz_sales_order', 'biz_order_item.order_id', '=', 'biz_sales_order.order_id')
             ->join('biz_order_item_payment as p', 'p.item_id', '=', 'biz_order_item.item_id')
             ->whereIn('biz_sales_order.order_status', ['1', '2', '3'])
@@ -193,14 +193,14 @@ class HomeStatsService
             ->where('biz_sales_order.create_time', '>=', $start)
             ->where('biz_sales_order.create_time', '<=', $end)
             ->whereIn('p.method', ['cash', 'card', 'gift'])
-            ->selectRaw('p.method, COALESCE(SUM(p.amount), 0) as total_amount, COUNT(DISTINCT biz_order_item.item_id) as item_count')
+            ->selectRaw('p.method, COALESCE(SUM(p.amount), 0) as total_amount')
             ->groupBy('p.method')
             ->get()
             ->keyBy('method');
 
         $cashAmount = floatval($paymentStats->get('cash')->total_amount ?? 0);
         $cardAmount = floatval($paymentStats->get('card')->total_amount ?? 0);
-        $giftCount = intval($paymentStats->get('gift')->item_count ?? 0);
+        $giftAmount = floatval($paymentStats->get('gift')->total_amount ?? 0);
 
         // 合并2次 BizOperationRecord 查询为1次聚合查询（原为 operationCustomers/operationAmount 各一次）
         $operationStats = BizOperationRecord::where(function ($q) use ($loginUser) {
@@ -224,7 +224,7 @@ class HomeStatsService
             'owedAmount' => $owedAmount,
             'cashAmount' => $cashAmount,
             'cardAmount' => $cardAmount,
-            'giftCount' => $giftCount,
+            'giftAmount' => $giftAmount,
             'operationCustomerCount' => $operationCustomers,
             'operationAmount' => $operationAmount,
         ];
